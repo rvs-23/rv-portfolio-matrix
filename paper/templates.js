@@ -14,7 +14,7 @@ const REPO_URL = "https://github.com/rvs-23/rv-portfolio-matrix/blob/main";
 /**
  * Shared <head> and body wrapper. `style` and `script` are a page's own files,
  * on top of the shared ones; `head` is anything else it needs there. The home
- * page is its own header.
+ * page is its own header. A page without a `path` has no address of its own.
  */
 export function shell({ title, description, path, body, ctx, cls = "", noindex = false, style, script, head = "" }) {
   // Only a preview build hides from search engines and says so.
@@ -30,12 +30,16 @@ export function shell({ title, description, path, body, ctx, cls = "", noindex =
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${esc(title)}</title>
     <meta name="description" content="${esc(description)}" />${robots}
-    <link rel="canonical" href="${SITE_URL}${path}" />
+    ${path ? `<link rel="canonical" href="${SITE_URL}${path}" />` : ""}
     <meta property="og:type" content="website" />
     <meta property="og:title" content="${esc(title)}" />
     <meta property="og:description" content="${esc(description)}" />
-    <meta property="og:url" content="${SITE_URL}${path}" />
-    <meta name="twitter:card" content="summary" />
+    ${path ? `<meta property="og:url" content="${SITE_URL}${path}" />` : ""}
+    <meta property="og:image" content="${SITE_URL}/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="${esc(ctx.site.name)}, spelled in a field of characters" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="alternate" type="application/rss+xml" title="Notes" href="/feed.xml" />
     <link rel="icon" href="/paper/icon.svg" type="image/svg+xml" />
     <link rel="icon" href="/paper/icon-32.png" sizes="32x32" type="image/png" />
@@ -74,7 +78,6 @@ export function notFoundPage(ctx) {
   return shell({
     title: `Not found — ${ctx.site.name}`,
     description: "This page doesn't exist.",
-    path: "/",
     body,
     ctx,
     noindex: true,

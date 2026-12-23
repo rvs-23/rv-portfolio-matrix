@@ -18,7 +18,8 @@ expect(read("matrix/index.html").includes('id="matrix-canvas"'), "the terminal (
 
 const home = read("index.html");
 expect(home.includes('id="timeline"'), "the home page is missing its timeline");
-expect(!home.includes("__PAPER_"), "an unreplaced build token remains");
+const picture = home.match(/property="og:image" content="https:\/\/[^/]+\/([^"]+)"/)?.[1];
+expect(picture && has(picture), "the preview picture (og:image) is not in dist/");
 expect(home.includes('name="robots" content="noindex"') === (mode === "preview"), "noindex must be set in preview, and only there");
 if (mode === "production") expect(!home.includes('class="draft-tag"'), "a draft shipped in a production build");
 

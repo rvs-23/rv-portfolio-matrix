@@ -252,8 +252,10 @@ describe("a finished site (no drafts)", () => {
     expect(build("preview").home).toContain('content="noindex"');
   });
 
-  it("the 404 page is never indexed", () => {
-    expect(readFileSync(join(build("production").dir, "404.html"), "utf8")).toContain('content="noindex"');
+  it("the 404 page is never indexed, and claims no address", () => {
+    const html = readFileSync(join(build("production").dir, "404.html"), "utf8");
+    expect(html).toContain('content="noindex"');
+    expect(html).not.toMatch(/canonical|og:url/);
   });
 
   it("feed, sitemap and the terminal's index list the same pages", () => {
