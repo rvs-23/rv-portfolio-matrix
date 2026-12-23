@@ -93,6 +93,7 @@ ${timelineHtml(items, ctx)}
     ctx,
     cls: "home",
     style: "/paper/home.css",
+    script: "/paper/client/home.js",
     // Without a script the checkbox goes, and the timeline follows the lists.
     head: `<noscript><style>.home .swap { display: none } .home .tl { display: block !important } .home .lists { margin-top: 1.5rem }</style></noscript>`,
   });
