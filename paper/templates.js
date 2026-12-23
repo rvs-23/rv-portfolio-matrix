@@ -7,7 +7,7 @@
 
 import { renderMarkdown, renderInline, loadFigureSvg } from "./markdown.js";
 import { dataFigureSvg } from "./figures.js";
-import { COLUMNS, yearRows } from "./timeview.js";
+import { isMain, newestYear, timelineItems, yearRows } from "./timeview.js";
 import { posix } from "node:path";
 
 export const SITE_URL = "https://rvs23.dev";
@@ -90,7 +90,7 @@ function shell({ title, description, path, body, ctx, runhead, cls = "", noindex
     <link rel="icon" href="/paper/icon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/paper/icon-180.png" />
     <link rel="stylesheet" href="/paper/paper.css" />
-    <script type="module" src="/paper/paper.js"></script>
+    <script type="module" src="/paper/client/paper.js"></script>
   </head>
   <body class="paper${cls ? ` ${cls}` : ""}">
     <a class="skip" href="#main">Skip to content</a>
@@ -108,30 +108,12 @@ ${body}
 `;
 }
 
-const sortKey = (d) => (d.length === 4 ? `${d}-00` : d);
-
 const fmtDate = (d) => (d.length > 4 ? `${MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}` : d);
 
 /** "Aug 2025 → now", "2024 → 2025", "May 2021": an entry's span, compactly. */
 function when(e) {
   if (!e.end) return fmtDate(e.start);
   return `${fmtDate(e.start)} → ${e.end === "present" ? "now" : fmtDate(e.end)}`;
-}
-
-/** Everything dated, newest first: timeline.json entries plus the notes. */
-function timelineItems(ctx) {
-  const notes = ctx.notes.map((n) => ({
-    id: `note-${n.slug}`,
-    kind: "writing",
-    start: n.date.slice(0, 7),
-    label: n.source ? "Primer" : "Note",
-    title: n.title,
-    summary: n.summary,
-    walkthrough: n.inline ? undefined : `/${n.slug}/`,
-    draft: n.draft,
-    note: n,
-  }));
-  return [...ctx.timeline.entries, ...notes].sort((a, b) => sortKey(b.start).localeCompare(sortKey(a.start)));
 }
 
 /**
@@ -167,9 +149,6 @@ function entryLinks(e) {
 
 const titleHtml = (e, ctx) => renderInline(e.title, { file: `entries.${e.id}`, figuresDir: ctx.figuresDir });
 
-/** A job or a degree is a main event; everything else ran alongside one. */
-const isMain = (e) => e.kind === "work" || e.kind === "study";
-
 /** One event in a column. A main event (a role, a degree) carries a logo, a
  *  larger title and its skills; the rest are a compact title and a line. */
 function eventHtml(e, ctx) {
@@ -203,8 +182,10 @@ function eventHtml(e, ctx) {
  * own.
  */
 function timelineSection(ctx) {
-  const rows = yearRows(timelineItems(ctx)).map(({ year, columns }) => {
-    const cols = columns.map(
+  const columns = [{ id: "work", label: "Work", side: "left" }, { id: "side", label: "Projects & learning", side: "right" }];
+  const items = timelineItems(ctx.timeline.entries, ctx.notes);
+  const rows = yearRows(items, newestYear(ctx.buildDate)).map(({ year, ...sides }) => {
+    const cols = columns.map((column) => ({ column, items: sides[column.side] })).map(
       ({ column, items }) => `            <div class="tl-col tl-${column.id}${items.length ? "" : " is-empty"}">
               <p class="kicker tl-label">${esc(column.label)}</p>
               ${items.map((e) => eventHtml(e, ctx)).join("\n              ")}
@@ -217,7 +198,7 @@ ${cols.join("\n")}
   });
   return `      <section class="sec" id="timeline" data-title="Timeline">
         <div class="tl">
-          <div class="tl-row tl-top">${COLUMNS.map((c) => `<p class="kicker">${esc(c.label)}</p>`).join("")}</div>
+          <div class="tl-row tl-top">${columns.map((c) => `<p class="kicker">${esc(c.label)}</p>`).join("")}</div>
 ${rows.join("\n")}
         </div>
       </section>`;

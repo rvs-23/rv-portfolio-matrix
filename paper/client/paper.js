@@ -1,5 +1,5 @@
 /**
- * @file paper/paper.js
+ * @file paper/client/paper.js
  * Progressive touches for the paper site. The page is complete without this:
  * it only names the current section in the running header, draws figures in
  * once, and opens collapsed notes for printing or when linked directly.

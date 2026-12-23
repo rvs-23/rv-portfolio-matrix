@@ -339,32 +339,69 @@ describe("terminal commands for the paper site", async () => {
   });
 });
 
-describe("timeline rows", async () => {
-  const { yearRows } = await import("../paper/timeview.js");
-  const rows = yearRows([
-    { id: "tutor", kind: "work", start: "2020-11", end: "2021-12" },
-    { id: "job-now", kind: "work", start: "2025-08", end: "present" },
-    { id: "masters", kind: "study", start: "2020-08", end: "2022-05" },
-    { id: "side", kind: "project", start: "2021-05" },
-    { id: "course", kind: "writing", start: "2020" },
-  ]);
-  const ids = (row, n) => row.columns[n].items.map((e) => e.id);
+describe("the shape of the home page", async () => {
+  const { chapters, newestYear, timelineItems, twoColumns, yearRows } = await import("../paper/timeview.js");
+  const entry = (id, kind, org, start, end) => ({ id, kind, label: org, start, end });
+  const items = timelineItems([
+    entry("school", "study", "School", "2017-05", "2020-05"),
+    entry("masters", "study", "Uni · College", "2020-08", "2022-05"),
+    entry("tutor", "work", "Tutors", "2020-11", "2021-12"),
+    { ...entry("junior", "work", "Firm GBS", "2022-10", "2024-10"), org: "Firm" },
+    { ...entry("senior", "work", "Firm GBS", "2024-10", "2025-08"), org: "Firm" },
+    entry("firm-tool", "project", "Firm", "2023"),
+    entry("now", "work", "Now", "2025-08", "present"),
+    entry("before-all", "project", "Pet project", "2015"),
+    entry("in-gap", "project", "Pet project", "2022-07"),
+    entry("on-the-day", "project", "Pet project", "2025-08"),
+    entry("while-tutoring", "writing", "Medium", "2021-05"),
+  ], [{ slug: "hi", date: "2026-01-02", title: "Hi", summary: "S" }]);
+  const ids = (list) => list.map((e) => e.id);
+  const list = chapters(items);
+  const chapter = (org) => list.find((c) => c.org === org);
 
-  it("has a row per year that has something, newest first", () => {
-    expect(rows.map((r) => r.year)).toEqual(["2025", "2021", "2020"]);
+  it("has a chapter per job or degree, latest end first", () => {
+    expect(list.map((c) => c.org)).toEqual(["Now", "Firm", "Uni", "Tutors", "School"]);
+    expect([chapter("Firm").start, chapter("Firm").end]).toEqual(["2022-10", "2025-08"]);
   });
 
-  it("puts work on the left and projects, study and learning on the right", () => {
-    expect(ids(rows[0], 0)).toEqual(["job-now"]);
-    expect(ids(rows[1], 1)).toEqual(["side"]);
-    expect(ids(rows[2], 0)).toEqual(["tutor"]);
+  it("keeps what was done for an employer with that employer", () => {
+    expect(ids(chapter("Firm").own)).toEqual(["senior", "junior", "firm-tool"]);
   });
 
-  it("orders a year's items newest first; a bare year counts as January", () => {
-    expect(ids(rows[2], 1)).toEqual(["masters", "course"]);
+  it("puts the rest in the chapter it began in", () => {
+    expect(ids(chapter("Now").pets)).toEqual(["note-hi", "on-the-day"]);
+    expect(ids(chapter("Uni").pets)).toEqual(["in-gap", "while-tutoring"]);
+    expect(ids(chapter("School").pets)).toEqual(["before-all"]);
   });
 
-  it("keeps an empty column, so the row still has two sides", () => {
-    expect(ids(rows[0], 1)).toEqual([]);
+  it("lets a job held during a degree stand alone", () => {
+    expect(chapter("Tutors").pets).toEqual([]);
+  });
+
+  it("splits the columns where they come out most even", () => {
+    const c = (org, n) => ({ org, own: Array(n).fill({}), pets: [] });
+    expect(twoColumns([c("a", 3), c("b", 5), c("c", 5), c("d", 2)]).map((x) => x.map((y) => y.org))).toEqual([["a", "b"], ["c", "d"]]);
+    expect(twoColumns([c("a", 1)])).toEqual([[c("a", 1)], []]);
+  });
+
+  it("shows every entry once in the chapters", () => {
+    expect(ids(list.flatMap((c) => [...c.own, ...c.pets])).sort()).toEqual(ids(items).sort());
+  });
+
+  it("has a row per year that has something, ongoing things in the newest", () => {
+    const rows = yearRows(items, 2027);
+    expect(rows.map((r) => r.year)).toEqual([2027, 2026, 2025, 2024, 2023, 2022, 2021, 2020, 2017, 2015]);
+    expect(ids(rows[0].left)).toEqual(["now"]);
+    expect(rows[0].right).toEqual([]);
+  });
+
+  it("puts jobs and work for an employer on the left of the line", () => {
+    const rows = yearRows(items, 2027);
+    expect(ids(rows.flatMap((r) => r.left)).sort()).toEqual(["firm-tool", "junior", "now", "senior", "tutor"]);
+  });
+
+  it("never shows a newest year before 2027", () => {
+    expect(newestYear("2026-12-23")).toBe(2027);
+    expect(newestYear("2029-01-01")).toBe(2029);
   });
 });

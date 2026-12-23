@@ -63,4 +63,20 @@ export default [
       ],
     },
   },
+  {
+    // The portfolio's browser code.
+    files: ["paper/client/**/*.js"],
+    languageOptions: {
+      globals: {
+        addEventListener: "readonly",
+        AudioContext: "readonly",
+        devicePixelRatio: "readonly",
+        history: "readonly",
+        innerHeight: "readonly",
+        matchMedia: "readonly",
+        ResizeObserver: "readonly",
+        scrollBy: "readonly",
+      },
+    },
+  },
 ];
