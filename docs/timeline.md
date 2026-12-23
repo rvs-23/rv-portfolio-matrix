@@ -1,6 +1,6 @@
-# The timeline
+# The portfolio
 
-The page at `/`: what it shows, how to change what it says, and how it is generated. For setup and deployment see [development.md](development.md).
+The pages at `/`, `/<slug>/` and `/fretboard/`: what they show, how to change what they say, and how they are generated. For setup and deployment see [development.md](development.md).
 
 ## Contents
 
@@ -18,9 +18,27 @@ The page at `/`: what it shows, how to change what it says, and how it is genera
 
 ## At a glance
 
-One line of years runs down the middle of the page. **Work** hangs on its left; **projects and learning** hang on its right. Anything that started in the same year sits side by side. A role or a degree is a *main* event: it gets a logo, a larger title, a ring on the line and one line of skills. Everything else is a small dot with a compact title.
+The home page shows the same entries two ways.
 
-Everything on the page comes from files in `content/`. The code in `paper/` reads them, validates them, and writes static HTML during the Vite build. The browser gets finished pages; the page's own script only names the current section in the header and draws figures in as they scroll into view.
+- **Signal,** the default: the name in a field of characters, then a list per *chapter*. Clicking a line opens the entry in place.
+- **The timeline,** behind the Timeline checkbox: a line of years with work on the left, projects and learning on the right.
+
+Chapters are worked out from the data; there is no list of employers in the code:
+
+1. A chapter is an organisation that has a job or a degree. The one that ended last comes first.
+2. Entries with the same `org` belong to it.
+3. Everything else goes under "Pet projects" in the latest chapter that had begun by then.
+4. A chapter that ran wholly inside another, like a part-time job during a degree, takes no pet projects.
+
+`/fretboard/` shows the entries on a guitar neck. It is hidden on purpose: no page links to it, and it is `noindex` and absent from the sitemap.
+
+Everything comes from files in `content/`. The code in `paper/` reads them, validates them, and writes static HTML during the Vite build. The code in `paper/client/` runs in the browser and only adds to that HTML: without it, the home page shows the name as text, the lists, and the timeline below them.
+
+| Address | Shows |
+|---|---|
+| `/` | The lists |
+| `/#timeline` | The timeline |
+| `/#nebula` | The timeline, at that entry |
 
 ```mermaid
 flowchart LR
@@ -44,30 +62,32 @@ Every dated thing is one object in the `entries` array of [`content/timeline.jso
   "label": "Pet project",
   "title": "Hisaab, a finances tracker",
   "summary": "A local app for two people that replaced a finance spreadsheet.",
+  "icon": "coins",
   "skills": ["Python", "Streamlit", "pytest"],
   "repo": "https://github.com/rvs-23/hisaab-tracker",
   "draft": true
 }
 ```
 
-Save the file and the dev server reloads the page. A mistake (a missing field, a logo that does not exist) stops the build and lists every problem at once.
+Save the file and the dev server reloads the page. A mistake (a missing field, a misspelt key, a logo that does not exist) stops the build and lists every problem at once.
 
-The header comes from the `site` object in the same file: `name`, `motto`, `dek` (the line of titles), `intro`, `description` (for search engines) and `links`.
+The header comes from the `site` object in the same file: `name`, `motto`, `intro`, `links`, `description` (for search engines) and `dek` (a line of titles, used by the RSS feed).
 
 ## Entry fields
 
 | Field | Required | What it is |
 |---|---|---|
 | `id` | yes | Kebab-case, unique. It is the entry's anchor on the page (`/#nebula`). `main`, `timeline`, `colophon` and `note-…` are taken. |
-| `kind` | yes | `work`, `study`, `learn` or `project`. `work` goes in the left column; the rest go right. |
-| `start` | yes | `YYYY` or `YYYY-MM`. Decides the year row and the order within it. |
-| `end` | no | `YYYY`, `YYYY-MM` or `"present"`, not before `start`. Shown as "Oct 2022 → Aug 2025". |
-| `label` | yes | The small line above the title: an organisation, or "Pet project". |
+| `kind` | yes | `work`, `study`, `project` or `writing`. A job or a degree is a main event: it makes a chapter, and gets a larger title and its skills in the timeline. |
+| `start` | yes | `YYYY` or `YYYY-MM`. Decides the order, the chapter and the year. |
+| `end` | no | `YYYY`, `YYYY-MM` or `"present"`, not before `start`. Shown as "Oct 2022 – Aug 2025". Something still `"present"` sits in the newest year. |
+| `label` | yes | Who or what it was for: an organisation, or "Pet project". |
+| `org` | no | The organisation it belongs to, when the label says more or less than that. Defaults to the label up to " · ". |
 | `title` | yes | The entry's name. |
 | `summary` | yes | One line. |
-| `main` | no | `true` for a role or degree: logo, larger title, ring, skills line. |
-| `logo` | no | A file in `content/logos/` (`.svg` or `.png`). Shown on main events. |
-| `skills` | no | A list of strings. Shown on main events and on the walkthrough page. |
+| `logo` | no | A file in `content/logos/` (`.svg` or `.png`). Shown beside the entry. |
+| `icon` | no | A file in `content/icons/`, named without `.svg`. Used when there is no logo. |
+| `skills` | no | A list of strings. Shown for jobs and degrees, and on the walkthrough page. |
 | `walkthrough` | no | `/<slug>/` for a page in `content/projects/`, or an `https://` article. |
 | `repo` | no | An `https://` link, shown as "Code". The title links here when there is no walkthrough. |
 | `thumb` | no | A small figure: a file in `content/figures/`, or `{ "type": "pipeline", "steps": [...] }`. |
@@ -105,7 +125,7 @@ Standard Markdown with tables and footnotes, plus a small set of extras. Anythin
 |---|---|
 | `:::margin{label="RAG"}` … `:::` | A note in the margin, with a bold lead-in term |
 | `:::note`, `:::tip`, `:::warning` | A ruled callout |
-| `:::epigraph` | A large serif quotation |
+| `:::epigraph` | A large italic quotation |
 | `[RAG]{.smallcaps}` | Small capitals |
 | `![Caption](figures/rain.svg)` alone in a paragraph | A numbered figure with the SVG inlined |
 | A `mermaid` block with a linear `flowchart` | A pipeline figure in the page's own style |
@@ -119,15 +139,15 @@ Figures are hand-written SVG files in `content/figures/`, inlined into the page 
 - Use `stroke="currentColor"` and no fills, so the figure follows the page's ink.
 - Give a path `class="d"` and `pathLength="1"` to have it draw itself in when it scrolls into view. Readers who ask for reduced motion see it complete.
 - `class="soft"` draws a stroke in the hairline grey; `class="fill"` fills a shape with ink.
-- Text inside a figure uses `class="fig-label"` (mono) or `class="fig-note"` (serif italic).
+- Text inside a figure uses `class="fig-label"` (mono) or `class="fig-note"` (italic).
 
 An entry's `thumb` shows the same figure small on the timeline.
 
 ## Notes
 
-A note is a dated piece of writing in `content/notes/YYYY-MM-DD-<slug>.md`, with `title`, `date` and `summary` in its front matter. It joins the timeline in its year, gets a page at `/<slug>/`, and appears in the RSS feed at `/feed.xml`. Two options:
+A note is a dated piece of writing in `content/notes/YYYY-MM-DD-<slug>.md`, with `title`, `date` and `summary` in its front matter. It joins the entries as writing, gets a page at `/<slug>/`, and appears in the RSS feed at `/feed.xml`. Two options:
 
-- `inline: true` keeps a short note on the home page, opened in place, with no page of its own.
+- `inline: true` keeps a short note on the home page, in the timeline, with no page of its own.
 - `source: docs/primer/01-….md` borrows the body from another Markdown file in the repo, so a document is written once.
 
 There are no notes yet; the folder is empty.
@@ -146,9 +166,9 @@ When all the copy is final, remove every draft flag and set `PAPER_PUBLISH=produ
 [`paper/vite-plugin.js`](../paper/vite-plugin.js) runs these steps at the start of every dev and build run.
 
 1. **Load and validate.** [`content.js`](../paper/content.js) reads `timeline.json` and every Markdown file, checks each field, and collects all errors before throwing.
-2. **Render.** [`templates.js`](../paper/templates.js) builds each page as a template string. [`timeview.js`](../paper/timeview.js) groups entries into year rows and columns. [`markdown.js`](../paper/markdown.js) turns Markdown into HTML through unified, remark and rehype; [`figures.js`](../paper/figures.js) draws pipeline figures.
+2. **Render.** [`home.js`](../paper/home.js), [`fretboard.js`](../paper/fretboard.js) and [`templates.js`](../paper/templates.js) build the pages as template strings, from the pieces in [`parts.js`](../paper/parts.js). [`timeview.js`](../paper/timeview.js) works out the chapters and year rows. [`markdown.js`](../paper/markdown.js) turns Markdown into HTML through unified, remark and rehype; [`figures.js`](../paper/figures.js) draws pipeline figures.
 3. **Write.** Pages go to `.paper/` at the repo root (`.paper-dev/` for the dev server, so a build never disturbs a running one). Both are gitignored and wiped on every run, so a deleted page cannot linger. A `404.html` is written alongside.
-4. **Bundle.** The pages are registered as Vite HTML entries, so Vite fingerprints the CSS, script and logos. In the bundle step the plugin moves each page from `.paper/` to the site root and writes `feed.xml`, `sitemap.xml` and `robots.txt` (not in preview), `_redirects`, and `config/content/paper.json` (the index the terminal's `about` and `notes` commands read).
+4. **Bundle.** The pages are registered as Vite HTML entries, so Vite fingerprints the CSS, scripts, fonts and logos. In the bundle step the plugin moves each page from `.paper/` to the site root and writes `feed.xml`, `sitemap.xml` and `robots.txt` (not in preview), `_redirects`, and `config/content/paper.json` (the index the terminal's `about` and `notes` commands read).
 
 In dev, a middleware maps `/` and `/<slug>/` onto the files in `.paper-dev/` and regenerates them when anything in `content/` or `paper/` changes.
 
@@ -158,16 +178,21 @@ In dev, a middleware maps `/` and `/<slug>/` onto the files in `.paper-dev/` and
 |---|---|
 | What an entry says, or the header | `content/timeline.json` |
 | A walkthrough's text | `content/projects/<slug>.md` |
-| Which kinds go in which column | `COLUMNS` in `paper/timeview.js` |
-| The HTML of an event, the header, the footer | `paper/templates.js` |
-| Colours, type sizes, the grid | The tokens at the top of `paper/paper.css` |
-| The phone layout | The `max-width: 62rem` block in `paper/paper.css` |
+| How chapters and years are worked out | `paper/timeview.js` |
+| The HTML of the home page, or of the fretboard | `paper/home.js`, `paper/fretboard.js` |
+| Links, dates, tags, tools | `paper/parts.js` |
+| Colours, fonts, walkthrough pages | `paper/paper.css` |
+| How the home page or the fretboard looks | `paper/home.css`, `paper/fretboard.css` |
+| The field of characters, the falling light | `paper/client/signal.js`, `line.js`, `light.js` |
+| The picture shown for shared links | `public/og.png`, 1200×630 |
 | A rule about what content is valid | `paper/content.js`, with a test in `tests/paper.test.js` |
 
 ## Gotchas
 
 - **`.paper/` and `.paper-dev/` are generated.** Edit `content/` or `paper/`, never the files in them.
-- **The page is three grid columns wide** (date, text, rail). Walkthrough pages use the text column, with margin notes in the rail. The home page spans all three.
-- **A bare year sorts as January.** An entry with `"start": "2023"` sits below one with `"start": "2023-03"` in the same year row.
-- **Skills only show on main events.** A project's skills appear on its walkthrough page, not on the timeline.
+- **A walkthrough is three grid columns wide** (date, text, rail). Text goes in the middle, margin notes in the rail.
+- **The newest year is 2027 until 2028 begins,** then the year of the build. It is set in `paper/timeview.js`.
+- **A bare year sorts as January.** An entry with `"start": "2023"` sits below one with `"start": "2023-03"` in the same year.
+- **Skills show for jobs and degrees only.** A project's skills appear on its walkthrough page.
+- **Fonts are cut down to the characters the site uses.** A new symbol may need a new file; until then the browser borrows one from the system.
 - **Fonts are self-hosted** in `paper/fonts/`. The page makes no third-party requests.

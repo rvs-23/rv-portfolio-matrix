@@ -1,36 +1,39 @@
 # rv-portfolio-matrix
 
-My personal site, [rvs23.dev](https://rvs23.dev/): a plain timeline of work, study and projects, year by year, with walkthroughs for the projects worth explaining.
+My personal site, [rvs23.dev](https://rvs23.dev/): work, study and projects, with walkthroughs for the projects worth explaining.
 
-![The timeline: one centre line of years, work on the left, projects and learning on the right](docs/images/timeline.png)
+![The home page: the name Rishav Sharma spelled in a field of katakana and digits, with work, study and projects listed by chapter below](docs/images/home.png)
 
 ## How it reads
 
-One line of years runs down the middle of the page. Work hangs on its left; projects and learning hang on its right, so what happened in the same year sits side by side. A role or a degree gets a logo, a larger title and a ring on the line. Everything else is a dot and a line of text, with a small drawing where there is one.
+The name is spelled by a field of random characters. None of them ever moves; each one only gets darker or paler, and light falls down the columns. Point at anything on the page and the field spells that instead.
 
-A project with more to say links to a walkthrough: a page of its own, written in Markdown, with hand-drawn SVG figures that draw themselves in as you scroll.
+Below it, everything is grouped by chapter: each job or degree, with the pet projects from that time. Click a line to read more. Tick **Timeline** to see the same things year by year, work on the left, projects and learning on the right.
+
+A project with more to say links to a walkthrough: a page of its own, written in Markdown, with hand-drawn SVG figures.
 
 ## How it is made
 
-The page is static HTML, generated at build time from a handful of files:
+The pages are static HTML, generated at build time from a handful of files:
 
 ```
 content/
   timeline.json         The header, the links, and every dated entry
   projects/             One Markdown walkthrough per project page
   notes/                Dated notes (none yet)
-  figures/  logos/      SVG figures and organisation logos
-paper/                  The code: content loader, Markdown, templates,
-                        styles, fonts, and the Vite plugin that builds it
+  figures/              SVG figures
+  logos/  icons/        Organisation logos, and icons for the rest
+paper/                  The code that builds the pages, their styles and fonts
+paper/client/           The little that runs in the browser
 ```
 
-There is no framework, no backend and no tracking, and the page makes no third-party requests. It is set in Archivo, Instrument Serif and JetBrains Mono, as in [rv-markdown-paper](https://github.com/rvs-23/rv-markdown-paper).
+There is no framework, no backend and no tracking, and the pages make no third-party requests. Everything can be read without JavaScript. The text is set in Alegreya Sans, the characters in M PLUS.
 
 ## Docs
 
 - [docs/timeline.md](docs/timeline.md): add an entry, write a walkthrough, draw a figure, and how a page is generated.
 - [docs/development.md](docs/development.md): setup, commands, tests, release modes and deployment.
 
-Licensed under the [MIT License](LICENSE).
+Licensed under the [MIT License](LICENSE). Fonts and icons keep their own licences, beside the files.
 
 <sub>There is [another door](docs/matrix.md).</sub>
