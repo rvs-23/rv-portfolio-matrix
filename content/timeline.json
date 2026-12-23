@@ -8,23 +8,28 @@
     "links": [
       {
         "label": "GitHub",
-        "href": "https://github.com/rvs-23"
+        "href": "https://github.com/rvs-23",
+        "icon": "github"
       },
       {
         "label": "LinkedIn",
-        "href": "https://www.linkedin.com/in/rishav-sharma-23rvs"
+        "href": "https://www.linkedin.com/in/rishav-sharma-23rvs",
+        "icon": "linkedin"
       },
       {
         "label": "Medium",
-        "href": "https://medium.com/@rvs"
+        "href": "https://medium.com/@rvs",
+        "icon": "medium"
       },
       {
         "label": "Email",
-        "href": "mailto:23rishavsharma@gmail.com"
+        "href": "mailto:23rishavsharma@gmail.com",
+        "icon": "email"
       },
       {
         "label": "CV",
-        "href": "https://drive.google.com/file/d/1Iuc5cFy34BkkRYLZPeGUOMGZNdGUOz-n/view?usp=sharing"
+        "href": "https://drive.google.com/file/d/1Iuc5cFy34BkkRYLZPeGUOMGZNdGUOz-n/view?usp=sharing",
+        "icon": "cv"
       }
     ],
     "draft": true
@@ -38,7 +43,6 @@
       "label": "Ontologize",
       "title": "Palantir instructor & engineer",
       "summary": "I teach Palantir Foundry and build with it: ontologies, pipelines and the applications on top.",
-      "logo": "ontologize.svg",
       "skills": [
         "Palantir Foundry",
         "Ontology",
@@ -48,7 +52,7 @@
         "Teaching"
       ],
       "draft": true,
-      "main": true
+      "icon": "teaching"
     },
     {
       "id": "hisaab-tracker",
@@ -63,7 +67,8 @@
         "pytest"
       ],
       "repo": "https://github.com/rvs-23/hisaab-tracker",
-      "draft": true
+      "draft": true,
+      "icon": "coins"
     },
     {
       "id": "rv-markdown-paper",
@@ -88,7 +93,8 @@
       ],
       "walkthrough": "/rv-markdown-paper/",
       "repo": "https://github.com/rvs-23/rv-markdown-paper",
-      "draft": true
+      "draft": true,
+      "icon": "markdown"
     },
     {
       "id": "this-site",
@@ -106,7 +112,8 @@
       ],
       "walkthrough": "/this-site/",
       "repo": "https://github.com/rvs-23/rv-portfolio-matrix",
-      "draft": true
+      "draft": true,
+      "icon": "terminal"
     },
     {
       "id": "swiss-re-promotion",
@@ -114,6 +121,7 @@
       "start": "2024-10",
       "end": "2025-08",
       "label": "Swiss Re GBS",
+      "org": "Swiss Re",
       "title": "Data Science Specialist II",
       "summary": "Promoted after two years. Data-science and language-model pipelines on Palantir Foundry for underwriting, operations and finance; underwriters about 30% more productive.",
       "logo": "swissre.svg",
@@ -125,12 +133,11 @@
         "SQL",
         "LLMs"
       ],
-      "draft": true,
-      "main": true
+      "draft": true
     },
     {
       "id": "nebula",
-      "kind": "work",
+      "kind": "project",
       "start": "2024-02",
       "end": "2025",
       "label": "Swiss Re",
@@ -150,7 +157,7 @@
     },
     {
       "id": "loss-ratio-hotspots",
-      "kind": "work",
+      "kind": "project",
       "start": "2023",
       "end": "2024",
       "label": "Swiss Re",
@@ -173,11 +180,11 @@
       "start": "2022-10",
       "end": "2024-10",
       "label": "Swiss Re GBS",
+      "org": "Swiss Re",
       "title": "Data Scientist I",
       "summary": "Joined Swiss Re's Global Business Solutions as a data scientist, building on Palantir Foundry.",
       "logo": "swissre.svg",
-      "draft": true,
-      "main": true
+      "draft": true
     },
     {
       "id": "songs-database",
@@ -194,7 +201,8 @@
       ],
       "walkthrough": "https://rvs.medium.com/how-to-build-a-database-of-all-the-songs-you-have-ever-heard-using-python-b34dfd4f5f3d",
       "repo": "https://github.com/rvs-23/SongsDatabase",
-      "draft": true
+      "draft": true,
+      "icon": "record"
     },
     {
       "id": "delhi",
@@ -211,8 +219,7 @@
         "Queueing theory",
         "Forecasting"
       ],
-      "draft": true,
-      "main": true
+      "draft": true
     },
     {
       "id": "code-young",
@@ -251,7 +258,7 @@
     },
     {
       "id": "exam-precision",
-      "kind": "project",
+      "kind": "writing",
       "start": "2021-06",
       "label": "Writing · Medium",
       "title": "Accuracy and precision, in an entrance exam",
@@ -263,11 +270,12 @@
       ],
       "walkthrough": "https://rvs.medium.com/how-do-accuracy-and-precision-scores-impact-your-entrance-exam-rank-2410f653b0fe",
       "draft": true,
-      "tag": "Explainer"
+      "tag": "Explainer",
+      "icon": "target"
     },
     {
       "id": "handwriting-mimic",
-      "kind": "project",
+      "kind": "writing",
       "start": "2021-05",
       "label": "Writing · Medium",
       "title": "Python that writes my signature",
@@ -279,7 +287,8 @@
         "Animation"
       ],
       "walkthrough": "https://faun.pub/can-i-make-python-replicate-my-signature-65241e719eb1",
-      "draft": true
+      "draft": true,
+      "icon": "signature"
     },
     {
       "id": "osmania",
@@ -295,8 +304,7 @@
         "Statistics",
         "Computer science"
       ],
-      "draft": true,
-      "main": true
+      "draft": true
     }
   ]
 }

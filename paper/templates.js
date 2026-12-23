@@ -167,6 +167,9 @@ function entryLinks(e) {
 
 const titleHtml = (e, ctx) => renderInline(e.title, { file: `entries.${e.id}`, figuresDir: ctx.figuresDir });
 
+/** A job or a degree is a main event; everything else ran alongside one. */
+const isMain = (e) => e.kind === "work" || e.kind === "study";
+
 /** One event in a column. A main event (a role, a degree) carries a logo, a
  *  larger title and its skills; the rest are a compact title and a line. */
 function eventHtml(e, ctx) {
@@ -177,9 +180,9 @@ function eventHtml(e, ctx) {
   const inlineNote = e.note?.inline
     ? `<details class="note-inline"><summary>Read it here</summary><div class="prose">${md(e.note.body, ctx, `notes/${e.note.file}`)}</div></details>`
     : "";
-  return `<article class="ev ${e.main ? "ev-main" : "ev-minor"}" id="${esc(e.id)}">
+  return `<article class="ev ${isMain(e) ? "ev-main" : "ev-minor"}" id="${esc(e.id)}">
                 <i class="node" aria-hidden="true"></i>
-                ${e.main ? logoHtml(e) : ""}
+                ${isMain(e) ? logoHtml(e) : ""}
                 <div class="ev-body">
                   <p class="kicker">${e.tag ? `<span class="tag">${esc(e.tag)}</span> ` : ""}${esc(e.label)}${draftTag(e, ctx)}</p>
                   <h2 class="ev-title">${title}</h2>
@@ -188,7 +191,7 @@ function eventHtml(e, ctx) {
                   ${thumbHtml(e, ctx)}
                   ${e.body ? `<div class="prose">${md(e.body, ctx, `entries.${e.id}`)}</div>` : ""}
                   ${inlineNote}
-                  ${e.main ? skillsHtml(e.skills) : ""}
+                  ${isMain(e) ? skillsHtml(e.skills) : ""}
                   ${entryLinks(e)}
                 </div>
               </article>`;

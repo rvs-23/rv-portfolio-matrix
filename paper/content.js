@@ -26,26 +26,52 @@ function check(errors, cond, msg) {
 
 const isStr = (v) => typeof v === "string" && v.trim().length > 0;
 
-function checkLinks(errors, where, links) {
+/** Every key the site knows. Any other is a typo: "draf" would ship a draft as finished. */
+const KEYS = {
+  site: ["name", "motto", "dek", "intro", "description", "links", "draft"],
+  link: ["label", "href", "icon"],
+  entry: ["id", "kind", "start", "end", "label", "org", "title", "summary", "body", "logo", "icon", "skills", "tag", "thumb", "walkthrough", "repo", "draft"],
+  note: ["title", "date", "summary", "draft", "inline", "source"],
+  project: ["title", "summary", "draft"],
+};
+function checkKeys(errors, where, value, known) {
+  const unknown = Object.keys(value ?? {}).filter((k) => !known.includes(k));
+  check(errors, !unknown.length, `${where}: unknown ${unknown.join(", ")}`);
+}
+
+/** An icon is named by its file in content/icons, without the extension. */
+function checkIcon(errors, where, icon, contentDir) {
+  if (icon === undefined) return;
+  check(
+    errors,
+    /^[a-z0-9-]+$/.test(icon) && existsSync(join(contentDir, "icons", `${icon}.svg`)),
+    `${where}.icon '${icon}' must be a file in content/icons`,
+  );
+}
+
+function checkLinks(errors, where, links, contentDir) {
   if (links === undefined) return;
   check(errors, Array.isArray(links), `${where}.links must be an array`);
   (links || []).forEach((l, i) => {
+    checkKeys(errors, `${where}.links[${i}]`, l, KEYS.link);
     check(errors, isStr(l?.label), `${where}.links[${i}].label is required`);
     check(
       errors,
       isStr(l?.href) && /^(https?:\/\/|mailto:|\/(?!\/))/.test(l.href),
       `${where}.links[${i}].href must be http(s), mailto: or root-relative`,
     );
+    checkIcon(errors, `${where}.links[${i}]`, l?.icon, contentDir);
   });
 }
 
-/** What a timeline entry can be. Writing joins from content/notes. */
-export const ENTRY_KINDS = ["work", "study", "learn", "project"];
+/** What an entry can be. Notes join as writing. */
+export const ENTRY_KINDS = ["work", "study", "project", "writing"];
 const RESERVED_SLUGS = ["matrix", "assets", "config", "content", "paper", "favicon", "recruiter"];
 const PROJECT_FILE = /^([a-z0-9]+(?:-[a-z0-9]+)*)\.md$/;
 
 function checkEntry(errors, where, e, contentDir) {
   const logosDir = join(contentDir, "logos");
+  checkKeys(errors, where, e, KEYS.entry);
   check(errors, isStr(e?.id) && /^[a-z0-9-]+$/.test(e.id), `${where}.id must be kebab-case`);
   check(errors, !RESERVED_IDS.includes(e?.id) && !e?.id?.startsWith("note-"), `${where}.id '${e?.id}' is used by the page itself`);
   check(errors, ENTRY_KINDS.includes(e?.kind), `${where}.kind must be one of ${ENTRY_KINDS.join(", ")}`);
@@ -63,6 +89,8 @@ function checkEntry(errors, where, e, contentDir) {
   for (const key of ["label", "title", "summary"]) {
     check(errors, isStr(e?.[key]), `${where}.${key} is required`);
   }
+  // The organisation an entry belongs to, when its label says more than that.
+  check(errors, e?.org === undefined || isStr(e.org), `${where}.org must be a non-empty string`);
   // A short tag set before the label, e.g. "Explainer".
   check(errors, e?.tag === undefined || isStr(e.tag), `${where}.tag must be a non-empty string`);
   check(errors, e?.body === undefined || isStr(e.body), `${where}.body must be a non-empty string`);
@@ -78,6 +106,7 @@ function checkEntry(errors, where, e, contentDir) {
       `${where}.logo '${e.logo}' must be a file in content/logos`,
     );
   }
+  checkIcon(errors, where, e?.icon, contentDir);
   // A walkthrough is either one of our pages (/<slug>/) or an article elsewhere.
   check(
     errors,
@@ -95,18 +124,17 @@ function checkEntry(errors, where, e, contentDir) {
       `${where}.thumb must be a file in content/figures or a pipeline`,
     );
   }
-  // A main event (a role, a degree) is set larger than what ran alongside it.
-  check(errors, e?.main === undefined || typeof e.main === "boolean", `${where}.main must be boolean`);
   check(errors, e?.draft === undefined || typeof e.draft === "boolean", `${where}.draft must be boolean`);
 }
 /** Validate the parsed timeline.json; returns it unchanged or throws. */
 export function validateTimeline(data, contentDir = "") {
   const errors = [];
   const site = data?.site;
+  checkKeys(errors, "site", site, KEYS.site);
   check(errors, isStr(site?.name), "site.name is required");
   check(errors, site?.motto === undefined || isStr(site.motto), "site.motto must be a non-empty string");
   check(errors, site?.intro === undefined || isStr(site.intro), "site.intro must be a non-empty string");
-  checkLinks(errors, "site", site?.links);
+  checkLinks(errors, "site", site?.links, contentDir);
 
   check(errors, Array.isArray(data?.entries), "entries must be an array");
   (data?.entries || []).forEach((e, i) => checkEntry(errors, `entries[${i}]`, e, contentDir));
@@ -128,6 +156,7 @@ export function parseNote(file, raw, repoRoot) {
   const m = NOTE_FILE.exec(file);
   check(errors, m, `${file}: name must be YYYY-MM-DD-kebab-slug.md`);
   const { data, content } = matter(raw);
+  checkKeys(errors, file, data, KEYS.note);
   // gray-matter turns bare YAML dates into Date objects; normalise to string.
   const date =
     data.date instanceof Date ? data.date.toISOString().slice(0, 10) : data.date;
@@ -166,6 +195,7 @@ export function parseProject(file, raw) {
   const m = PROJECT_FILE.exec(file);
   check(errors, m, `${file}: name must be kebab-slug.md`);
   const { data, content } = matter(raw);
+  checkKeys(errors, file, data, KEYS.project);
   check(errors, isStr(data.title), `${file}: title is required`);
   check(errors, isStr(data.summary), `${file}: summary is required`);
   check(errors, isStr(content), `${file}: the walkthrough has no body`);

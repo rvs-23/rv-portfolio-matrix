@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 
 import { renderMarkdown, MarkdownError } from "../paper/markdown.js";
 import { parseLinearFlowchart } from "../paper/figures.js";
-import { loadContent, validateTimeline, parseNote, listDrafts } from "../paper/content.js";
+import { loadContent, validateTimeline, parseNote, parseProject, listDrafts } from "../paper/content.js";
 import { aboutPage, notePage, projectPage, feedXml, sitemapXml } from "../paper/templates.js";
 import { resolveMode, generate, terminalIndex } from "../paper/vite-plugin.js";
 
@@ -95,6 +95,13 @@ describe("content", () => {
     expect(() => validateTimeline(data, contentDir)).toThrow(/logo 'nope\.svg'/);
   });
 
+  it("rejects an icon that isn't in content/icons", () => {
+    const data = JSON.parse(JSON.stringify(loadContent(contentDir).timeline));
+    data.entries[0].icon = "nope";
+    data.site.links[0].icon = "../logos/x";
+    expect(() => validateTimeline(data, contentDir)).toThrow(/links\[0\]\.icon[\s\S]*entries\[0\]\.icon 'nope'/);
+  });
+
   it("rejects an entry whose on-site walkthrough has no page", () => {
     const data = JSON.parse(JSON.stringify(loadContent(contentDir).timeline));
     const dir = mkdtempSync(join(tmpdir(), "content-"));
@@ -102,6 +109,7 @@ describe("content", () => {
     writeFileSync(join(dir, "timeline.json"), JSON.stringify(data));
     symlinkSync(join(contentDir, "logos"), join(dir, "logos"));
     symlinkSync(join(contentDir, "figures"), join(dir, "figures"));
+    symlinkSync(join(contentDir, "icons"), join(dir, "icons"));
     expect(() => loadContent(dir)).toThrow(/no content\/projects page for \/missing\//);
   });
 
@@ -140,6 +148,15 @@ describe("content rules added after review", () => {
     const ok = base();
     ok.entries[0].end = "2024"; // a bare year may end a start in that year
     expect(() => validateTimeline(ok, contentDir)).not.toThrow();
+  });
+
+  it("rejects a key it doesn't know, wherever it is", () => {
+    fails((d) => (d.entries[0].draf = true), /entries\[0\]: unknown draf/);
+    fails((d) => (d.site.tagline = "x"), /site: unknown tagline/);
+    fails((d) => (d.site.links = [{ label: "x", href: "/x/", icn: "y" }]), /links\[0\]: unknown icn/);
+    const front = "title: T\nsummary: S\ndraf: true";
+    expect(() => parseProject("t.md", `---\n${front}\n---\nHi.\n`)).toThrow(/t\.md: unknown draf/);
+    expect(() => parseNote("2026-01-02-t.md", `---\n${front}\ndate: 2026-01-02\n---\nHi.\n`, root)).toThrow(/unknown draf/);
   });
 
   it("rejects ids the page uses, and protocol-relative links", () => {
@@ -195,7 +212,7 @@ describe("a finished site (no drafts)", () => {
     JSON.stringify({
       site: { name: "Test <Person>", dek: "Builder" },
       entries: [
-        { id: "job", kind: "work", start: "2024-03", end: "present", label: "Org", title: "Role", summary: "Did things.", main: true },
+        { id: "job", kind: "work", start: "2024-03", end: "present", label: "Org", title: "Role", summary: "Did things." },
         { id: "thing", kind: "project", start: "2025-01", label: "Pet project", title: "Thing", summary: "A thing.", walkthrough: "/thing/" },
       ],
     }),
@@ -329,7 +346,7 @@ describe("timeline rows", async () => {
     { id: "job-now", kind: "work", start: "2025-08", end: "present" },
     { id: "masters", kind: "study", start: "2020-08", end: "2022-05" },
     { id: "side", kind: "project", start: "2021-05" },
-    { id: "course", kind: "learn", start: "2020" },
+    { id: "course", kind: "writing", start: "2020" },
   ]);
   const ids = (row, n) => row.columns[n].items.map((e) => e.id);
 

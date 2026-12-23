@@ -8,7 +8,7 @@
 /** The columns, left to right, and which entry kinds go in each. */
 export const COLUMNS = [
   { id: "work", label: "Work", kinds: ["work"] },
-  { id: "side", label: "Projects & learning", kinds: ["project", "writing", "learn", "study"] },
+  { id: "side", label: "Projects & learning", kinds: ["project", "writing", "study"] },
 ];
 
 /** Months since year 0 for "2024" (January) or "2024-10". */
