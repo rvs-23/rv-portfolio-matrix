@@ -13,7 +13,7 @@ const board = $(".board");
 const says = $(".says");
 const hello = $(".hello");
 const soundButton = $(".sound");
-const flat = matchMedia("(min-width: 80rem)");
+const flat = matchMedia("(min-width: 62rem)");
 
 const strings = [...document.querySelectorAll(".string")].map((label) => ({ label, gauge: Number(label.dataset.gauge), place: 0, rung: -Infinity, force: 0, head: null }));
 const notes = [...document.querySelectorAll(".entry")].map((el) => ({ el, string: strings[el.dataset.string], at: 0 }));
