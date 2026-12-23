@@ -66,7 +66,7 @@ function checkLinks(errors, where, links, contentDir) {
 
 /** What an entry can be. Notes join as writing. */
 export const ENTRY_KINDS = ["work", "study", "project", "writing"];
-const RESERVED_SLUGS = ["matrix", "assets", "config", "content", "paper", "favicon", "recruiter"];
+const RESERVED_SLUGS = ["matrix", "fretboard", "assets", "config", "content", "paper", "favicon", "recruiter"];
 const PROJECT_FILE = /^([a-z0-9]+(?:-[a-z0-9]+)*)\.md$/;
 
 function checkEntry(errors, where, e, contentDir) {

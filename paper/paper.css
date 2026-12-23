@@ -189,7 +189,7 @@ a:hover {
 
 /* Every block spans all three columns and passes them down (subgrid), so a
  * paragraph and its margin note line up across the whole page. */
-body:not(.home) main,
+.reading main,
 .runhead {
   display: grid;
   grid-template-columns:
@@ -523,7 +523,7 @@ html:not(.js) .runhead {
 /* ── Narrow screens ────────────────────────────────────────────────────── */
 
 @media (max-width: 62rem) {
-  body:not(.home) main,
+  .reading main,
   .runhead {
     grid-template-columns: [date-start text-start rail-start] minmax(0, 38rem) [date-end text-end rail-end];
     column-gap: 0;

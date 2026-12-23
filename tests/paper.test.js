@@ -15,6 +15,7 @@ import { renderMarkdown, MarkdownError } from "../paper/markdown.js";
 import { parseLinearFlowchart } from "../paper/figures.js";
 import { loadContent, validateTimeline, parseNote, parseProject, listDrafts } from "../paper/content.js";
 import { homePage } from "../paper/home.js";
+import { fretboardPage } from "../paper/fretboard.js";
 import { SKILL_ICONS } from "../paper/icons.js";
 import { notePage, projectPage, feedXml, sitemapXml } from "../paper/templates.js";
 import { resolveMode, generate, terminalIndex } from "../paper/vite-plugin.js";
@@ -238,7 +239,7 @@ describe("a finished site (no drafts)", () => {
     expect(home).not.toContain("draft-tag");
     expect(home).not.toContain("preview-banner");
     expect(home).toContain("Test &lt;Person&gt;");
-    expect(readdirSync(dir).sort()).toEqual(["404.html", "hello", "index.html", "thing"]);
+    expect(readdirSync(dir).sort()).toEqual(["404.html", "fretboard", "hello", "index.html", "thing"]);
     expect(result.notes.map((n) => n.slug)).toEqual(["short", "hello"]);
     // A short note has no page: it is read in the timeline, where its feed link leads.
     expect(home).toMatch(/id="note-short"[\s\S]*All of it\./);
@@ -327,6 +328,21 @@ describe("rendered pages", () => {
     expect(home).toMatch(/<noscript><style>[^<]*\.tl/);
     const ids = [...home.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
     expect(ids).toEqual([...new Set(ids)]);
+  });
+
+  it("keeps the fretboard hidden: not indexed, and linked from no page", () => {
+    const fretboard = fretboardPage(ctx);
+    expect(fretboardPage({ ...ctx, mode: "review" })).toContain('content="noindex"');
+    for (const html of pages.values()) expect(html).not.toContain("/fretboard/");
+    const shown = [...fretboard.matchAll(/href="\/#([^"]+)" data-id/g)].map((m) => m[1]);
+    expect(shown.sort()).toEqual([...home.matchAll(/class="row" href="#([^"]+)"/g)].map((m) => m[1]).sort());
+    for (const id of shown) expect(fretboard).toContain(`data-for="${id}"`);
+  });
+
+  it("plays a semitone per fret, from each string's open note", () => {
+    const note = (id) => fretboardPage(ctx).match(new RegExp(`data-id="${id}"[^>]*data-note="([^"]+)"`))[1];
+    expect(note("ontologize")).toBe("G"); // Work is the low E; 2025 is the third fret
+    expect(note("osmania")).toBe("G♯"); // Study is A; 2017 is the eleventh
   });
 
   it("has a file for every skill with an icon", () => {

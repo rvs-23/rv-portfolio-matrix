@@ -13,10 +13,10 @@ const REPO_URL = "https://github.com/rvs-23/rv-portfolio-matrix/blob/main";
 
 /**
  * Shared <head> and body wrapper. `style` and `script` are a page's own files,
- * on top of the shared ones; `head` is anything else it needs there. The home
- * page is its own header. A page without a `path` has no address of its own.
+ * on top of the shared ones; `head` is anything else it needs there. A page
+ * with a `cls` of its own brings its own header; the rest are for reading. A page without a `path` has no address of its own.
  */
-export function shell({ title, description, path, body, ctx, cls = "", noindex = false, style, script, head = "" }) {
+export function shell({ title, description, path, body, ctx, cls = "", noindex = false, style, script, head = "", fonts = ["AlegreyaSans-Regular", "AlegreyaSans-Bold"] }) {
   // Only a preview build hides from search engines and says so.
   const preview = ctx.mode === "preview";
   const robots = preview || noindex ? `\n    <meta name="robots" content="noindex" />` : "";
@@ -44,16 +44,15 @@ export function shell({ title, description, path, body, ctx, cls = "", noindex =
     <link rel="icon" href="/paper/icon.svg" type="image/svg+xml" />
     <link rel="icon" href="/paper/icon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/paper/icon-180.png" />
-    <link rel="preload" href="/paper/fonts/AlegreyaSans-Regular.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/paper/fonts/AlegreyaSans-Bold.woff2" as="font" type="font/woff2" crossorigin />
+    ${fonts.map((f) => `<link rel="preload" href="/paper/fonts/${f}.woff2" as="font" type="font/woff2" crossorigin />`).join("\n    ")}
     <link rel="stylesheet" href="/paper/paper.css" />${style ? `\n    <link rel="stylesheet" href="${style}" />` : ""}
     <script type="module" src="/paper/client/paper.js"></script>${script ? `\n    <script type="module" src="${script}"></script>` : ""}${head ? `\n    ${head}` : ""}
   </head>
-  <body class="paper${cls ? ` ${cls}` : ""}">
+  <body class="paper ${cls || "reading"}">
     <a class="skip" href="#main">Skip to content</a>
     ${banner}
     ${
-      cls === "home"
+      cls
         ? ""
         : `<header class="runhead"><a class="runhead-name" href="/">${esc(ctx.site.name)}</a>${linksHtml(ctx.site.links, ctx)}</header>`
     }

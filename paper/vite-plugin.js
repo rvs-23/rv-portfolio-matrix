@@ -25,6 +25,7 @@ import { join, relative, dirname } from "node:path";
 const outName = (dev) => (dev ? ".paper-dev" : ".paper");
 import { loadContent, listDrafts } from "./content.js";
 import { homePage } from "./home.js";
+import { fretboardPage } from "./fretboard.js";
 import {
   notFoundPage,
   notePage,
@@ -79,6 +80,8 @@ export function generate({
 
   const pages = [
     [join(outDir, "index.html"), homePage(ctx)],
+    // Hidden: linked from nowhere, not indexed, not in the sitemap.
+    [join(outDir, "fretboard", "index.html"), fretboardPage(ctx)],
     // Without a 404.html, Cloudflare Pages answers every unknown URL with /.
     [join(outDir, "404.html"), notFoundPage(ctx)],
   ];
