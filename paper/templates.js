@@ -1,71 +1,22 @@
 /**
  * @file paper/templates.js
- * HTML for the home page, note and walkthrough pages, the RSS feed and the sitemap. Plain
- * template strings: every content string is either escaped here or comes out
- * of renderMarkdown (which rejects raw HTML).
+ * The shell every page shares, the walkthrough, note and 404 pages, the RSS
+ * feed and the sitemap. The home page is in home.js.
  */
 
-import { renderMarkdown, renderInline, loadFigureSvg } from "./markdown.js";
-import { dataFigureSvg } from "./figures.js";
-import { isMain, newestYear, timelineItems, yearRows } from "./timeview.js";
 import { posix } from "node:path";
+import { renderMarkdown } from "./markdown.js";
+import { draftTag, esc, formatDay, linksHtml, toolsHtml, when } from "./parts.js";
 
 export const SITE_URL = "https://rvs23.dev";
 const REPO_URL = "https://github.com/rvs-23/rv-portfolio-matrix/blob/main";
 
-const esc = (s) =>
-  String(s)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** "2026-07-05" → "5 Jul 2026", without locale surprises ("Sept"). */
-function formatDay(iso) {
-  const [y, m, d] = iso.split("-").map(Number);
-  return `${d} ${MONTHS[m - 1]} ${y}`;
-}
-
-function draftTag(item, ctx) {
-  return item.draft && ctx.mode !== "production"
-    ? ` <span class="draft-tag">in review</span>`
-    : "";
-}
-
-function linksHtml(links, cls = "links") {
-  if (!links?.length) return "";
-  const items = links.map((l) => {
-    const external = /^https?:/.test(l.href);
-    const attrs = external ? ` rel="noopener"` : "";
-    return `<a href="${esc(l.href)}"${attrs}>${esc(l.label)}</a>`;
-  });
-  // Real spaces around the separator so the row can wrap on narrow screens.
-  return `<p class="${cls}">${items.join(` <span class="sep" aria-hidden="true">·</span> `)}</p>`;
-}
-
 /**
- * An organisation's logo tile. The root-relative src lets Vite fingerprint
- * the file on build, and only pages that render a logo ship it.
+ * Shared <head> and body wrapper. `style` and `script` are a page's own files,
+ * on top of the shared ones; `head` is anything else it needs there. The home
+ * page is its own header.
  */
-function logoHtml(item) {
-  if (!item.logo) return "";
-  return `<img class="logo" src="/content/logos/${esc(item.logo)}" alt="" width="48" height="48" decoding="async" />`;
-}
-
-/** The skills an entry used, as one quiet line. */
-function skillsHtml(skills) {
-  if (!skills?.length) return "";
-  return `<p class="skills">${skills.map(esc).join(` <span class="sep" aria-hidden="true">·</span> `)}</p>`;
-}
-
-function md(src, ctx, where) {
-  return renderMarkdown(src, { file: where, figuresDir: ctx.figuresDir }).html;
-}
-
-/** Shared <head> + running header + body wrapper. */
-function shell({ title, description, path, body, ctx, runhead, cls = "", noindex = false }) {
+export function shell({ title, description, path, body, ctx, cls = "", noindex = false, style, script, head = "" }) {
   // Only a preview build hides from search engines and says so.
   const preview = ctx.mode === "preview";
   const robots = preview || noindex ? `\n    <meta name="robots" content="noindex" />` : "";
@@ -89,147 +40,25 @@ function shell({ title, description, path, body, ctx, runhead, cls = "", noindex
     <link rel="icon" href="/paper/icon.svg" type="image/svg+xml" />
     <link rel="icon" href="/paper/icon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/paper/icon-180.png" />
-    <link rel="stylesheet" href="/paper/paper.css" />
-    <script type="module" src="/paper/client/paper.js"></script>
+    <link rel="preload" href="/paper/fonts/AlegreyaSans-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/paper/fonts/AlegreyaSans-Bold.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/paper/paper.css" />${style ? `\n    <link rel="stylesheet" href="${style}" />` : ""}
+    <script type="module" src="/paper/client/paper.js"></script>${script ? `\n    <script type="module" src="${script}"></script>` : ""}${head ? `\n    ${head}` : ""}
   </head>
   <body class="paper${cls ? ` ${cls}` : ""}">
     <a class="skip" href="#main">Skip to content</a>
     ${banner}
-    <header class="runhead">
-      <a class="runhead-name" href="/">${esc(ctx.site.name)}</a>
-      <span class="runhead-sec" data-runhead>${esc(runhead)}</span>
-      ${linksHtml(ctx.site.links, "runhead-links")}
-    </header>
+    ${
+      cls === "home"
+        ? ""
+        : `<header class="runhead"><a class="runhead-name" href="/">${esc(ctx.site.name)}</a>${linksHtml(ctx.site.links, ctx)}</header>`
+    }
     <main id="main">
 ${body}
     </main>
   </body>
 </html>
 `;
-}
-
-const fmtDate = (d) => (d.length > 4 ? `${MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}` : d);
-
-/** "Aug 2025 → now", "2024 → 2025", "May 2021": an entry's span, compactly. */
-function when(e) {
-  if (!e.end) return fmtDate(e.start);
-  return `${fmtDate(e.start)} → ${e.end === "present" ? "now" : fmtDate(e.end)}`;
-}
-
-/**
- * A small inline version of the entry's figure, linking to its walkthrough.
- * Decorative here (the walkthrough has it full size, with a caption).
- */
-function thumbHtml(e, ctx) {
-  if (!e.thumb) return "";
-  const svg =
-    typeof e.thumb === "string"
-      ? loadFigureSvg(ctx.figuresDir, e.thumb, `entries.${e.id}`)
-      : dataFigureSvg(e.thumb);
-  const art = svg.replace("<svg", '<svg aria-hidden="true" focusable="false"');
-  const href = e.walkthrough ?? e.repo;
-  return href
-    ? `<a class="thumb" href="${esc(href)}" tabindex="-1" aria-hidden="true">${art}</a>`
-    : `<div class="thumb" aria-hidden="true">${art}</div>`;
-}
-
-/** The link that opens an entry's depth: our walkthrough, a note, or Medium. */
-function walkLink(e) {
-  if (!e.walkthrough) return "";
-  const external = e.walkthrough.startsWith("https://");
-  const medium = external && /medium\.com|faun\.pub/.test(e.walkthrough);
-  const label = medium ? "Read on Medium" : e.kind === "writing" ? "Read" : "Walkthrough";
-  return `<a class="walk" href="${esc(e.walkthrough)}"${external ? ' rel="noopener"' : ""}>${label} ${external ? "↗" : "→"}</a>`;
-}
-
-function entryLinks(e) {
-  const code = e.repo ? `<a class="walk" href="${esc(e.repo)}" rel="noopener">Code ↗</a>` : "";
-  return walkLink(e) || code ? `<p class="entry-links">${walkLink(e)}${code}</p>` : "";
-}
-
-const titleHtml = (e, ctx) => renderInline(e.title, { file: `entries.${e.id}`, figuresDir: ctx.figuresDir });
-
-/** One event in a column. A main event (a role, a degree) carries a logo, a
- *  larger title and its skills; the rest are a compact title and a line. */
-function eventHtml(e, ctx) {
-  // The title opens the entry's depth: its walkthrough or article, else its code.
-  const href = e.walkthrough ?? e.repo;
-  const title = href ? `<a href="${esc(href)}"${href.startsWith("https://") ? ' rel="noopener"' : ""}>${titleHtml(e, ctx)}</a>` : titleHtml(e, ctx);
-  // Short notes open in place; everything else is one line plus a link.
-  const inlineNote = e.note?.inline
-    ? `<details class="note-inline"><summary>Read it here</summary><div class="prose">${md(e.note.body, ctx, `notes/${e.note.file}`)}</div></details>`
-    : "";
-  return `<article class="ev ${isMain(e) ? "ev-main" : "ev-minor"}" id="${esc(e.id)}">
-                <i class="node" aria-hidden="true"></i>
-                ${isMain(e) ? logoHtml(e) : ""}
-                <div class="ev-body">
-                  <p class="kicker">${e.tag ? `<span class="tag">${esc(e.tag)}</span> ` : ""}${esc(e.label)}${draftTag(e, ctx)}</p>
-                  <h2 class="ev-title">${title}</h2>
-                  <p class="ev-when">${esc(when(e))}</p>
-                  <p class="ev-summary">${esc(e.summary)}</p>
-                  ${thumbHtml(e, ctx)}
-                  ${e.body ? `<div class="prose">${md(e.body, ctx, `entries.${e.id}`)}</div>` : ""}
-                  ${inlineNote}
-                  ${isMain(e) ? skillsHtml(e.skills) : ""}
-                  ${entryLinks(e)}
-                </div>
-              </article>`;
-}
-
-/**
- * The timeline: a row per year around one centre line. The column names head
- * the page once; on a phone, where the columns stack, each group repeats its
- * own.
- */
-function timelineSection(ctx) {
-  const columns = [{ id: "work", label: "Work", side: "left" }, { id: "side", label: "Projects & learning", side: "right" }];
-  const items = timelineItems(ctx.timeline.entries, ctx.notes);
-  const rows = yearRows(items, newestYear(ctx.buildDate)).map(({ year, ...sides }) => {
-    const cols = columns.map((column) => ({ column, items: sides[column.side] })).map(
-      ({ column, items }) => `            <div class="tl-col tl-${column.id}${items.length ? "" : " is-empty"}">
-              <p class="kicker tl-label">${esc(column.label)}</p>
-              ${items.map((e) => eventHtml(e, ctx)).join("\n              ")}
-            </div>`,
-    );
-    return `          <div class="tl-row">
-            <p class="tl-year"><span>${year}</span></p>
-${cols.join("\n")}
-          </div>`;
-  });
-  return `      <section class="sec" id="timeline" data-title="Timeline">
-        <div class="tl">
-          <div class="tl-row tl-top">${columns.map((c) => `<p class="kicker">${esc(c.label)}</p>`).join("")}</div>
-${rows.join("\n")}
-        </div>
-      </section>`;
-}
-
-function colophon(ctx) {
-  return `      <footer class="colophon" id="colophon">
-        <p>Updated ${formatDay(ctx.buildDate)}.</p>
-      </footer>`;
-}
-
-/** The home page. */
-export function aboutPage(ctx) {
-  const { site } = ctx.timeline;
-  const body = `      <header class="masthead">
-        <h1 class="name">${esc(site.name)}</h1>
-        ${site.motto ? `<p class="motto">${esc(site.motto)}</p>` : ""}
-        ${site.dek ? `<p class="${site.motto ? "roles" : "dek"}">${esc(site.dek)}${draftTag(site, ctx)}</p>` : ""}
-        ${site.intro ? `<div class="prose intro">${md(site.intro, ctx, "site.intro")}</div>` : ""}
-      </header>
-${timelineSection(ctx)}
-${colophon(ctx)}`;
-  return shell({
-    title: site.name,
-    description: site.description || site.dek || site.name,
-    path: "/",
-    body,
-    ctx,
-    runhead: "rvs23.dev",
-    cls: "home",
-  });
 }
 
 /** The page Cloudflare serves for any URL that isn't one of ours. */
@@ -248,7 +77,6 @@ export function notFoundPage(ctx) {
     path: "/",
     body,
     ctx,
-    runhead: "404",
     noindex: true,
   });
 }
@@ -296,7 +124,6 @@ export function notePage(note, ctx) {
     path: `/${note.slug}/`,
     body,
     ctx,
-    runhead: "Notes",
   });
 }
 
@@ -313,10 +140,10 @@ export function projectPage(project, ctx) {
           <p class="kicker">${esc(entry ? `${entry.label} · ${when(entry)}` : "Project")}${draftTag(project, ctx)}</p>
           <h1 class="post-title">${esc(project.title)}</h1>
           <p class="dek">${esc(project.summary)}</p>
-          ${skillsHtml(entry?.skills)}
+          ${entry ? toolsHtml(entry, ctx) : ""}
         </header>
         <div class="prose">${html}</div>
-        <footer class="post-foot">${linksHtml(links)}</footer>
+        <footer class="post-foot">${linksHtml(links, ctx)}</footer>
       </article>`;
   return shell({
     title: `${project.title} — ${ctx.site.name}`,
@@ -324,7 +151,6 @@ export function projectPage(project, ctx) {
     path: `/${project.slug}/`,
     body,
     ctx,
-    runhead: entry?.label ?? "Project",
   });
 }
 

@@ -1,18 +1,16 @@
 /*
- * paper/paper.css — the paper site (the timeline, walkthroughs, notes).
- * Fonts borrowed from rv-markdown-paper; a single ink on white. Layout is three columns — date · text · rail — collapsing
- * to one below 62rem; the home page's timeline uses their full width. Nothing here is shared with the terminal's style.css.
+ * paper/paper.css — what every page of the portfolio shares, and the
+ * walkthrough and note pages. The home page adds home.css. One typeface, one
+ * ink on white. A walkthrough is three columns (date, text, rail) that fold to
+ * one below 62rem. Nothing here is shared with the terminal's style.css.
  */
 
 /* ── Fonts ─────────────────────────────────────────────────────────────── */
 
-@font-face { font-family: "Archivo"; font-weight: 300; font-display: swap; src: url("./fonts/Archivo-Light.woff2") format("woff2"); }
-@font-face { font-family: "Archivo"; font-weight: 400; font-display: swap; src: url("./fonts/Archivo-Regular.woff2") format("woff2"); }
-@font-face { font-family: "Archivo"; font-weight: 400; font-style: italic; font-display: swap; src: url("./fonts/Archivo-Italic.woff2") format("woff2"); }
-@font-face { font-family: "Archivo"; font-weight: 600; font-display: swap; src: url("./fonts/Archivo-SemiBold.woff2") format("woff2"); }
-@font-face { font-family: "Instrument Serif"; font-display: swap; src: url("./fonts/InstrumentSerif-Regular.woff2") format("woff2"); }
-@font-face { font-family: "Instrument Serif"; font-style: italic; font-display: swap; src: url("./fonts/InstrumentSerif-Italic.woff2") format("woff2"); }
-@font-face { font-family: "JetBrains Mono"; font-display: swap; src: url("./fonts/JetBrainsMono-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 400; font-display: swap; src: url("./fonts/AlegreyaSans-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 400; font-style: italic; font-display: swap; src: url("./fonts/AlegreyaSans-Italic.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 700; font-display: swap; src: url("./fonts/AlegreyaSans-Bold.woff2") format("woff2"); }
+@font-face { font-family: "M PLUS 1 Code"; font-weight: 400; font-display: swap; src: url("./fonts/MPLUS1Code-Regular.woff2") format("woff2"); }
 
 /* ── Tokens ────────────────────────────────────────────────────────────── */
 
@@ -20,15 +18,13 @@
   --paper: #fff;
   --ink: #11131a;
   --ink-2: #2a2d36;
-  --ink-3: #464952;
+  --ink-3: #3f434c;
   --muted: #5f636c;
-  --mute-2: #8b8e97; /* large numerals only — too light for small text */
   --hairline: #d9d9d7;
-  --surface: #f3f3f2;
+  --surface: #f5f5f4;
 
-  --sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
-  --serif: "Instrument Serif", ui-serif, Georgia, serif;
-  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --sans: "Alegreya Sans", "Gill Sans", Optima, ui-sans-serif, system-ui, sans-serif;
+  --mono: "M PLUS 1 Code", ui-monospace, "SF Mono", Menlo, Consolas, monospace; /* code and figure labels only */
 
   --date: 9.5rem;
   --text: 35rem;
@@ -54,14 +50,14 @@ body.paper {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--sans);
-  font-size: clamp(1rem, 0.95rem + 0.22vw, 1.0625rem);
+  font-size: 1.15rem; /* the face is small on its body */
   line-height: 1.5;
   font-kerning: normal;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Jump targets clear the sticky running header. */
+/* Jump targets clear a walkthrough's sticky header. */
 [id] {
   scroll-margin-top: 4.5rem;
 }
@@ -102,59 +98,98 @@ a:hover {
   padding: 0.25rem 0.5rem;
 }
 
-/* ── Small type voices ─────────────────────────────────────────────────── */
+/* ── Small pieces ──────────────────────────────────────────────────────── */
+
+.icon {
+  display: block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
 
 .kicker {
   margin: 0;
-  font-family: var(--mono);
-  font-size: 0.7rem;
-  font-weight: 400;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  line-height: 1.5;
+  font-size: 1rem;
+  color: var(--muted);
 }
 
+.tag,
 .draft-tag {
   display: inline-block;
-  margin-left: 0.6em;
-  padding: 0 0.4em;
-  border: 1px dashed var(--muted);
-  font-family: var(--mono);
-  font-size: 0.6rem;
+  padding: 0 0.45em;
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  font-size: 0.85rem;
   font-weight: 400;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  line-height: 1.4;
   color: var(--muted);
-  vertical-align: 0.2em;
 }
 
-/* What kind of piece an entry is ("Explainer"), boxed in solid ink. */
-.tag {
-  display: inline-block;
-  margin-right: 0.5em;
-  padding: 0 0.4em;
-  border: 1px solid var(--ink);
-  color: var(--ink);
+.draft-tag { border-style: dashed; border-color: currentColor; }
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.1rem;
+  margin: 0;
+  font-size: 1rem;
 }
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  color: var(--ink-2);
+  text-decoration-color: transparent;
+}
+
+.links a:hover { text-decoration-color: currentColor; }
+.links .icon { width: 1.15em; height: 1.15em; }
 
 .preview-banner {
   margin: 0;
-  padding: 0.35rem 1rem;
+  padding: 0.25rem 1rem;
   background: var(--ink);
   color: var(--paper);
-  font-family: var(--mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.1em;
+  font-size: 0.95rem;
   text-align: center;
-  text-transform: uppercase;
 }
 
-/* ── Grid ──────────────────────────────────────────────────────────────── */
+.logo {
+  display: block;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  object-fit: contain;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1rem;
+  color: var(--ink-3);
+}
+
+.tools li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.dek {
+  margin: 0.15rem 0 0;
+  color: var(--muted);
+}
+
+/* ── Walkthrough pages ─────────────────────────────────────────────────── */
 
 /* Every block spans all three columns and passes them down (subgrid), so a
- * year, a paragraph and its margin note line up across the whole page. */
-main,
+ * paragraph and its margin note line up across the whole page. */
+body:not(.home) main,
 .runhead {
   display: grid;
   grid-template-columns:
@@ -167,46 +202,19 @@ main,
   padding-inline: 1.25rem;
 }
 
-main > *,
-.sec > *,
 .post {
   grid-column: 1 / -1;
-}
-
-.masthead,
-.sec,
-.colophon,
-.post {
   display: grid;
   grid-template-columns: subgrid;
 }
 
-.masthead > *,
-.colophon > *,
-.post > * {
-  grid-column: text;
-}
-
-/* The home page's timeline is as wide as all three columns, centred on its
- * line; the header and footer centre on the same line. */
-.home .masthead > *,
-.home .colophon > * {
-  grid-column: 1 / -1;
-  justify-self: center;
-  text-align: center;
-}
-
-.home .runhead-name {
-  grid-column: date-start / text-end;
-}
-
-/* ── Running header ────────────────────────────────────────────────────── */
+.post > * { grid-column: text; }
 
 .runhead {
   position: sticky;
   top: 0;
   z-index: 5;
-  align-items: baseline;
+  align-items: center;
   padding-block: 0.8rem 0.7rem;
   background: var(--paper);
   border-bottom: 1px solid transparent;
@@ -219,335 +227,14 @@ html:not(.js) .runhead {
 }
 
 .runhead-name {
-  grid-column: text;
-  grid-row: 1;
-  font-weight: 600;
-  font-size: 0.9rem;
+  grid-column: date-start / date-end;
+  font-weight: 700;
   text-decoration: none;
-  letter-spacing: -0.005em;
 }
 
-.runhead-sec {
-  grid-column: rail;
-  grid-row: 1;
-  justify-self: end;
-  font-family: var(--mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.runhead-links {
-  grid-column: text / -1;
-  grid-row: 2;
-  justify-self: end;
-  white-space: nowrap;
-  margin: 0.25rem 0 0;
-  font-family: var(--mono);
-  font-size: 0.68rem;
-  text-align: right;
-}
-
-.runhead-links .sep {
-  margin: 0 0.2em;
-  color: var(--hairline);
-}
-
-/* ── Masthead ──────────────────────────────────────────────────────────── */
-
-.masthead {
-  padding-block: clamp(2.5rem, 6vw, 4.25rem) 0;
-}
-
-.name {
-  margin: 0.9rem 0 0;
-  font-size: clamp(2.2rem, 1.3rem + 3.9vw, 4.1rem);
-  font-weight: 600;
-  line-height: 0.98;
-  letter-spacing: -0.03em;
-}
-
-.dek {
-  margin: 0.8rem 0 0;
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: clamp(1.35rem, 1.1rem + 1vw, 1.8rem);
-  line-height: 1.2;
-  color: var(--ink-2);
-}
-
-.motto {
-  margin: 0.8rem 0 0;
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: clamp(1.5rem, 1.2rem + 1.3vw, 2.1rem);
-  line-height: 1.15;
-  color: var(--ink);
-}
-
-.roles {
-  margin: 0.7rem 0 0;
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.links {
-  margin: 1rem 0 0;
-  font-family: var(--mono);
-  font-size: 0.78rem;
-  letter-spacing: 0.02em;
-}
-
-.links .sep {
-  margin: 0 0.25em;
-  color: var(--hairline);
-}
-
-.intro {
-  max-width: 44rem;
-  margin-top: 1.4rem;
-  color: var(--ink-2);
-}
-
-/* ── Sections ──────────────────────────────────────────────────────────── */
-
-.sec {
-  padding-top: clamp(2.5rem, 5vw, 3.75rem);
-}
-
-/* ── Timeline ──────────────────────────────────────────────────────────── */
-
-/* One line down the middle with the years on it. Work hangs on its left and
- * reads toward it; projects and learning hang on its right. */
-.tl {
-  --year: 5.5rem;
-  --arm: calc(var(--gap) + var(--year) / 2); /* an event's edge to the line */
-}
-
-.tl-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--year) minmax(0, 1fr);
-  column-gap: var(--gap);
-}
-
-.tl-row > * {
-  grid-row: 1;
-}
-
-.tl-work,
-.tl-top .kicker:first-child {
-  grid-column: 1;
-  text-align: right;
-}
-
-.tl-side,
-.tl-top .kicker:last-child {
-  grid-column: 3;
-}
-
-.tl-top .kicker {
-  padding-bottom: 0.9rem;
-  color: var(--ink);
-}
-
-/* Each column names itself only when the columns stack (below). */
-.tl-label {
-  display: none;
-}
-
-.tl-year {
-  grid-column: 2;
-  position: relative;
-  margin: 0;
-  text-align: center;
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 1.7rem;
-  line-height: 1;
-  color: var(--ink-2);
-}
-
-.tl-year::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(50% - 1px);
-  width: 2px;
-  background: var(--ink);
-}
-
-/* The year sits on the line and breaks it. */
-.tl-year span {
-  position: relative;
-  display: inline-block;
-  padding: 0.3rem 0 0.4rem;
-  background: var(--paper);
-}
-
-/* Events start below the year, so their arms never cross it. */
-.tl-col {
-  position: relative;
-  padding: 2.9rem 0 1.6rem;
-}
-
-.ev {
-  --node-y: 0.5rem;
-  position: relative;
-}
-
-.ev + .ev {
-  margin-top: 1.5rem;
-}
-
-/* Headline level: a role or a degree, with its logo beside the line. */
-.ev-main {
-  --node-y: 1.5rem;
-  display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr);
-  column-gap: 0.9rem;
-  align-items: start;
-}
-
-.tl-work .ev-main {
-  grid-template-columns: minmax(0, 1fr) 3rem;
-}
-
-.tl-work .ev-main .logo {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-.tl-work .ev-main .ev-body {
-  grid-column: 1;
-  grid-row: 1;
-}
-
-/* A node on the line, and a hairline arm reaching back to the event. */
-.ev::before {
-  content: "";
-  position: absolute;
-  top: calc(var(--node-y) - 0.5px);
-  width: calc(var(--arm) - 0.75rem);
-  height: 1px;
-  background: var(--hairline);
-}
-
-.ev-main::before {
-  background: var(--ink);
-}
-
-.tl-work .ev::before { right: calc(-1 * var(--arm)); }
-.tl-side .ev::before { left: calc(-1 * var(--arm)); }
-
-.node {
-  --r: 4.5px;
-  position: absolute;
-  top: calc(var(--node-y) - var(--r));
-  width: calc(2 * var(--r));
-  height: calc(2 * var(--r));
-  border-radius: 50%;
-  background: var(--ink);
-  box-shadow: 0 0 0 3px var(--paper);
-}
-
-.ev-main .node {
-  --r: 7.5px;
-  border: 3px solid var(--ink);
-  background: var(--paper);
-  box-shadow: none;
-}
-
-.tl-work .node { right: calc(-1 * var(--arm) - var(--r)); }
-.tl-side .node { left: calc(-1 * var(--arm) - var(--r)); }
-
-.ev .kicker {
-  font-size: 0.64rem;
-}
-
-.ev-title {
-  margin: 0.2rem 0 0;
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-}
-
-.ev-main .ev-title {
-  font-size: 1.4rem;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
-}
-
-.ev-when {
-  margin: 0.2rem 0 0;
-  font-family: var(--mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-
-.ev-summary {
-  margin: 0.3rem 0 0;
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-
-.ev-main .ev-summary {
-  font-size: 1rem;
-  color: var(--ink-2);
-}
-
-.ev .thumb {
-  max-width: 19rem;
-  margin-top: 0.7rem;
-}
-
-.tl-work .thumb {
-  margin-left: auto;
-}
-
-.entry-links {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 1rem;
-  row-gap: 0.2rem;
-  margin: 0.35rem 0 0;
-}
-
-.tl-work .entry-links {
+.runhead .links {
+  grid-column: text-start / rail-end;
   justify-content: flex-end;
-}
-
-.logo {
-  display: block;
-  width: 3rem;
-  height: 3rem;
-  padding: 0.4rem;
-  object-fit: contain;
-  background: #fff;
-  border: 1px solid var(--hairline);
-  border-radius: 10px;
-}
-
-.skills {
-  margin: 0.55rem 0 0;
-  font-family: var(--mono);
-  font-size: 0.7rem;
-  line-height: 1.6;
-  color: var(--ink-3);
-}
-
-.skills .sep {
-  color: var(--mute-2);
-}
-
-.post-head .skills {
-  margin-top: 0.9rem;
 }
 
 /* ── Margin notes ──────────────────────────────────────────────────────── */
@@ -556,8 +243,8 @@ html:not(.js) .runhead {
   margin: 0 0 1rem;
   padding-top: 0.45rem;
   border-top: 1px solid var(--hairline);
-  font-size: 0.8rem;
-  line-height: 1.5;
+  font-size: 0.95rem;
+  line-height: 1.4;
   color: var(--muted);
 }
 
@@ -566,10 +253,7 @@ html:not(.js) .runhead {
 }
 
 .margin-term {
-  font-family: var(--mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-weight: 700;
   color: var(--ink-2);
 }
 
@@ -605,12 +289,10 @@ html:not(.js) .runhead {
 
 .fig-label {
   font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.02em;
+  font-size: 13px;
 }
 
 .fig-note {
-  font-family: var(--serif);
   font-style: italic;
   font-size: 14px;
   fill: var(--muted) !important;
@@ -629,15 +311,13 @@ html:not(.js) .runhead {
 
 .fig figcaption {
   margin-top: 0.75rem;
-  font-size: 0.85rem;
+  font-size: 1rem;
   line-height: 1.45;
   color: var(--muted);
 }
 
 .fig-no {
-  font-family: var(--serif);
   font-style: italic;
-  font-size: 1.08rem;
   color: var(--ink-2);
 }
 
@@ -660,7 +340,6 @@ html:not(.js) .runhead {
   max-width: 22rem;
   margin: 0.9rem 0 0.2rem;
   color: var(--ink);
-  text-decoration: none;
 }
 
 .thumb svg {
@@ -675,51 +354,6 @@ html:not(.js) .runhead {
   fill: currentColor;
 }
 
-a.thumb {
-  transition: opacity 0.15s;
-}
-
-a.thumb:hover {
-  opacity: 0.7;
-}
-
-.walk {
-  font-family: var(--mono);
-  font-size: 0.74rem;
-  white-space: nowrap;
-}
-
-.note-inline {
-  margin-top: 0.4rem;
-}
-
-.note-inline summary {
-  cursor: pointer;
-  font-family: var(--mono);
-  font-size: 0.74rem;
-  color: var(--muted);
-}
-
-.note-inline .prose {
-  margin-top: 0.7rem;
-  padding-left: 1rem;
-  border-left: 1px solid var(--hairline);
-}
-
-/* ── Footer ────────────────────────────────────────────────────────────── */
-
-.colophon {
-  margin-top: clamp(4rem, 8vw, 6rem);
-  padding-block: 1.5rem 5rem;
-  border-top: 1px solid var(--hairline);
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-
-.colophon > p {
-  margin: 0;
-}
-
 /* ── Posts ─────────────────────────────────────────────────────────────── */
 
 .post-head {
@@ -729,16 +363,16 @@ a.thumb:hover {
 .post-title {
   margin: 0.8rem 0 0;
   font-size: clamp(2rem, 1.5rem + 2.2vw, 2.9rem);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.05;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.01em;
 }
 
 .post-foot {
   margin-top: 3rem;
   padding: 1.25rem 0 5rem;
   border-top: 1px solid var(--hairline);
-  font-size: 0.9rem;
+  font-size: 1rem;
   color: var(--muted);
 }
 
@@ -770,7 +404,7 @@ a.thumb:hover {
 .prose h2 {
   margin: 2.4em 0 0.6em;
   font-size: 1.35rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.01em;
 }
@@ -778,11 +412,11 @@ a.thumb:hover {
 .prose h3 {
   margin: 1.8em 0 0.5em;
   font-size: 1.08rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .prose strong {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .prose code {
@@ -818,16 +452,12 @@ a.thumb:hover {
   width: 100%;
   margin: 1.5em 0;
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: 1rem;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .prose th {
-  font-family: var(--mono);
-  font-size: 0.66rem;
-  font-weight: 400;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-3);
+  font-weight: 700;
   text-align: left;
 }
 
@@ -848,7 +478,6 @@ a.thumb:hover {
 .prose .epigraph {
   padding: 0;
   border: 0;
-  font-family: var(--serif);
   font-style: italic;
   font-size: 1.55rem;
   line-height: 1.25;
@@ -863,12 +492,7 @@ a.thumb:hover {
 
 .prose .callout::before {
   display: block;
-  margin-bottom: 0.3rem;
-  font-family: var(--mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-3);
+  font-weight: 700;
 }
 
 .prose .callout-note::before { content: "Note"; }
@@ -892,94 +516,20 @@ a.thumb:hover {
   margin-top: 3em;
   padding-top: 1em;
   border-top: 1px solid var(--hairline);
-  font-size: 0.85rem;
+  font-size: 1rem;
   color: var(--muted);
 }
 
-/* ── One column ────────────────────────────────────────────────────────── */
+/* ── Narrow screens ────────────────────────────────────────────────────── */
 
 @media (max-width: 62rem) {
-  main,
+  body:not(.home) main,
   .runhead {
     grid-template-columns: [date-start text-start rail-start] minmax(0, 38rem) [date-end text-end rail-end];
     column-gap: 0;
   }
 
-  /* With no centre line, the header and footer go back to the left edge. */
-  .home .masthead > *,
-  .home .colophon > * {
-    justify-self: start;
-    text-align: left;
-  }
-
-  /* The columns stack under their year. The centre line goes; each group
-   * keeps a rail down its left edge instead. */
-  .tl {
-    --pad: 1.75rem;
-  }
-
-  .tl-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .tl-row > * {
-    grid-column: 1;
-    grid-row: auto;
-    text-align: left;
-  }
-
-  .tl-top,
-  .tl-col.is-empty,
-  .tl-year::before,
-  .ev::before {
-    display: none;
-  }
-
-  .tl-year {
-    margin: 0.6rem 0 0.7rem;
-  }
-
-  .tl-year span {
-    padding: 0;
-  }
-
-  .tl-label {
-    display: block;
-    margin-bottom: 0.8rem;
-    color: var(--ink);
-  }
-
-  .tl-col {
-    padding: 0 0 1.6rem var(--pad);
-  }
-
-  .tl-col::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 6px;
-    width: 2px;
-    background: var(--ink);
-  }
-
-  .tl-side::before {
-    background: var(--mute-2);
-  }
-
-  .tl-work .ev-main {
-    grid-template-columns: 3rem minmax(0, 1fr);
-  }
-
-  .tl-work .ev-main .logo { grid-column: 1; }
-  .tl-work .ev-main .ev-body { grid-column: 2; }
-  .tl-work .thumb { margin-left: 0; }
-  .tl-work .entry-links { justify-content: flex-start; }
-
-  .tl-col .node {
-    left: calc(7px - var(--pad) - var(--r));
-    right: auto;
-  }
+  .runhead .links { justify-content: flex-start; }
 
   .post .prose pre {
     margin-right: 0;
@@ -1021,7 +571,6 @@ a.thumb:hover {
   .runhead,
   .preview-banner,
   .skip,
-  .ev,
   .fig {
     break-inside: avoid;
   }

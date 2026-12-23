@@ -24,8 +24,8 @@ import { join, relative, dirname } from "node:path";
 // pages a running dev server is serving.
 const outName = (dev) => (dev ? ".paper-dev" : ".paper");
 import { loadContent, listDrafts } from "./content.js";
+import { homePage } from "./home.js";
 import {
-  aboutPage,
   notFoundPage,
   notePage,
   projectPage,
@@ -73,11 +73,12 @@ export function generate({
     notes,
     projects: content.projects,
     figuresDir: join(root, "content", "figures"),
+    iconsDir: join(root, "content", "icons"),
     buildDate: buildDate.toISOString().slice(0, 10),
   };
 
   const pages = [
-    [join(outDir, "index.html"), aboutPage(ctx)],
+    [join(outDir, "index.html"), homePage(ctx)],
     // Without a 404.html, Cloudflare Pages answers every unknown URL with /.
     [join(outDir, "404.html"), notFoundPage(ctx)],
   ];

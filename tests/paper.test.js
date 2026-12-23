@@ -14,7 +14,9 @@ import { describe, expect, it } from "vitest";
 import { renderMarkdown, MarkdownError } from "../paper/markdown.js";
 import { parseLinearFlowchart } from "../paper/figures.js";
 import { loadContent, validateTimeline, parseNote, parseProject, listDrafts } from "../paper/content.js";
-import { aboutPage, notePage, projectPage, feedXml, sitemapXml } from "../paper/templates.js";
+import { homePage } from "../paper/home.js";
+import { SKILL_ICONS } from "../paper/icons.js";
+import { notePage, projectPage, feedXml, sitemapXml } from "../paper/templates.js";
 import { resolveMode, generate, terminalIndex } from "../paper/vite-plugin.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -207,6 +209,7 @@ describe("a finished site (no drafts)", () => {
   const site = mkdtempSync(join(tmpdir(), "paper-site-"));
   mkdirSync(join(site, "content", "notes"), { recursive: true });
   mkdirSync(join(site, "content", "projects"));
+  symlinkSync(join(contentDir, "icons"), join(site, "content", "icons"));
   writeFileSync(
     join(site, "content", "timeline.json"),
     JSON.stringify({
@@ -221,6 +224,8 @@ describe("a finished site (no drafts)", () => {
   writeFileSync(join(site, "content", "notes", "2026-01-02-hello.md"), "---\ntitle: Hello & co\ndate: 2026-01-02\nsummary: First.\n---\nHi.\n");
   writeFileSync(join(site, "content", "notes", "2026-01-03-wip.md"), "---\ntitle: Wip\ndate: 2026-01-03\nsummary: Not yet.\ndraft: true\n---\nHi.\n");
 
+  writeFileSync(join(site, "content", "notes", "2026-01-04-short.md"), "---\ntitle: Short\ndate: 2026-01-04\nsummary: Brief.\ninline: true\n---\nAll of it.\n");
+
   const build = (mode) => {
     const dir = mkdtempSync(join(tmpdir(), "paper-out-"));
     const result = generate({ root: site, mode, outDir: dir });
@@ -234,7 +239,9 @@ describe("a finished site (no drafts)", () => {
     expect(home).not.toContain("preview-banner");
     expect(home).toContain("Test &lt;Person&gt;");
     expect(readdirSync(dir).sort()).toEqual(["404.html", "hello", "index.html", "thing"]);
-    expect(result.notes.map((n) => n.slug)).toEqual(["hello"]);
+    expect(result.notes.map((n) => n.slug)).toEqual(["short", "hello"]);
+    // A short note has no page: it is read in the timeline, where its feed link leads.
+    expect(home).toMatch(/id="note-short"[\s\S]*All of it\./);
   });
 
   it("review ships everything indexed, with drafts tagged; preview adds noindex", () => {
@@ -259,7 +266,7 @@ describe("a finished site (no drafts)", () => {
     expect(sitemap).not.toContain("/matrix/");
     const index = terminalIndex(result.notes, result.projects);
     expect(index.about).toBe("/");
-    expect(index.notes[0].url).toBe("/hello/");
+    expect(index.notes.map((n) => n.url)).toEqual(["/#note-short", "/hello/"]);
     expect(index.projects[0].url).toBe("/thing/");
   });
 });
@@ -273,10 +280,11 @@ describe("rendered pages", () => {
     notes: content.notes,
     projects: content.projects,
     figuresDir,
+    iconsDir: join(contentDir, "icons"),
     buildDate: "2026-01-01",
   };
-  const about = aboutPage(ctx);
-  const pages = new Map([["/", about]]);
+  const home = homePage(ctx);
+  const pages = new Map([["/", home]]);
   for (const n of content.notes.filter((n) => !n.inline)) {
     pages.set(`/${n.slug}/`, notePage(n, ctx));
   }
@@ -289,7 +297,7 @@ describe("rendered pages", () => {
     for (const [from, html] of pages) {
       // Code samples quote HTML (`href="/css/…"`); only real links count.
       const live = html.replace(/<pre>[\s\S]*?<\/pre>|<code>[\s\S]*?<\/code>/g, "");
-      for (const [, href] of live.matchAll(/href="(\/[^"]*)"/g)) {
+      for (const [, href] of live.matchAll(/href="([/#][^"]*)"/g)) {
         // The terminal is a source page, not a generated one.
         if (/^\/(paper|favicon|feed\.xml|matrix\/$)/.test(href)) continue;
         const [path, anchor] = href.split("#");
@@ -302,17 +310,30 @@ describe("rendered pages", () => {
   });
 
   it("labels drafts in preview and marks the page noindex", () => {
-    expect(about).toContain('<meta name="robots" content="noindex" />');
-    expect(about).toContain('class="draft-tag"');
+    expect(home).toContain('<meta name="robots" content="noindex" />');
+    expect(home).toContain('class="draft-tag"');
   });
 
-  it("every entry and note is on the timeline", () => {
-    for (const e of content.timeline.entries) expect(about).toContain(`id="${e.id}"`);
-    for (const n of content.notes) expect(about).toContain(`id="note-${n.slug}"`);
+  it("shows every entry in the lists and in the timeline", () => {
+    const ids = [...content.timeline.entries.map((e) => e.id), ...content.notes.map((n) => `note-${n.slug}`)];
+    expect([...home.matchAll(/class="row" href="#([^"]+)"/g)].map((m) => m[1]).sort()).toEqual([...ids].sort());
+    expect([...home.matchAll(/<article class="ev[^>]* id="([^"]+)"/g)].map((m) => m[1]).sort()).toEqual([...ids].sort());
+  });
+
+  it("is a full page without a script: the name, and no id twice", () => {
+    expect(home).toContain(`<h1>${content.timeline.site.name}</h1>`);
+    expect(home).toMatch(/<noscript><style>[^<]*\.tl/);
+    const ids = [...home.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids).toEqual([...new Set(ids)]);
+  });
+
+  it("has a file for every skill with an icon", () => {
+    const files = readdirSync(join(contentDir, "icons"));
+    for (const name of Object.values(SKILL_ICONS)) expect(files).toContain(`${name}.svg`);
   });
 
   it("carries no Matrix styling or scripts", () => {
-    expect(about).not.toMatch(/style\.css|themes\.css|main\.js|matrix-canvas/);
+    expect(home).not.toMatch(/style\.css|themes\.css|main\.js|matrix-canvas/);
   });
 });
 
