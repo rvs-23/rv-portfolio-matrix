@@ -31,7 +31,6 @@
 
   /* Structural/Layout Variables (not theme-dependent) */
   --footer-height: 3.5rem;
-  --font-stack-inter: var(--font-stack-sans-serif, sans-serif);
   --font-stack-fira: var(--font-stack-monospace, monospace);
   --font-mono-current: var(--font-stack-fira);
   --terminal-font-size: 12.5px;
@@ -581,13 +580,6 @@ body {
   padding-left: 1em;
   font-size: 0.9em;
   opacity: 0.8;
-}
-
-.quote-highlight {
-  font-size: 1.1em;
-  text-align: center;
-  display: block;
-  padding: 1em 0;
 }
 
 .icon-inline {

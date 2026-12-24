@@ -470,16 +470,6 @@ export default class RainEngine {
     }
   }
 
-  destroy() {
-    window.removeEventListener("resize", this._handleResize);
-    window.removeEventListener("pointermove", this._onPointer);
-    window.removeEventListener("pointerdown", this._onPointer);
-    window.removeEventListener("pointerout", this._onPointerLeave);
-    window.removeEventListener("blur", this._onBlur);
-    document.removeEventListener("visibilitychange", this._onVisibility);
-    this.stop();
-  }
-
   _handleResize() {
     clearTimeout(this._resizeTimeout);
     this._resizeTimeout = setTimeout(() => this.start(), 200);

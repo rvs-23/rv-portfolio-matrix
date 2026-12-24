@@ -195,4 +195,4 @@ In dev, a middleware maps `/` and `/<slug>/` onto the files in `.paper-dev/` and
 - **A bare year sorts as January.** An entry with `"start": "2023"` sits below one with `"start": "2023-03"` in the same year.
 - **Skills show for jobs and degrees only.** A project's skills appear on its walkthrough page.
 - **Fonts are cut down to the characters the site uses.** A new symbol may need a new file; until then the browser borrows one from the system.
-- **Fonts are self-hosted** in `paper/fonts/`. The page makes no third-party requests.
+- **Fonts are self-hosted** in `paper/fonts/`, never loaded from Google.
