@@ -13,8 +13,11 @@ import { describe, expect, it } from "vitest";
 
 import { renderMarkdown, MarkdownError } from "../paper/markdown.js";
 import { parseLinearFlowchart } from "../paper/figures.js";
-import { loadContent, validateTimeline, parseNote, listDrafts } from "../paper/content.js";
-import { aboutPage, notePage, projectPage, feedXml, sitemapXml } from "../paper/templates.js";
+import { loadContent, validateTimeline, parseNote, parseProject, listDrafts } from "../paper/content.js";
+import { homePage } from "../paper/home.js";
+import { fretboardPage } from "../paper/fretboard.js";
+import { SKILL_ICONS } from "../paper/icons.js";
+import { notePage, projectPage, feedXml, sitemapXml } from "../paper/templates.js";
 import { resolveMode, generate, terminalIndex } from "../paper/vite-plugin.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -95,6 +98,13 @@ describe("content", () => {
     expect(() => validateTimeline(data, contentDir)).toThrow(/logo 'nope\.svg'/);
   });
 
+  it("rejects an icon that isn't in content/icons", () => {
+    const data = JSON.parse(JSON.stringify(loadContent(contentDir).timeline));
+    data.entries[0].icon = "nope";
+    data.site.links[0].icon = "../logos/x";
+    expect(() => validateTimeline(data, contentDir)).toThrow(/links\[0\]\.icon[\s\S]*entries\[0\]\.icon 'nope'/);
+  });
+
   it("rejects an entry whose on-site walkthrough has no page", () => {
     const data = JSON.parse(JSON.stringify(loadContent(contentDir).timeline));
     const dir = mkdtempSync(join(tmpdir(), "content-"));
@@ -102,6 +112,7 @@ describe("content", () => {
     writeFileSync(join(dir, "timeline.json"), JSON.stringify(data));
     symlinkSync(join(contentDir, "logos"), join(dir, "logos"));
     symlinkSync(join(contentDir, "figures"), join(dir, "figures"));
+    symlinkSync(join(contentDir, "icons"), join(dir, "icons"));
     expect(() => loadContent(dir)).toThrow(/no content\/projects page for \/missing\//);
   });
 
@@ -140,6 +151,15 @@ describe("content rules added after review", () => {
     const ok = base();
     ok.entries[0].end = "2024"; // a bare year may end a start in that year
     expect(() => validateTimeline(ok, contentDir)).not.toThrow();
+  });
+
+  it("rejects a key it doesn't know, wherever it is", () => {
+    fails((d) => (d.entries[0].draf = true), /entries\[0\]: unknown draf/);
+    fails((d) => (d.site.tagline = "x"), /site: unknown tagline/);
+    fails((d) => (d.site.links = [{ label: "x", href: "/x/", icn: "y" }]), /links\[0\]: unknown icn/);
+    const front = "title: T\nsummary: S\ndraf: true";
+    expect(() => parseProject("t.md", `---\n${front}\n---\nHi.\n`)).toThrow(/t\.md: unknown draf/);
+    expect(() => parseNote("2026-01-02-t.md", `---\n${front}\ndate: 2026-01-02\n---\nHi.\n`, root)).toThrow(/unknown draf/);
   });
 
   it("rejects ids the page uses, and protocol-relative links", () => {
@@ -190,12 +210,13 @@ describe("a finished site (no drafts)", () => {
   const site = mkdtempSync(join(tmpdir(), "paper-site-"));
   mkdirSync(join(site, "content", "notes"), { recursive: true });
   mkdirSync(join(site, "content", "projects"));
+  symlinkSync(join(contentDir, "icons"), join(site, "content", "icons"));
   writeFileSync(
     join(site, "content", "timeline.json"),
     JSON.stringify({
       site: { name: "Test <Person>", dek: "Builder" },
       entries: [
-        { id: "job", kind: "work", start: "2024-03", end: "present", label: "Org", title: "Role", summary: "Did things.", main: true },
+        { id: "job", kind: "work", start: "2024-03", end: "present", label: "Org", title: "Role", summary: "Did things." },
         { id: "thing", kind: "project", start: "2025-01", label: "Pet project", title: "Thing", summary: "A thing.", walkthrough: "/thing/" },
       ],
     }),
@@ -203,6 +224,8 @@ describe("a finished site (no drafts)", () => {
   writeFileSync(join(site, "content", "projects", "thing.md"), "---\ntitle: Thing\nsummary: A thing.\n---\nBody.\n");
   writeFileSync(join(site, "content", "notes", "2026-01-02-hello.md"), "---\ntitle: Hello & co\ndate: 2026-01-02\nsummary: First.\n---\nHi.\n");
   writeFileSync(join(site, "content", "notes", "2026-01-03-wip.md"), "---\ntitle: Wip\ndate: 2026-01-03\nsummary: Not yet.\ndraft: true\n---\nHi.\n");
+
+  writeFileSync(join(site, "content", "notes", "2026-01-04-short.md"), "---\ntitle: Short\ndate: 2026-01-04\nsummary: Brief.\ninline: true\n---\nAll of it.\n");
 
   const build = (mode) => {
     const dir = mkdtempSync(join(tmpdir(), "paper-out-"));
@@ -216,8 +239,10 @@ describe("a finished site (no drafts)", () => {
     expect(home).not.toContain("draft-tag");
     expect(home).not.toContain("preview-banner");
     expect(home).toContain("Test &lt;Person&gt;");
-    expect(readdirSync(dir).sort()).toEqual(["404.html", "hello", "index.html", "thing"]);
-    expect(result.notes.map((n) => n.slug)).toEqual(["hello"]);
+    expect(readdirSync(dir).sort()).toEqual(["404.html", "fretboard", "hello", "index.html", "thing"]);
+    expect(result.notes.map((n) => n.slug)).toEqual(["short", "hello"]);
+    // A short note has no page: it is read in the timeline, where its feed link leads.
+    expect(home).toMatch(/id="note-short"[\s\S]*All of it\./);
   });
 
   it("review ships everything indexed, with drafts tagged; preview adds noindex", () => {
@@ -228,8 +253,10 @@ describe("a finished site (no drafts)", () => {
     expect(build("preview").home).toContain('content="noindex"');
   });
 
-  it("the 404 page is never indexed", () => {
-    expect(readFileSync(join(build("production").dir, "404.html"), "utf8")).toContain('content="noindex"');
+  it("the 404 page is never indexed, and claims no address", () => {
+    const html = readFileSync(join(build("production").dir, "404.html"), "utf8");
+    expect(html).toContain('content="noindex"');
+    expect(html).not.toMatch(/canonical|og:url/);
   });
 
   it("feed, sitemap and the terminal's index list the same pages", () => {
@@ -242,7 +269,7 @@ describe("a finished site (no drafts)", () => {
     expect(sitemap).not.toContain("/matrix/");
     const index = terminalIndex(result.notes, result.projects);
     expect(index.about).toBe("/");
-    expect(index.notes[0].url).toBe("/hello/");
+    expect(index.notes.map((n) => n.url)).toEqual(["/#note-short", "/hello/"]);
     expect(index.projects[0].url).toBe("/thing/");
   });
 });
@@ -256,10 +283,11 @@ describe("rendered pages", () => {
     notes: content.notes,
     projects: content.projects,
     figuresDir,
+    iconsDir: join(contentDir, "icons"),
     buildDate: "2026-01-01",
   };
-  const about = aboutPage(ctx);
-  const pages = new Map([["/", about]]);
+  const home = homePage(ctx);
+  const pages = new Map([["/", home]]);
   for (const n of content.notes.filter((n) => !n.inline)) {
     pages.set(`/${n.slug}/`, notePage(n, ctx));
   }
@@ -272,7 +300,7 @@ describe("rendered pages", () => {
     for (const [from, html] of pages) {
       // Code samples quote HTML (`href="/css/…"`); only real links count.
       const live = html.replace(/<pre>[\s\S]*?<\/pre>|<code>[\s\S]*?<\/code>/g, "");
-      for (const [, href] of live.matchAll(/href="(\/[^"]*)"/g)) {
+      for (const [, href] of live.matchAll(/href="([/#][^"]*)"/g)) {
         // The terminal is a source page, not a generated one.
         if (/^\/(paper|favicon|feed\.xml|matrix\/$)/.test(href)) continue;
         const [path, anchor] = href.split("#");
@@ -285,17 +313,45 @@ describe("rendered pages", () => {
   });
 
   it("labels drafts in preview and marks the page noindex", () => {
-    expect(about).toContain('<meta name="robots" content="noindex" />');
-    expect(about).toContain('class="draft-tag"');
+    expect(home).toContain('<meta name="robots" content="noindex" />');
+    expect(home).toContain('class="draft-tag"');
   });
 
-  it("every entry and note is on the timeline", () => {
-    for (const e of content.timeline.entries) expect(about).toContain(`id="${e.id}"`);
-    for (const n of content.notes) expect(about).toContain(`id="note-${n.slug}"`);
+  it("shows every entry in the lists and in the timeline", () => {
+    const ids = [...content.timeline.entries.map((e) => e.id), ...content.notes.map((n) => `note-${n.slug}`)];
+    expect([...home.matchAll(/class="row" href="#([^"]+)"/g)].map((m) => m[1]).sort()).toEqual([...ids].sort());
+    expect([...home.matchAll(/<article class="ev[^>]* id="([^"]+)"/g)].map((m) => m[1]).sort()).toEqual([...ids].sort());
+  });
+
+  it("is a full page without a script: the name, and no id twice", () => {
+    expect(home).toContain(`<h1>${content.timeline.site.name}</h1>`);
+    expect(home).toMatch(/<noscript><style>[^<]*\.tl/);
+    const ids = [...home.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids).toEqual([...new Set(ids)]);
+  });
+
+  it("keeps the fretboard hidden: not indexed, and linked from no page", () => {
+    const fretboard = fretboardPage(ctx);
+    expect(fretboardPage({ ...ctx, mode: "review" })).toContain('content="noindex"');
+    for (const html of pages.values()) expect(html).not.toContain("/fretboard/");
+    const shown = [...fretboard.matchAll(/href="\/#([^"]+)" data-id/g)].map((m) => m[1]);
+    expect(shown.sort()).toEqual([...home.matchAll(/class="row" href="#([^"]+)"/g)].map((m) => m[1]).sort());
+    for (const id of shown) expect(fretboard).toContain(`data-for="${id}"`);
+  });
+
+  it("plays a semitone per fret, from each string's open note", () => {
+    const note = (id) => fretboardPage(ctx).match(new RegExp(`data-id="${id}"[^>]*data-note="([^"]+)"`))[1];
+    expect(note("ontologize")).toBe("G"); // Work is the low E; 2025 is the third fret
+    expect(note("osmania")).toBe("G♯"); // Study is A; 2017 is the eleventh
+  });
+
+  it("has a file for every skill with an icon", () => {
+    const files = readdirSync(join(contentDir, "icons"));
+    for (const name of Object.values(SKILL_ICONS)) expect(files).toContain(`${name}.svg`);
   });
 
   it("carries no Matrix styling or scripts", () => {
-    expect(about).not.toMatch(/style\.css|themes\.css|main\.js|matrix-canvas/);
+    expect(home).not.toMatch(/style\.css|themes\.css|main\.js|matrix-canvas/);
   });
 });
 
@@ -322,32 +378,69 @@ describe("terminal commands for the paper site", async () => {
   });
 });
 
-describe("timeline rows", async () => {
-  const { yearRows } = await import("../paper/timeview.js");
-  const rows = yearRows([
-    { id: "tutor", kind: "work", start: "2020-11", end: "2021-12" },
-    { id: "job-now", kind: "work", start: "2025-08", end: "present" },
-    { id: "masters", kind: "study", start: "2020-08", end: "2022-05" },
-    { id: "side", kind: "project", start: "2021-05" },
-    { id: "course", kind: "learn", start: "2020" },
-  ]);
-  const ids = (row, n) => row.columns[n].items.map((e) => e.id);
+describe("the shape of the home page", async () => {
+  const { chapters, newestYear, timelineItems, twoColumns, yearRows } = await import("../paper/timeview.js");
+  const entry = (id, kind, org, start, end) => ({ id, kind, label: org, start, end });
+  const items = timelineItems([
+    entry("school", "study", "School", "2017-05", "2020-05"),
+    entry("masters", "study", "Uni · College", "2020-08", "2022-05"),
+    entry("tutor", "work", "Tutors", "2020-11", "2021-12"),
+    { ...entry("junior", "work", "Firm GBS", "2022-10", "2024-10"), org: "Firm" },
+    { ...entry("senior", "work", "Firm GBS", "2024-10", "2025-08"), org: "Firm" },
+    entry("firm-tool", "project", "Firm", "2023"),
+    entry("now", "work", "Now", "2025-08", "present"),
+    entry("before-all", "project", "Pet project", "2015"),
+    entry("in-gap", "project", "Pet project", "2022-07"),
+    entry("on-the-day", "project", "Pet project", "2025-08"),
+    entry("while-tutoring", "writing", "Medium", "2021-05"),
+  ], [{ slug: "hi", date: "2026-01-02", title: "Hi", summary: "S" }]);
+  const ids = (list) => list.map((e) => e.id);
+  const list = chapters(items);
+  const chapter = (org) => list.find((c) => c.org === org);
 
-  it("has a row per year that has something, newest first", () => {
-    expect(rows.map((r) => r.year)).toEqual(["2025", "2021", "2020"]);
+  it("has a chapter per job or degree, latest end first", () => {
+    expect(list.map((c) => c.org)).toEqual(["Now", "Firm", "Uni", "Tutors", "School"]);
+    expect([chapter("Firm").start, chapter("Firm").end]).toEqual(["2022-10", "2025-08"]);
   });
 
-  it("puts work on the left and projects, study and learning on the right", () => {
-    expect(ids(rows[0], 0)).toEqual(["job-now"]);
-    expect(ids(rows[1], 1)).toEqual(["side"]);
-    expect(ids(rows[2], 0)).toEqual(["tutor"]);
+  it("keeps what was done for an employer with that employer", () => {
+    expect(ids(chapter("Firm").own)).toEqual(["senior", "junior", "firm-tool"]);
   });
 
-  it("orders a year's items newest first; a bare year counts as January", () => {
-    expect(ids(rows[2], 1)).toEqual(["masters", "course"]);
+  it("puts the rest in the chapter it began in", () => {
+    expect(ids(chapter("Now").pets)).toEqual(["note-hi", "on-the-day"]);
+    expect(ids(chapter("Uni").pets)).toEqual(["in-gap", "while-tutoring"]);
+    expect(ids(chapter("School").pets)).toEqual(["before-all"]);
   });
 
-  it("keeps an empty column, so the row still has two sides", () => {
-    expect(ids(rows[0], 1)).toEqual([]);
+  it("lets a job held during a degree stand alone", () => {
+    expect(chapter("Tutors").pets).toEqual([]);
+  });
+
+  it("splits the columns where they come out most even", () => {
+    const c = (org, n) => ({ org, own: Array(n).fill({}), pets: [] });
+    expect(twoColumns([c("a", 3), c("b", 5), c("c", 5), c("d", 2)]).map((x) => x.map((y) => y.org))).toEqual([["a", "b"], ["c", "d"]]);
+    expect(twoColumns([c("a", 1)])).toEqual([[c("a", 1)], []]);
+  });
+
+  it("shows every entry once in the chapters", () => {
+    expect(ids(list.flatMap((c) => [...c.own, ...c.pets])).sort()).toEqual(ids(items).sort());
+  });
+
+  it("has a row per year that has something, ongoing things in the newest", () => {
+    const rows = yearRows(items, 2027);
+    expect(rows.map((r) => r.year)).toEqual([2027, 2026, 2025, 2024, 2023, 2022, 2021, 2020, 2017, 2015]);
+    expect(ids(rows[0].left)).toEqual(["now"]);
+    expect(rows[0].right).toEqual([]);
+  });
+
+  it("puts jobs and work for an employer on the left of the line", () => {
+    const rows = yearRows(items, 2027);
+    expect(ids(rows.flatMap((r) => r.left)).sort()).toEqual(["firm-tool", "junior", "now", "senior", "tutor"]);
+  });
+
+  it("never shows a newest year before 2027", () => {
+    expect(newestYear("2026-12-23")).toBe(2027);
+    expect(newestYear("2029-01-01")).toBe(2029);
   });
 });

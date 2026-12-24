@@ -23,7 +23,7 @@ npm install
 npm run dev
 ```
 
-The dev server serves the timeline at http://localhost:5173/ and the terminal at http://localhost:5173/matrix/.
+The dev server serves the home page at http://localhost:5173/ and the terminal at http://localhost:5173/matrix/.
 
 ## Commands
 
@@ -48,8 +48,9 @@ PAPER_PUBLISH=production npm run build  # strict: fails if a draft remains
 
 | URL | What | Source |
 |---|---|---|
-| `/` | The timeline | Generated from `content/timeline.json` |
+| `/` | The home page | Generated from `content/timeline.json` |
 | `/<slug>/` | A walkthrough or note | Generated from `content/projects/` or `content/notes/` |
+| `/fretboard/` | The entries on a guitar neck. Hidden: `noindex`, linked from nowhere | Generated from `content/timeline.json` |
 | `/matrix/` | The terminal | `matrix/index.html` |
 | `/feed.xml` | RSS of the notes | Generated |
 | `/sitemap.xml`, `/robots.txt` | Home and every page; not in preview | Generated |
@@ -67,7 +68,7 @@ The whole site is always built. `PAPER_PUBLISH` only decides how unfinished copy
 | `preview` | Shown, tagged "in review" | `noindex` and a banner on every page | Pull-request previews |
 | `production` | Fail the build, by name | Indexed, with a sitemap | The live site once every draft flag is cleared |
 
-Any other value fails the build. `npm run dev` follows the same variable. After every build, [`scripts/check-dist.mjs`](../scripts/check-dist.mjs) confirms that `dist/` is whole: a home page, a page for every walkthrough, no orphan pages, a valid feed, `noindex` only in preview, no draft tag in production, and the terminal intact at `/matrix/`.
+Any other value fails the build. `npm run dev` follows the same variable. After every build, [`scripts/check-dist.mjs`](../scripts/check-dist.mjs) confirms that `dist/` is whole: a home page, a page for every walkthrough, no orphan pages, the preview picture, a valid feed, `noindex` only in preview, no draft tag in production, and the terminal intact at `/matrix/`.
 
 ## Tests
 
@@ -77,7 +78,7 @@ npm test
 
 | File | What it covers |
 |---|---|
-| [`tests/paper.test.js`](../tests/paper.test.js) | Content validation, the Markdown rules, the release modes (on a small draft-free fixture site), year rows, and that every internal link on every rendered page lands somewhere |
+| [`tests/paper.test.js`](../tests/paper.test.js) | Content validation, the Markdown rules, the release modes (on a small draft-free fixture site), chapters and year rows, that the fretboard stays hidden, and that every internal link on every rendered page lands somewhere |
 | [`tests/contract.test.js`](../tests/contract.test.js) | The terminal's contracts: commands against help and man pages, `rain.json`'s shape, themes against their CSS, tab completion |
 | [`tests/legacy-links.test.js`](../tests/legacy-links.test.js) | Cleaning retired recruiter-mode links |
 
@@ -87,7 +88,7 @@ The tests render the real `content/` folder, so a broken link or an invalid entr
 
 Cloudflare Pages builds `main` with `npm run build` and serves `dist/`. Every pull request gets a preview deployment.
 
-- **Production environment:** `PAPER_PUBLISH` is unset, so the timeline ships with unfinished entries tagged "in review". Once every draft flag in `content/` is cleared, set it to `production` so a stray draft can never ship.
+- **Production environment:** `PAPER_PUBLISH` is unset, so the site ships with unfinished entries tagged "in review". Once every draft flag in `content/` is cleared, set it to `production` so a stray draft can never ship.
 - **Preview environment:** optionally set `PAPER_PUBLISH=preview`, so preview links stay out of search engines.
 
 Changes go through a pull request; nothing is pushed straight to `main`.

@@ -193,9 +193,3 @@ export function renderMarkdown(source, { file, figuresDir, figureStart = 0, reso
   );
   return { html, figures: figureCounter.n - figureStart };
 }
-
-/** Render a short inline string (titles, captions): no block wrapper. */
-export function renderInline(source, opts) {
-  const { html } = renderMarkdown(source, opts);
-  return html.replace(/^<p>([\s\S]*)<\/p>$/, "$1");
-}

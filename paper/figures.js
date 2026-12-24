@@ -8,7 +8,7 @@ const esc = (s) =>
   String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 const LINE = `class="d" pathLength="1"`;
-const CHAR_W = 7.3; // JetBrains Mono at 12px
+const CHAR_W = 6.5; // M PLUS 1 Code at 13px
 const H = 40;
 
 function arrowHead(x, y, dir) {
@@ -66,7 +66,7 @@ export function pipelineSvg({ steps, loop = false }) {
   } else {
     const gap = 26;
     const w = Math.max(...items.map(widthOf));
-    const x = pad + (loop ? 0 : 0);
+    const x = pad;
     items.forEach((s, i) => {
       const y = pad + i * (H + gap);
       parts.push(station(x, y, w, s.label));

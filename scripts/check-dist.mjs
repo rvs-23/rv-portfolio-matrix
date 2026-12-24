@@ -18,7 +18,8 @@ expect(read("matrix/index.html").includes('id="matrix-canvas"'), "the terminal (
 
 const home = read("index.html");
 expect(home.includes('id="timeline"'), "the home page is missing its timeline");
-expect(!home.includes("__PAPER_"), "an unreplaced build token remains");
+const picture = home.match(/property="og:image" content="https:\/\/[^/]+\/([^"]+)"/)?.[1];
+expect(picture && has(picture), "the preview picture (og:image) is not in dist/");
 expect(home.includes('name="robots" content="noindex"') === (mode === "preview"), "noindex must be set in preview, and only there");
 if (mode === "production") expect(!home.includes('class="draft-tag"'), "a draft shipped in a production build");
 
@@ -28,7 +29,12 @@ for (const url of pages) expect(has(`.${url}index.html`), `page missing: ${url}`
 const built = readdirSync(dist, { withFileTypes: true })
   .filter((d) => d.isDirectory() && d.name !== "matrix" && has(`${d.name}/index.html`))
   .map((d) => `/${d.name}/`);
-for (const url of built) expect(pages.includes(url), `orphan page: ${url}`);
+const HIDDEN = ["/fretboard/"]; // a page on purpose, that nothing points to
+for (const url of built) expect(pages.includes(url) || HIDDEN.includes(url), `orphan page: ${url}`);
+for (const url of HIDDEN) {
+  expect(has(`.${url}index.html`) && read(`.${url}index.html`).includes('content="noindex"'), `hidden page missing, or indexed: ${url}`);
+  if (has("sitemap.xml")) expect(!read("sitemap.xml").includes(url), `hidden page in the sitemap: ${url}`);
+}
 
 expect(/^<\?xml[\s\S]*<rss version="2\.0">[\s\S]*<\/rss>\s*$/.test(read("feed.xml")), "feed.xml is not RSS");
 expect(has("sitemap.xml") === (mode !== "preview"), "sitemap.xml must ship, except in preview");
