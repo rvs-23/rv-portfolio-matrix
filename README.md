@@ -27,7 +27,7 @@ paper/                  The code that builds the pages, their styles and fonts
 paper/client/           The little that runs in the browser
 ```
 
-There is no framework, no backend and no tracking, and the pages make no third-party requests. Everything can be read without JavaScript. The text is set in Alegreya Sans, the characters in M PLUS.
+There is no framework and no backend. These pages load nothing from elsewhere except Cloudflare's visitor analytics. Everything can be read without JavaScript. The text is set in Alegreya Sans, the characters in M PLUS.
 
 ## Docs
 
