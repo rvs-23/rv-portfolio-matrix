@@ -89,7 +89,6 @@ export function initializeTerminalController(
     document.documentElement.style.setProperty("--terminal-base-g", "24");
     document.documentElement.style.setProperty("--terminal-base-b", "39");
   }
-  updatePrimaryColorRGB();
 
   _applyDomConfigs(config.config);
 
@@ -878,58 +877,6 @@ export function getCurrentThemeColors() {
   };
 }
 
-function updatePrimaryColorRGB() {
-  if (typeof getComputedStyle === "undefined" || !document.body) return;
-
-  let primaryColorValue = getComputedStyle(document.body)
-    .getPropertyValue("--primary-color")
-    .trim();
-  let r, g, b;
-  let parsedSuccessfully = false;
-
-  if (primaryColorValue.startsWith("#")) {
-    const hex = primaryColorValue.substring(1);
-    if (hex.length === 3) {
-      r = parseInt(hex[0] + hex[0], 16);
-      g = parseInt(hex[1] + hex[1], 16);
-      b = parseInt(hex[2] + hex[2], 16);
-      parsedSuccessfully = !isNaN(r) && !isNaN(g) && !isNaN(b);
-    } else if (hex.length === 6) {
-      r = parseInt(hex.substring(0, 2), 16);
-      g = parseInt(hex.substring(2, 4), 16);
-      b = parseInt(hex.substring(4, 6), 16);
-      parsedSuccessfully = !isNaN(r) && !isNaN(g) && !isNaN(b);
-    }
-  }
-
-  if (!parsedSuccessfully) {
-    const rgbMatch = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*[\d.]+)?\)$/i.exec(
-      primaryColorValue,
-    );
-    if (rgbMatch) {
-      r = parseInt(rgbMatch[1]);
-      g = parseInt(rgbMatch[2]);
-      b = parseInt(rgbMatch[3]);
-      parsedSuccessfully = true;
-    }
-  }
-
-  if (parsedSuccessfully) {
-    document.documentElement.style.setProperty(
-      "--primary-color-rgb",
-      `${r}, ${g}, ${b}`,
-    );
-  } else {
-    console.warn(
-      `Could not parse --primary-color ('${primaryColorValue}') to RGB. Defaulting --primary-color-rgb to green.`,
-    );
-    document.documentElement.style.setProperty(
-      "--primary-color-rgb",
-      `0, 255, 0`,
-    );
-  }
-}
-
 /**
  * @param {string} themeNameInput
  * @param {{ quiet?: boolean }} [opts] - `quiet` skips the success line.
@@ -967,7 +914,6 @@ export function applyTheme(themeNameInput, { quiet = false } = {}) {
     });
     const targetThemeClass = `theme-${themeNameInput}`;
     document.body.classList.add(targetThemeClass);
-    updatePrimaryColorRGB();
     if (!quiet) {
       appendToTerminal(
         `<div class='output-success'>Theme set to ${targetThemeClass.replace("theme-", "")}.</div>`,

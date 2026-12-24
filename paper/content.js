@@ -18,7 +18,7 @@ const isDay = (d) => DAY.test(d ?? "") && new Date(`${d}T00:00:00Z`).toISOString
 const RESERVED_IDS = ["main", "timeline", "colophon"];
 const NOTE_FILE = /^(\d{4}-\d{2}-\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)\.md$/;
 
-export class ContentError extends Error {}
+class ContentError extends Error {}
 
 function check(errors, cond, msg) {
   if (!cond) errors.push(msg);
@@ -65,7 +65,7 @@ function checkLinks(errors, where, links, contentDir) {
 }
 
 /** What an entry can be. Notes join as writing. */
-export const ENTRY_KINDS = ["work", "study", "project", "writing"];
+const ENTRY_KINDS = ["work", "study", "project", "writing"];
 const RESERVED_SLUGS = ["matrix", "fretboard", "assets", "config", "content", "paper", "favicon", "recruiter"];
 const PROJECT_FILE = /^([a-z0-9]+(?:-[a-z0-9]+)*)\.md$/;
 
