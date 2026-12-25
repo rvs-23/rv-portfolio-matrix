@@ -321,6 +321,7 @@ body {
 #terminal-output {
   margin: 0;
   font-family: inherit;
+  container-type: size;
   flex-grow: 1;
   overflow-y: auto;
   white-space: pre-wrap;
@@ -425,6 +426,31 @@ body {
   border-color: rgba(var(--primary-color-rgb), 0.5);
   box-shadow: 0 0 8px rgba(var(--primary-color-rgb), 0.25);
   outline: none;
+}
+
+/* wallpaper: the preview and its buttons */
+.wallpaper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.8em 1.2em;
+  margin: 0;
+  white-space: normal;
+}
+
+.wallpaper canvas {
+  max-width: min(100%, 420px);
+  max-height: clamp(90px, 100cqh - 4em, 260px);
+  border: 1px solid rgba(var(--primary-color-rgb), 0.25);
+  border-radius: 4px;
+}
+
+.wallpaper figcaption span {
+  display: block;
+}
+
+.wallpaper .command-chip {
+  margin: 0.6em 0.4em 0 0;
 }
 
 .prompt-line {

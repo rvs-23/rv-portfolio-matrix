@@ -47,10 +47,10 @@ Type `help` for the list and `man <command>` for a command's manual. Those two a
 | `rain <subcommand>` | Tune the rain: preset, font, size, gravity and more. |
 | `term <subcommand>` | Terminal opacity, font size and window size. |
 | `search [keyword]`, `ask <question>` | Find a command by keyword or plain English. |
-| `screenshot` | Save the current rain frame as a PNG. |
+| `wallpaper [size]` | Make a wallpaper of the rain, for this screen or any size. `screenshot` does the same. |
 | `reset` | Put every preference back to default. |
 
-`/matrix/?cmd=<name>` runs one command on load. Only a registered command with no arguments is accepted, so a shared link cannot inject anything, and `reset`, `toggleterm` and `screenshot` are refused. Theme and rain preset are remembered in `localStorage`.
+`/matrix/?cmd=<name>` runs one command on load. Only a registered command with no arguments is accepted, so a shared link cannot inject anything, and `reset` and `toggleterm` are refused. Theme and rain preset are remembered in `localStorage`.
 
 A few commands are hidden: they work when typed in full but are left out of `help`, tab completion and "did you mean".
 
@@ -96,7 +96,7 @@ A theme is a set of CSS variables. To add one, add it to the `themes` registry i
 
 ## The rain
 
-[`js/rain/engine.js`](../js/rain/engine.js) is self-contained and knows nothing about the terminal. It does not move letters down the screen. It keeps a fixed grid of glyphs, each with a brightness, and moves *light* down the columns: a stream sets the cell under it to full brightness, and every cell fades a little each tick, which leaves the trail. A few cells change their glyph on the same tick, which gives the shimmer. [Primer part 2](primer/02-the-terminal-and-the-rain.md) explains this step by step.
+The code in [`js/rain/`](../js/rain/) knows nothing about the terminal. [`engine.js`](../js/rain/engine.js) puts the rain on screen; the falling itself is in [`field.js`](../js/rain/field.js), so a wallpaper can compose its own. It does not move letters down the screen. It keeps a fixed grid of glyphs, each with a brightness, and moves *light* down the columns: a stream sets the cell under it to full brightness, and every cell fades a little each tick, which leaves the trail. A few cells change their glyph on the same tick, which gives the shimmer. [Primer part 2](primer/02-the-terminal-and-the-rain.md) explains this step by step.
 
 Time runs in ticks, 60 a second on any screen ([`clock.js`](../js/rain/clock.js)). Each glyph and its glow are drawn once and then copied ([`sprites.js`](../js/rain/sprites.js)), which keeps a full 4K screen at 60 frames a second.
 

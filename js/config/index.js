@@ -52,7 +52,7 @@ export const terminal = {
 
 // -- FONT DEFINITIONS --
 export const fonts = {
-  matrix: "'MatrixA', 'MatrixB', monospace",
+  matrix: "'MatrixA', 'MatrixB', 'Fira Code', monospace",
 };
 
 // -- LOADER SCREEN SETTINGS --
@@ -231,7 +231,7 @@ export const help = {
     { cmd: "search [keyword]", display: "search [keyword]", desc: "Fuzzy search across hobbies, skills, and commands." },
     { cmd: "ask <question>", display: "ask <question>", desc: "Plain-English question — routes to the best matching command." },
     { cmd: "date [timezone]", display: "date [timezone]", desc: "Display date/time. Optional: utc, est, etc." },
-    { cmd: "screenshot", display: "screenshot", desc: "Save a PNG of the rain canvas." },
+    { cmd: "wallpaper [size]", display: "wallpaper [size]", desc: "Make a wallpaper of the rain, for this screen or any size." },
     { cmd: "reset", display: "reset", desc: "Reset all preferences to defaults." },
   ],
   // Derived from the theme registry — the single source for theme names.
@@ -298,18 +298,18 @@ export const whoami = {
   ],
 };
 
-// -- COMMAND: SCREENSHOT --
-export const screenshot = {
-  resolutions: {
-    fhd: { w: 1920, h: 1080 },
-    "2k": { w: 2560, h: 1440 },
+// -- COMMAND: WALLPAPER --
+// Without a size, a wallpaper fits the visitor's own screen.
+export const wallpaper = {
+  sizes: {
+    phone: { width: 1440, height: 3200 },
+    fhd: { width: 1920, height: 1080 },
+    "2k": { width: 2560, height: 1440 },
+    ultrawide: { width: 3440, height: 1440 },
+    "4k": { width: 3840, height: 2160 },
   },
-  messages: {
-    usage: "Usage: screenshot [fhd | 2k]",
-    invalid_resolution: (res) =>
-      `Error: '${res}' is not a valid resolution. Use 'fhd' or '2k'.`,
-    success: (filename, res) => `Screenshot saved as ${filename} (${res})`,
-  },
+  minSide: 320,
+  maxSide: 7680,
 };
 
 // --- ASK: local natural-language routing (no LLM) ---
@@ -322,6 +322,7 @@ export const ask = {
     { keywords: ["hobby", "hobbies", "interest", "fun", "music", "guitar"], command: "hobbies" },
     { keywords: ["resume", "cv", "download"], command: "download cv" },
     { keywords: ["blog", "note", "notes", "writing", "article", "post", "primer"], command: "notes" },
+    { keywords: ["wallpaper", "screenshot", "picture"], command: "wallpaper" },
     { keywords: ["rain", "matrix", "animation", "background"], command: "rain" },
     { keywords: ["theme", "color", "colour", "dark", "look"], command: "theme" },
   ],
@@ -390,7 +391,7 @@ export const sentientRainPhrases = [
   "This is your last chance",
   "After this, there is no going back",
   "Remember, all I'm offering is the truth",
-  // The stack, woven into the rain (Latin renders via the monospace fallback).
+  // The stack, woven into the rain (Latin renders in Fira Code).
   "PYTHON",
   "PYTORCH",
   "SQL",
