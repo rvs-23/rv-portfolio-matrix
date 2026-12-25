@@ -98,6 +98,7 @@ body {
 #loading-screen.hidden {
   opacity: 0;
   visibility: hidden;
+  pointer-events: none; /* it fades for a moment, over names to tap */
 }
 
 /* Most visits are ready before this appears, so the text never flashes by. */
