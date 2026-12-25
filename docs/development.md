@@ -68,7 +68,7 @@ The whole site is always built. `PAPER_PUBLISH` only decides how unfinished copy
 | `preview` | Shown, tagged "in review" | `noindex` and a banner on every page | Pull-request previews |
 | `production` | Fail the build, by name | Indexed, with a sitemap | The live site once every draft flag is cleared |
 
-Any other value fails the build. `npm run dev` follows the same variable. After every build, [`scripts/check-dist.mjs`](../scripts/check-dist.mjs) confirms that `dist/` is whole: a home page, a page for every walkthrough, no orphan pages, the preview picture, a valid feed, `noindex` only in preview, no draft tag in production, and the terminal intact at `/matrix/`.
+Any other value fails the build. `npm run dev` follows the same variable. After every build, [`scripts/check-dist.mjs`](../scripts/check-dist.mjs) confirms that `dist/` is whole: a home page, a page for every walkthrough, no orphan pages, no dead internal links, the preview picture, a valid feed, `noindex` only in preview, no draft tag in production, and the terminal intact at `/matrix/`.
 
 ## Tests
 
@@ -78,11 +78,11 @@ npm test
 
 | File | What it covers |
 |---|---|
-| [`tests/paper.test.js`](../tests/paper.test.js) | Content validation, the Markdown rules, the release modes (on a small draft-free fixture site), chapters and year rows, that the fretboard stays hidden, and that every internal link on every rendered page lands somewhere |
+| [`tests/paper.test.js`](../tests/paper.test.js) | Content validation, the Markdown rules, the release modes (on a small draft-free fixture site), chapters and year rows, and that the fretboard stays hidden |
 | [`tests/contract.test.js`](../tests/contract.test.js) | The terminal's contracts: commands against help and man pages, `rain.json`'s shape, themes against their CSS, tab completion |
 | [`tests/legacy-links.test.js`](../tests/legacy-links.test.js) | Cleaning retired recruiter-mode links |
 
-The tests render the real `content/` folder, so a broken link or an invalid entry fails `npm test` as well as the build.
+The tests render the real `content/` folder, so an invalid entry fails `npm test` as well as the build. A dead internal link fails the build.
 
 ## Deployment
 

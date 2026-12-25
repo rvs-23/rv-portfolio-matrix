@@ -130,7 +130,7 @@ Standard Markdown with tables and footnotes, plus a small set of extras. Anythin
 | `![Caption](figures/rain.svg)` alone in a paragraph | A numbered figure with the SVG inlined |
 | A `mermaid` block with a linear `flowchart` | A pipeline figure in the page's own style |
 
-Not allowed: raw HTML, unknown `:::` blocks, images that are not `figures/*.svg`, images inside a sentence, and links that are not `http(s)`, `mailto:`, `#anchor` or root-relative.
+Not allowed: raw HTML, unknown `:::` blocks, images that are not `figures/*.svg`, images inside a sentence, and links that are not `http(s)`, `mailto:`, `#anchor` or root-relative. On a walkthrough or a note with its own page, each heading can be linked to by its words: `## How it works` is `#how-it-works`.
 
 ## Figures
 
