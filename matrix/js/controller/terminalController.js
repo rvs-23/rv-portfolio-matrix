@@ -11,7 +11,7 @@ import { ALIASES, HIDDEN_COMMANDS } from "../commands/0_index.js";
 import { themes } from "../config/index.js";
 import { problem } from "../print.js";
 import { listedManPages } from "../commands/man.js";
-import { RAIN_SUBCOMMANDS, GRAVITY_LEVELS } from "../commands/rain.js";
+import { RAIN_SUBCOMMANDS, RAIN_SWITCHES, GRAVITY_LEVELS } from "../commands/rain.js";
 import { TERM_SUBCOMMANDS } from "../commands/term.js";
 
 const MAX_HISTORY = 100;
@@ -88,7 +88,7 @@ export function initializeTerminalController(
   if (state.elements.input) {
     state.elements.input.addEventListener("keydown", handleCommandInputKeydown);
     state.elements.input.addEventListener("input", () => {
-      state.getContext().rainEngine?.hush(state.elements.container.getBoundingClientRect());
+      state.getContext().rainEngine?.hush(state.elements.container);
       if (
         state.elements.input.value !== state.autocomplete.prefix &&
         !state.elements.input.value.startsWith(
@@ -176,8 +176,11 @@ function submitCommand(fullCommandText) {
     `<div><span class="prompt-arrow">&gt;</span> <span class="output-command">${sanitizedCommandDisplay}</span></div>`,
   );
 
-  state.getContext().rainEngine?.ripple(state.elements.container.getBoundingClientRect());
+  // Measured first, since `hide` takes the prompt away; sent after, so that
+  // `rain ripple` answers with one.
+  const prompt = state.elements.input.getBoundingClientRect();
   void processCommand(fullCommandText);
+  state.getContext().rainEngine?.ripple({ x: prompt.left, y: prompt.top + prompt.height / 2 });
 }
 
 /** Run a command programmatically — used by click-to-run chips and deep links. */
@@ -439,8 +442,7 @@ export function getArgumentSuggestions(commandName, context, currentInput) {
         size: ["reset"],
         gravity: ["off", ...Object.keys(GRAVITY_LEVELS)],
         glyphspeed: ["reset", "1", "3", "6", "10", "15", "20"],
-        torch: ["on", "off"],
-        sound: ["on", "off"],
+        ...Object.fromEntries(RAIN_SWITCHES.map((name) => [name, ["on", "off"]])),
       };
       return own(values, inputParts[1]?.toLowerCase()) ?? [];
     }

@@ -156,7 +156,7 @@ export const help = {
     {
       title: "Rain",
       commands: [
-        { command: "rain", note: "presets, glyphs, size, torch, sound" },
+        { command: "rain", note: "presets, glyphs, size, sound, extras" },
         { command: "theme", note: `${Object.keys(themes).length} colours` },
         { command: "wallpaper", note: "the rain as a 4K picture" },
       ],

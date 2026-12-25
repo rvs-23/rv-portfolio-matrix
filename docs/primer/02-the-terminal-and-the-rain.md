@@ -41,7 +41,7 @@ matrix/js/
     clock.js                  Its time: 60 ticks a second on any screen
     sprites.js                Each glyph with its glow, drawn once and copied
     bloom.js                  The soft light around bright glyphs
-    reaction.js               What the rain does when you type or run a command
+    reaction.js               Two extras: what the rain does as you type
     torch.js                  The light of `rain torch`
     sound/                    The falling streams, heard
 ```

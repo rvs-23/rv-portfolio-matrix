@@ -92,7 +92,7 @@ npm test
 |---|---|
 | [`tests/paper.test.js`](../tests/paper.test.js) | Content validation, the Markdown rules, the release modes (on a small draft-free fixture site), chapters and year rows, and that the fretboard stays hidden |
 | [`tests/contract.test.js`](../tests/contract.test.js) | The terminal's contracts: commands against help and man pages, `rain.json`'s shape, themes against their CSS, tab completion |
-| [`tests/rain.test.js`](../tests/rain.test.js) | The rain: its clock, how a stream cools, theme changes, what typing and commands do to it, and wallpapers |
+| [`tests/rain.test.js`](../tests/rain.test.js) | The rain: its clock, the extras that change how it is drawn, and wallpapers |
 | [`tests/sound.test.js`](../tests/sound.test.js) | The sound of the rain: which streams sing, when, and that every preset has a voice |
 | [`tests/legacy-links.test.js`](../tests/legacy-links.test.js) | Cleaning retired recruiter-mode links |
 

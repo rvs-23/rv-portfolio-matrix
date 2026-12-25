@@ -90,6 +90,11 @@ export default class RainEngine {
     /** Active transient colour pulse (redpill/bluepill/wake/theme swell) or null. */
     this.pulseState = null;
 
+    /**
+     * What the visitor turned on. Everything is off to begin with.
+     * @type {Set<"cooling" | "themefall" | "focus" | "ripple">}
+     */
+    this.extras = new Set();
     /** The last theme's glyphs, until the rain lit in them has faded. @type {GlyphSprites | null} */
     this.before = null;
     this.reaction = new Reaction();
@@ -280,10 +285,10 @@ export default class RainEngine {
       config: this.activeConfig,
       glyphs: this.glyphs,
       phrases: this.sentientPhrases,
+      cooling: this.extras.has("cooling"),
     });
     this.field.time = this.clock.time;
     this.field.onFall = (stream) => this.sound.fall(stream, this.field);
-    this._dropBefore(); // the font may differ now
     this._measure();
   }
 
@@ -303,7 +308,7 @@ export default class RainEngine {
       scale: dpr,
       live: true,
       before: this.before,
-      near: still ? null : this.reaction.now(this.clock.time),
+      answer: still ? null : this.reaction.now(this.clock.time),
     });
     if (!fading) this._dropBefore();
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -318,14 +323,21 @@ export default class RainEngine {
     });
   }
 
-  /** Someone is typing in the terminal, which is at `box`. */
-  hush(/** @type {DOMRect} */ box) {
-    this.reaction.hush(box, this.clock.time);
+  /** Turn one of the extras on or off. */
+  setExtra(name, on) {
+    if (on) this.extras.add(name);
+    else this.extras.delete(name);
+    if (this.field) this.field.cooling = this.extras.has("cooling");
   }
 
-  /** Someone ran a command in the terminal, which is at `box`. */
-  ripple(/** @type {DOMRect} */ box) {
-    this.reaction.ripple(box, this.clock.time);
+  /** Someone is typing in `terminal`. */
+  hush(/** @type {HTMLElement} */ terminal) {
+    if (this.extras.has("focus")) this.reaction.hush(terminal.getBoundingClientRect(), this.clock.time);
+  }
+
+  /** Someone pressed Enter at `point`. */
+  ripple(/** @type {{ x: number, y: number }} */ point) {
+    if (this.extras.has("ripple")) this.reaction.ripple(point, this.clock.time);
   }
 
   /** Toggle torch/spotlight mode. Repaints once if the loop is stopped. */
@@ -367,6 +379,7 @@ export default class RainEngine {
       glyphs: this.glyphs,
       phrases: this.sentientPhrases,
       colors: getCurrentThemeColors(),
+      cooling: this.extras.has("cooling"),
     });
   }
 
@@ -455,6 +468,7 @@ export default class RainEngine {
     this.sound.follow("default");
     this.torch = false; // reset clears torch/spotlight mode
     this.torchRadiusUser = null; // and its custom radius
+    this.extras.clear();
     this.pulseState = null; // an in-flight colour pulse must not survive reset
     // Factory reset also restores the default (classic) font set so glyphs and
     // fontFamily can't be left desynced by an earlier `rain font` switch.
@@ -604,7 +618,8 @@ export default class RainEngine {
    */
   refreshColors({ repaint = true } = {}) {
     const themeColors = getCurrentThemeColors();
-    if (repaint && this.animationId && this.field) this._keepBefore();
+    this._dropBefore();
+    if (repaint && this.animationId && this.extras.has("themefall")) this._keepBefore();
     // Cache the resolved colours so the render path (loop/renderGrid) never
     // re-reads getComputedStyle; this is the only place they're refreshed.
     this.themeColors = themeColors;
@@ -618,7 +633,6 @@ export default class RainEngine {
 
   /** Rain that is lit now keeps its colours until it fades. The new ones come down with the streams. */
   _keepBefore() {
-    this._dropBefore();
     this.before = this.sprites;
     this.sprites = new GlyphSprites();
     this.field.era++;

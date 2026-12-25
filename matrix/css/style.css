@@ -659,8 +659,13 @@ body {
 }
 
 /* One width for every group, so the notes line up. */
-.help .choices-noted {
+.help .choices-noted,
+.groups .choices-noted {
   grid-template-columns: 9ch 1fr;
+}
+
+.groups .choices + .output-section-title {
+  margin-top: 0.8em;
 }
 
 .help > .output-section-title {

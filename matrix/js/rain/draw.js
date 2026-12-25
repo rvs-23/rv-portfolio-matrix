@@ -5,7 +5,7 @@
  * wallpaper.
  */
 
-/** The ring a command sends out: its thickness in CSS pixels, and its light on lit and on dark cells. */
+/** The ring that leaves on Enter: its thickness in CSS pixels, and its light on lit and on dark cells. */
 const RING = { width: 20, lit: 0.2, dark: 0.11 };
 
 /** How far from the terminal the rain is quieter, in CSS pixels, and by how much. */
@@ -24,11 +24,11 @@ const QUIET = { reach: 260, most: 0.6 };
  * @param {number} [look.glowScale] How much wider the glow is than on screen.
  * @param {boolean} [look.live] Shimmer from frame to frame.
  * @param {import("./sprites.js").GlyphSprites | null} [look.before] The last theme's glyphs, while they fade.
- * @param {import("./reaction.js").Near | null} [look.near] What the rain near the terminal does.
+ * @param {import("./reaction.js").Answer | null} [look.answer] What the rain does about the terminal.
  * @returns {boolean} Whether any of the last theme's glyphs are still lit.
  */
 export function drawField(ctx, field, look) {
-  const { sprites, bloom, lut, colors, cell: size, scale, glowScale = 1, live = false, before = null, near = null } = look;
+  const { sprites, bloom, lut, colors, cell: size, scale, glowScale = 1, live = false, before = null, answer = null } = look;
   const CFG = field.config;
 
   // Whole device pixels throughout, so copied glyphs stay sharp.
@@ -42,17 +42,17 @@ export function drawField(ctx, field, look) {
   let fading = false;
   for (let c = 0; c < field.cols; c++) {
     const x = Math.round(c * size.width);
-    const aside = near ? outside(((c + 0.5) * size.width) / scale, near.box.left, near.box.right) : 0;
+    const middle = ((c + 0.5) * size.width) / scale;
     const col = field.grid[c];
 
     for (let r = 0; r < field.rows; r++) {
       const cell = col[r];
       let b = cell.brightness;
       let strength = 1;
-      if (near) {
-        const distance = Math.hypot(aside, outside(((r + 0.5) * size.height) / scale, near.box.top, near.box.bottom));
-        if (near.ring) b = Math.min(1, b + ringLight(near.ring, distance, b));
-        strength -= QUIET.most * near.quiet * Math.max(0, 1 - distance / QUIET.reach);
+      if (answer) {
+        const height = ((r + 0.5) * size.height) / scale;
+        if (answer.ring) b = Math.min(1, b + ringLight(answer.ring, middle, height, b));
+        if (answer.quiet) strength -= hushed(answer.quiet, middle, height);
       }
       if (b <= 0.01) continue;
 
@@ -83,15 +83,17 @@ export function drawField(ctx, field, look) {
   return fading;
 }
 
-/** How far `at` is outside the span from `from` to `to`. */
-const outside = (/** @type {number} */ at, /** @type {number} */ from, /** @type {number} */ to) =>
-  Math.max(from - at, 0, at - to);
+/** How much dimmer the rain at `x`, `y` is while someone types. */
+function hushed(/** @type {{ box: DOMRect, amount: number }} */ { box, amount }, /** @type {number} */ x, /** @type {number} */ y) {
+  const distance = Math.hypot(Math.max(box.left - x, 0, x - box.right), Math.max(box.top - y, 0, y - box.bottom));
+  return QUIET.most * amount * Math.max(0, 1 - distance / QUIET.reach);
+}
 
-/** What the ring adds to a cell this far from the terminal. */
-function ringLight(/** @type {{ radius: number, strength: number }} */ { radius, strength }, /** @type {number} */ distance, /** @type {number} */ brightness) {
-  const off = (distance - radius) / RING.width;
-  if (distance === 0 || Math.abs(off) > 3) return 0;
-  return strength * Math.exp(-(off ** 2)) * (brightness > 0.05 ? RING.lit : RING.dark);
+/** What the ring adds at `x`, `y`, where the rain is this bright. */
+function ringLight(/** @type {{ x: number, y: number, radius: number, strength: number }} */ ring, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ brightness) {
+  const off = (Math.hypot(x - ring.x, y - ring.y) - ring.radius) / RING.width;
+  if (Math.abs(off) > 3) return 0;
+  return ring.strength * Math.exp(-(off ** 2)) * (brightness > 0.05 ? RING.lit : RING.dark);
 }
 
 /** The burst's layers: tight core (fast decay), mid bloom, wide halo. */

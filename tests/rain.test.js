@@ -51,15 +51,17 @@ describe("rain clock", () => {
 });
 
 describe("the rain itself", () => {
-  const fall = (seconds, more = {}) => {
-    const field = new RainField({ config: { ...rainJson.defaultConfig, sentientChance: 0, ...more }, glyphs: "ab", random: seededRandom("fall") });
+  const fall = (seconds, cooling = false) => {
+    const field = new RainField({ config: { ...rainJson.defaultConfig, sentientChance: 0 }, glyphs: "ab", random: seededRandom("fall"), cooling });
     field.resize(60, 50);
     for (let i = 1; i <= seconds * 60; i++) field.tick(i * TICK_MS);
     return field;
   };
 
-  it("cools from white within four characters of the head", () => {
-    const field = fall(5);
+  it("cools from white within four characters of the head, when asked", () => {
+    const white = (field) => field.grid.flat().filter((c) => c.brightness > 0.85).length;
+    expect(white(fall(5))).toBeGreaterThan(white(fall(5, true)) * 1.5);
+    const field = fall(5, true);
     const heads = field.streams.filter((s) => !s.del && s.head > 10 && s.head < field.rows);
     expect(heads.length).toBeGreaterThan(5);
     for (const { col, head, opacity } of heads) {
@@ -93,15 +95,16 @@ describe("the rain near the terminal", () => {
     expect(reaction.now(0)).toBeNull();
     reaction.hush(box, 0);
     wait(reaction, 0, 1000);
-    expect(reaction.now(1000)?.quiet).toBeGreaterThan(0.9);
+    expect(reaction.now(1000)?.quiet?.amount).toBeGreaterThan(0.9);
     wait(reaction, 1000, 6000);
     expect(reaction.now(6000)).toBeNull();
   });
 
-  it("sends out one ring for a command, which fades as it grows", () => {
+  it("sends out one ring from where Enter was pressed, which fades as it grows", () => {
     const reaction = new Reaction();
-    reaction.ripple(box, 0);
+    reaction.ripple({ x: 40, y: 60 }, 0);
     const [early, late] = [reaction.now(100)?.ring, reaction.now(900)?.ring];
+    expect(late).toMatchObject({ x: 40, y: 60 });
     expect(late.radius).toBeGreaterThan(early.radius);
     expect(late.strength).toBeLessThan(early.strength);
     expect(reaction.now(2000)).toBeNull();

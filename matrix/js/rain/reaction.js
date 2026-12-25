@@ -1,8 +1,8 @@
 // @ts-check
 /**
  * @file reaction.js
- * How the rain answers the terminal: it steps back while someone types, and a
- * thin ring of light leaves when they run a command.
+ * How the rain answers the terminal, when asked to: `rain focus` dims it around
+ * the terminal while someone types, `rain ripple` sends out a ring on Enter.
  */
 
 /** The rain stays back this long after the last key. */
@@ -13,11 +13,10 @@ const RING_MS = 1100;
 const RING_SPEED = 0.7;
 
 /**
- * What the rain near the terminal does now.
- * @typedef {object} Near
- * @property {DOMRect} box - Where the terminal is.
- * @property {number} quiet - 0 to 1: how far the rain has stepped back.
- * @property {{ radius: number, strength: number } | null} ring
+ * What the rain does now, in CSS pixels.
+ * @typedef {object} Answer
+ * @property {{ box: DOMRect, amount: number } | null} quiet - Around `box`, by 0 to 1.
+ * @property {{ x: number, y: number, radius: number, strength: number } | null} ring
  */
 
 export class Reaction {
@@ -25,7 +24,8 @@ export class Reaction {
   #box = null;
   #quiet = 0;
   #quietUntil = 0;
-  #ringStart = -Infinity;
+  /** @type {{ x: number, y: number, start: number } | null} */
+  #drop = null;
 
   /** Someone is typing in `box`. */
   hush(/** @type {DOMRect} */ box, /** @type {number} */ time) {
@@ -33,10 +33,9 @@ export class Reaction {
     this.#quietUntil = time + QUIET_MS;
   }
 
-  /** Someone ran a command in `box`. */
-  ripple(/** @type {DOMRect} */ box, /** @type {number} */ time) {
-    this.#box = box;
-    this.#ringStart = time;
+  /** Someone pressed Enter at `x`, `y`. */
+  ripple(/** @type {{ x: number, y: number }} */ { x, y }, /** @type {number} */ time) {
+    this.#drop = { x, y, start: time };
   }
 
   /** Back quickly, and in again slowly. */
@@ -44,11 +43,17 @@ export class Reaction {
     this.#quiet += time < this.#quietUntil ? (1 - this.#quiet) * 0.12 : -this.#quiet * 0.03;
   }
 
-  /** @returns {Near | null} */
+  /** @returns {Answer | null} */
   now(/** @type {number} */ time) {
-    const age = time - this.#ringStart;
-    const ring = age < RING_MS ? { radius: age * RING_SPEED, strength: 1 - age / RING_MS } : null;
-    const quiet = this.#quiet > 0.01 ? this.#quiet : 0;
-    return this.#box && (ring || quiet) ? { box: this.#box, quiet, ring } : null;
+    const quiet = this.#box && this.#quiet > 0.01 ? { box: this.#box, amount: this.#quiet } : null;
+    const ring = this.#ring(time);
+    return quiet || ring ? { quiet, ring } : null;
+  }
+
+  #ring(/** @type {number} */ time) {
+    if (!this.#drop) return null;
+    const { x, y, start } = this.#drop;
+    const age = time - start;
+    return age < RING_MS ? { x, y, radius: age * RING_SPEED, strength: 1 - age / RING_MS } : null;
   }
 }

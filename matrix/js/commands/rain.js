@@ -21,6 +21,23 @@ const SIZE = { min: 8, max: 40 };
 const TORCH = { min: 40, max: 600 };
 const GLYPH_SPEED = { min: 1, max: 30 };
 
+/** Small touches the rain draws, and keeps for the next visit. All off until someone asks. */
+const EXTRAS = {
+  cooling: "Only the tip of a stream is white.",
+  themefall: "A new theme comes down with the rain.",
+  focus: "The rain dims around the terminal while you type.",
+  ripple: "Enter sends out a ring of light.",
+};
+
+/** Everything that is only on or off. */
+const SWITCHES = {
+  torch: "A warm light follows the pointer in the dark.",
+  sound: "Hear the streams fall.",
+  ...EXTRAS,
+};
+
+const STILL = "Your device asks for less motion.";
+
 /** A whole number in range, as `20` or `20px`. Anything else is null. */
 function wholeNumber(/** @type {string} */ text, { min, max }) {
   const value = /^\d+(px)?$/.test(text) ? parseInt(text, 10) : NaN;
@@ -33,6 +50,7 @@ function remember(rain) {
   save("preset", rain.activePresetName);
   save("font", rain.activeFontSet);
   save("size", size === rain.presetConfig.font ? null : size);
+  save("extras", [...rain.extras].join(" ") || null);
 }
 
 /** The look of the last visit, if it still exists. @param {RainEngine} rain */
@@ -43,6 +61,9 @@ export function restoreRain(rain) {
   if (preset !== "default" && own(rain.presets, preset)) rain.applyPreset(preset);
   if (font !== rain.activeFontSet && own(rain.fontSets, font)) rain.setFontSet(font);
   if (size) rain.updateParameter("font", size);
+  for (const name of (load("extras") ?? "").split(" ")) {
+    if (own(EXTRAS, name)) rain.setExtra(name, true);
+  }
 }
 
 function gravityName(/** @type {RainEngine} */ rain) {
@@ -50,6 +71,21 @@ function gravityName(/** @type {RainEngine} */ rain) {
   const level = Object.entries(GRAVITY_LEVELS).find(([, l]) => l.value === now);
   return level?.[0] ?? (now ? String(now) : "off");
 }
+
+/** The part of an extra: on, off, or the other one if nothing was typed. */
+const extra = (/** @type {keyof typeof EXTRAS} */ name) => (/** @type {string | undefined} */ typed, /** @type {RainEngine} */ rain) => {
+  if (typed !== undefined && typed !== "on" && typed !== "off") return notOnOff(name, typed);
+  const on = typed === undefined ? !rain.extras.has(name) : typed === "on";
+  if (on && !rain.falling) return problem(`The rain is standing still, so there is no ${name} to see.`, STILL);
+  rain.setExtra(name, on);
+  remember(rain);
+  const next = name === "themefall" ? `Pick a ${runLink("theme")} to see it.` : "";
+  const label = name[0].toUpperCase() + name.slice(1);
+  return on ? done(`${label} on. ${EXTRAS[name]}`, next) : done(`${label} off.`);
+};
+
+const notOnOff = (/** @type {string} */ part, /** @type {string} */ typed) =>
+  problem(`'${typed}' isn't a ${part} setting.`, `Use ${runLink(`rain ${part} on`)} or ${runLink(`rain ${part} off`)}.`);
 
 /**
  * Each part takes what was typed after it (undefined if nothing was) and
@@ -153,19 +189,22 @@ const PARTS = {
   },
 
   sound(typed, rain) {
-    if (typed !== undefined && typed !== "on" && typed !== "off") {
-      return problem(`'${typed}' isn't a sound setting.`, `Use ${runLink("rain sound on")} or ${runLink("rain sound off")}.`);
-    }
+    if (typed !== undefined && typed !== "on" && typed !== "off") return notOnOff("sound", typed);
     if (typed === "off" || (typed === undefined && rain.sound.on)) {
       rain.sound.stop();
       return done("Sound off.");
     }
     if (!rain.falling) {
-      return problem("The rain is standing still, so there is nothing to hear.", "Your device asks for less motion.");
+      return problem("The rain is standing still, so there is nothing to hear.", STILL);
     }
     rain.sound.play(rain.activePresetName);
     return done("Sound on.", `Each preset has its own: ${runLink("rain preset")}`);
   },
+
+  cooling: extra("cooling"),
+  themefall: extra("themefall"),
+  focus: extra("focus"),
+  ripple: extra("ripple"),
 
   reset(_typed, rain) {
     rain.resetToDefaults();
@@ -177,6 +216,7 @@ const PARTS = {
 
 /** Tab completion offers these too. */
 export const RAIN_SUBCOMMANDS = Object.keys(PARTS);
+export const RAIN_SWITCHES = Object.keys(SWITCHES);
 
 /** @param {string} part @param {string} typed @param {object} table */
 function unknown(part, typed, table) {
@@ -194,14 +234,15 @@ function overview(rain) {
     font: rain.activeFontSet,
     size: `${rain.activeConfig.font}px`,
     gravity: gravityName(rain),
-    torch: rain.torch ? "on" : "off",
-    sound: rain.sound.on ? "on" : "off",
     reset: "put everything back",
   };
-  return (
-    title("The rain now") +
-    choices(Object.entries(now).map(([part, note]) => ({ command: `rain ${part}`, label: part, note })))
-  );
+  /** @type {Record<string, boolean>} */
+  const on = { torch: rain.torch, sound: rain.sound.on };
+  for (const name of rain.extras) on[name] = true;
+  const list = (/** @type {string[][]} */ rows) =>
+    choices(rows.map(([part, note]) => ({ command: `rain ${part}`, label: part, note })));
+  const extras = Object.entries(SWITCHES).map(([part, does]) => [part, `${on[part] ? "on" : "off"}. ${does}`]);
+  return `<div class="groups">${title("The rain now")}${list(Object.entries(now))}${title("Extras")}${list(extras)}</div>`;
 }
 
 export default function rainCommand(args, { appendToTerminal, rainEngine }) {
