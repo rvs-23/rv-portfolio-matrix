@@ -28,10 +28,12 @@ function twoLines(text) {
 }
 
 /**
- * Starts the field on a canvas that already has its size.
- * @returns {{ spell(text: string): void }}
+ * Starts the field on a canvas that already has its size. While it is still,
+ * a new phrase simply appears.
+ * @returns {{ spell(text: string): void, pause(on: boolean): void }}
  */
-export function signal(canvas, phrase) {
+export function signal(canvas, phrase, paused = false) {
+  let still = calm || paused;
   const c = canvas.getContext("2d");
   let dpr, cw, ch, cols, rows, noise; // the grid
   let atlas; // every glyph in every tone, drawn once
@@ -104,8 +106,8 @@ export function signal(canvas, phrase) {
     const shaped = shape(phrase);
     glyph = Uint8Array.from({ length: cells }, randomGlyph);
     painted = new Uint16Array(cells);
-    goal = calm ? shaped : new Uint8Array(cells);
-    next = calm ? null : shaped;
+    goal = still ? shaped : new Uint8Array(cells);
+    next = still ? null : shaped;
     tone = Float32Array.from(goal, (on) => (on ? 1 : noise));
     lights = Array.from({ length: cols }, () => ({ y: -Math.random() * rows * 1.1, v: 0.7 + Math.random() * 0.6 }));
     paint();
@@ -122,6 +124,13 @@ export function signal(canvas, phrase) {
       c.clearRect(x, y, cw, ch);
       if (t) c.drawImage(atlas, glyph[i] * cw, t * ch, cw, ch, x, y, cw, ch);
     }
+  }
+
+  /** The finished phrase, with no light on its way. */
+  function finish(cells) {
+    [goal, next] = [cells, null];
+    tone = Float32Array.from(cells, (on) => (on ? 1 : noise));
+    paint();
   }
 
   function tick() {
@@ -154,14 +163,12 @@ export function signal(canvas, phrase) {
     layout();
   }).observe(canvas);
 
-  if (!calm) {
-    let before = 0;
-    whileVisible(canvas, (now) => {
-      if (!tone || now - before < 1000 / FPS - 2) return;
-      before = now;
-      tick();
-    });
-  }
+  let before = 0;
+  const pause = !calm && whileVisible(canvas, (now) => {
+    if (!tone || now - before < 1000 / FPS - 2) return;
+    before = now;
+    tick();
+  }, paused);
 
   return {
     spell(text) {
@@ -169,13 +176,15 @@ export function signal(canvas, phrase) {
       phrase = text;
       if (!tone) return;
       const cells = shape(text);
-      if (calm) {
-        goal = cells;
-        tone = Float32Array.from(cells, (on) => (on ? 1 : noise));
-        return paint();
-      }
+      if (still) return finish(cells);
       next = cells;
       for (const light of lights) [light.y, light.v] = [-Math.random() * rows * 0.35, 1.6 + Math.random() * 1.2];
+    },
+    pause(on) {
+      if (calm) return;
+      still = on;
+      pause(on);
+      if (on && tone) finish(next ?? goal);
     },
   };
 }

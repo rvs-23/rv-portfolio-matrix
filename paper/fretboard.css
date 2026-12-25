@@ -221,3 +221,15 @@ body.fretboard {
   .board { print-color-adjust: exact; }
   .entry { break-inside: avoid; }
 }
+
+/* ── Forced colours ────────────────────────────────────────────────────── */
+
+/* Shadows are dropped here, so the note in use gets an outline. */
+@media (forced-colors: active) {
+  .entry:is([aria-current], :focus-visible) .note { outline: 3px solid; outline-offset: 2px; }
+}
+
+@media (forced-colors: active) and (min-width: 62rem) {
+  .bar:is([aria-current], :focus-visible) { outline: 3px solid; outline-offset: 2px; }
+  .bar .note { outline: 0 !important; }
+}
