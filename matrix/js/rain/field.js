@@ -221,6 +221,8 @@ export class RainField {
     /** Streams that just reached the bottom, for the glow they leave there. */
     /** @type {{ col: number, birth: number }[]} */
     this.landings = [];
+    /** Hears about each row a lit stream reaches. @type {((stream: Stream) => void) | null} */
+    this.onFall = null;
     this.ticks = 0;
     this.lastDecay = 0;
     this.sinceStammer = 0;
@@ -331,8 +333,10 @@ export class RainField {
     // Step streams (advance cursors, set brightness in grid)
     // Then update heads (counteract decay, apply flicker)
     for (const s of this.streams) {
+      const before = s.head;
       s.step(CFG, this.grid, time, stammer);
       s.updateHead(this.grid, this.ticks);
+      if (this.onFall && !s.del && s.head > before && s.head >= 0 && s.head <= s.rows) this.onFall(s);
 
       if (s.justLanded && !s.del && CFG.landingGlow > 0) {
         this.landings.push({ col: s.col, birth: time });

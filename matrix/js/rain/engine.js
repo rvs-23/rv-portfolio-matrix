@@ -12,6 +12,7 @@ import { RainClock, TICK_MS } from "./clock.js";
 import { drawField } from "./draw.js";
 import { RainField } from "./field.js";
 import { parseColorRGB, rainPalette, rgbToHex } from "./palette.js";
+import { RainSound } from "./sound/player.js";
 import { GlyphSprites } from "./sprites.js";
 import { composeWallpaper } from "./wallpaper.js";
 
@@ -73,6 +74,7 @@ export default class RainEngine {
     this.clock = new RainClock();
     this.sprites = new GlyphSprites();
     this.bloom = new Bloom();
+    this.sound = new RainSound();
 
     /**
      * Cached resolved theme colours + the brightness→colour LUT derived from
@@ -135,6 +137,7 @@ export default class RainEngine {
      */
     this._pausedByVisibility = false;
     this._onVisibility = () => {
+      this.sound.pause(document.hidden);
       if (document.hidden) {
         if (this.animationId) {
           this.stop();
@@ -278,6 +281,7 @@ export default class RainEngine {
       phrases: this.sentientPhrases,
     });
     this.field.time = this.clock.time;
+    this.field.onFall = (stream) => this.sound.fall(stream, this.field);
     this._measure();
   }
 
@@ -421,10 +425,6 @@ export default class RainEngine {
   };
 
   async start() {
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-
     this.stop();
     // start() owns resuming from here: a stale pause flag would let a
     // visibilitychange mid-setup() enter loop() alongside ours (2x rain).
@@ -438,7 +438,7 @@ export default class RainEngine {
       // A newer start() ran while we awaited setup() — let it own the loop.
       if (gen !== this._startGen) return true;
 
-      if (prefersReducedMotion) {
+      if (!this.falling) {
         // setup() already pre-illuminates a full field, so one static
         // renderFrame() reads as paused rain rather than a blank canvas.
         // refreshColors() ran above, so the cached colours are current.
@@ -477,6 +477,7 @@ export default class RainEngine {
   resetToDefaults() {
     this.activeConfig = { ...this.defaultConfig };
     this.activePresetName = "default";
+    this.sound.follow("default");
     this.torch = false; // reset clears torch/spotlight mode
     this.torchRadiusUser = null; // and its custom radius
     this.pulseState = null; // an in-flight colour pulse must not survive reset
@@ -516,6 +517,7 @@ export default class RainEngine {
       const activeSet = this.fontSets[this.activeFontSet];
       if (activeSet) this.activeConfig.fontFamily = activeSet.fontFamily;
       this.activePresetName = presetName;
+      this.sound.follow(presetName);
 
       // Presets define structural params (font/density/lineH), so always
       // rebuild the grid; start() also applies the theme colours.
@@ -530,6 +532,11 @@ export default class RainEngine {
       success: false,
       message: `Preset '${presetName}' is misconfigured.`,
     };
+  }
+
+  /** False when the rain stands still, as it does for people who ask for less motion. */
+  get falling() {
+    return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
   /** The preset in use as it comes, before any `rain size` or `rain gravity`. */

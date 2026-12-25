@@ -44,7 +44,7 @@ Type `help` for the list and `help <command>` for a command's manual. Those two 
 | `skills`, `skilltree [path]` | List skills, or walk the tree. |
 | `about`, `notes` | Link to the timeline and list its notes. |
 | `theme [name]` | List the colour themes, or switch to one. |
-| `rain [part] [value]` | Show how the rain is set, or change its preset, font, size, gravity, torch. `rain reset` puts it back. |
+| `rain [part] [value]` | Show how the rain is set, or change its preset, font, size, gravity, torch, sound. `rain reset` puts it back. |
 | `term [part] [value]` | The same for the terminal: opacity, text size, window size. |
 | `ask <question>` | Find the command, skill or hobby a question is about. Anything that is not a command is read as a question, so `ask` can be left out. |
 | `hide` | Leave only the rain. |
@@ -105,7 +105,11 @@ The code in [`matrix/js/rain/`](../matrix/js/rain/) knows nothing about the term
 
 Time runs in ticks, 60 a second on any screen ([`clock.js`](../matrix/js/rain/clock.js)). Each glyph and its glow are drawn once and then copied ([`sprites.js`](../matrix/js/rain/sprites.js)), which keeps a full 4K screen at 60 frames a second.
 
-With the browser's "reduce motion" setting on, the rain paints one still frame instead of animating.
+With the browser's "reduce motion" setting on, the rain paints one still frame instead of animating, and makes no sound.
+
+### Its sound
+
+`rain sound` lets you hear the rain. The falling streams play it: [`conductor.js`](../matrix/js/rain/sound/conductor.js) picks a few as they enter at the top, and each plays a note every few rows until it lands. A note comes from the side of the screen its stream is on. They all play the same glassy notes ([`glass.js`](../matrix/js/rain/sound/glass.js)); a preset only sets how fast, how high, how long and how loud ([`voices.js`](../matrix/js/rain/sound/voices.js)). There are no audio files. It is off until someone asks, on every visit, and pauses while the tab is hidden.
 
 ## Rain parameters
 
@@ -152,11 +156,14 @@ The rain reads its defaults from [`public/config/rain.json`](../public/config/ra
 | Keyboard shortcuts | `matrix/js/controller/shortcuts.js` |
 | Rain defaults, presets, glyph sets | `public/config/rain.json` |
 | How the rain moves and draws | `matrix/js/rain/` |
+| What a preset sounds like | `matrix/js/rain/sound/voices.js` |
 | An icon | `matrix/css/icons.css`, and its character in `matrix/css/fonts/` |
 
 ## Gotchas
 
 - **Every path in the page is absolute** (`/matrix/js/main.js`, `/matrix/css/style.css`), so they stay right whatever the address bar says.
+- **A new preset needs a voice** in `voices.js`. A test fails without one.
+- **Notes are made the first time they play.** Making them all at once froze the rain for a tenth of a second, and longer on a phone.
 - **A preset must carry every tunable key.** The engine rejects a preset with one missing, and a test catches it first.
 - **Look up typed keys with `own()`** from `matrix/js/utils.js`, never plain `obj[key]`, so input like `constructor` cannot reach the prototype chain.
 - **Old links still work.** `/?cmd=…` on the home page forwards to `/matrix/?cmd=…`, and retired `/recruiter` links go home.

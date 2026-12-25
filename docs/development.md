@@ -92,6 +92,7 @@ npm test
 |---|---|
 | [`tests/paper.test.js`](../tests/paper.test.js) | Content validation, the Markdown rules, the release modes (on a small draft-free fixture site), chapters and year rows, and that the fretboard stays hidden |
 | [`tests/contract.test.js`](../tests/contract.test.js) | The terminal's contracts: commands against help and man pages, `rain.json`'s shape, themes against their CSS, tab completion |
+| [`tests/sound.test.js`](../tests/sound.test.js) | The sound of the rain: which streams sing, when, and that every preset has a voice |
 | [`tests/legacy-links.test.js`](../tests/legacy-links.test.js) | Cleaning retired recruiter-mode links |
 
 The tests render the real `content/` folder, so an invalid entry fails `npm test` as well as the build. A dead internal link fails the build.

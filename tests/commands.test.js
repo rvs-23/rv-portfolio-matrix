@@ -36,6 +36,12 @@ function fakeRain() {
     activeFontSet: "classic",
     activeConfig: { ...rainJson.defaultConfig },
     torch: false,
+    falling: true,
+    sound: {
+      on: false,
+      play() { this.on = true; },
+      stop() { this.on = false; },
+    },
     get presetConfig() {
       return this.presets[this.activePresetName].config ?? rainJson.defaultConfig;
     },
@@ -74,11 +80,26 @@ describe("rain", () => {
   it("refuses loose input and changes nothing", () => {
     const rainEngine = fakeRain();
     const before = JSON.stringify(rainEngine);
-    for (const line of ["torch banana", "torch 20", "size 20abc", "size 7", "size 41", "glyphspeed 0", "glyphspeed 3x", "gravity mars", "nonsense"]) {
+    for (const line of ["torch banana", "torch 20", "size 20abc", "size 7", "size 41", "glyphspeed 0", "glyphspeed 3x", "gravity mars", "sound loud", "sound constructor", "nonsense"]) {
       expect(run(rainCommand, line, { rainEngine }), line).toMatch(/output-error/);
     }
     expect(JSON.stringify(rainEngine)).toBe(before);
     expect(store.size).toBe(0);
+  });
+
+  it("is silent until asked, and after a reset", () => {
+    const rainEngine = fakeRain();
+    run(rainCommand, "preset storm", { rainEngine });
+    expect(rainEngine.sound.on).toBe(false);
+    run(rainCommand, "sound", { rainEngine });
+    expect(rainEngine.sound.on).toBe(true);
+    run(rainCommand, "sound", { rainEngine });
+    expect(rainEngine.sound.on).toBe(false);
+    run(rainCommand, "sound on", { rainEngine });
+    run(rainCommand, "reset", { rainEngine });
+    expect(rainEngine.sound.on).toBe(false);
+    expect([...store.keys()]).not.toContain("rv_sound");
+    expect(run(rainCommand, "sound", { rainEngine: { ...fakeRain(), falling: false } })).toMatch(/output-error/);
   });
 
   it("size reset goes back to the preset's own size", () => {

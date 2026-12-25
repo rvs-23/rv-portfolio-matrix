@@ -16,6 +16,7 @@ export default function resetCommand(_args, context) {
   terminalController.applyTheme("green");
   terminalController.resetTerminalAppearance();
   setCrtMode(false);
+  rainEngine?.sound.stop();
   rainEngine?.resetToDefaults(); // reads the theme's colours, so it comes after
 
   appendToTerminal(done("Everything is back to the defaults."));
