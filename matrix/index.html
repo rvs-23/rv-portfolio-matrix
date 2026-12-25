@@ -34,6 +34,13 @@
     <link rel="stylesheet" href="/css/style.css" />
     <link rel="stylesheet" href="/css/themes.css" />
 
+    <noscript>
+      <style>
+        /* !important: the build moves the stylesheet below this. */
+        #loading-screen, #matrix-canvas, #contentContainer, .minimal-nav { display: none !important; }
+      </style>
+    </noscript>
+
     <link
       rel="icon"
       href="/favicon/rv-matrix-style-favicon-1.png"
@@ -55,7 +62,7 @@
     <noscript>
       <div class="noscript-fallback">
         <h1>Rv's Matrix Terminal Portfolio</h1>
-        <p>This interactive portfolio requires JavaScript to run.</p>
+        <p>This terminal needs JavaScript. <a href="/" class="noscript-link">The portfolio</a> works without it.</p>
         <p>Contact: <a href="mailto:23rishavsharma@gmail.com" class="noscript-link">23rishavsharma@gmail.com</a></p>
       </div>
     </noscript>
@@ -66,7 +73,7 @@
         <button type="button" class="terminal-dot" aria-label="Toggle terminal dimming"></button>
         <button type="button" class="terminal-dot" aria-label="Reset terminal size"></button>
       </div>
-      <pre id="terminal-output" role="log" aria-live="polite" aria-label="Terminal output"></pre>
+      <pre id="terminal-output" role="log" aria-live="polite" aria-label="Terminal output" tabindex="0"></pre>
       <div class="command-chips" id="command-chips" aria-label="Quick commands"></div>
       <div class="prompt-line">
         <span class="prompt-arrow">$</span>

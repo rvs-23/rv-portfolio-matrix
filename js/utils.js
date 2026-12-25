@@ -90,26 +90,6 @@ export function renderTree(node, prefix, isLast, outputLines, _isRoot) {
 }
 
 /**
- * Creates a debounced function that delays invoking the provided function
- * until after `wait` milliseconds have elapsed since the last time it was invoked.
- * Originally from js/rain/engine.js
- * @param {Function} func - The function to debounce.
- * @param {number} wait - The number of milliseconds to delay.
- * @returns {Function} The new debounced function.
- */
-export function debounce(func, wait) {
-  let timeout;
-  return function executedFunction(...args) {
-    const later = () => {
-      clearTimeout(timeout);
-      func(...args);
-    };
-    clearTimeout(timeout);
-    timeout = setTimeout(later, wait);
-  };
-}
-
-/**
  * Own-property lookup for user-typed keys. A plain `obj[key]` walks the
  * prototype chain, so "constructor" or "__proto__" would resolve to
  * Object.prototype members instead of missing.

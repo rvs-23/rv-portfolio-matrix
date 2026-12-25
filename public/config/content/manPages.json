@@ -113,7 +113,7 @@
       "term size 70vw 60vh        - Resizes terminal.",
       "term size reset            - Resets terminal to default size."
     ],
-    "notes": "Valid CSS units for size: px, %, vw, vh, em, rem."
+    "notes": "Units for size: px, %, vw, vh, em, rem; at least 220px by 160px. Font size: 7px to 28px. PageUp and PageDown scroll the output."
   },
   "toggleterm": {
     "name": "toggleterm - Hide or show the terminal.",

@@ -50,7 +50,7 @@ Type `help` for the list and `man <command>` for a command's manual. Those two a
 | `screenshot` | Save the current rain frame as a PNG. |
 | `reset` | Put every preference back to default. |
 
-`/matrix/?cmd=<name>` runs one command on load. Only a registered command with no arguments is accepted, so a shared link cannot inject anything. Theme and rain preset are remembered in `localStorage`.
+`/matrix/?cmd=<name>` runs one command on load. Only a registered command with no arguments is accepted, so a shared link cannot inject anything, and `reset`, `toggleterm` and `screenshot` are refused. Theme and rain preset are remembered in `localStorage`.
 
 A few commands are hidden: they work when typed in full but are left out of `help`, tab completion and "did you mean".
 

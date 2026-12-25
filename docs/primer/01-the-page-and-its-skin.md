@@ -281,11 +281,10 @@ Hints only. Each is small and lives in the files above.
    `js/config/index.js`, revisited in part 2). Which variables must a theme set
    for the rain color to change too?
 
-2. **Change the terminal's default size.** The panel's starting width and height
-   come from a config value, not from `style.css` (the stylesheet only caps the
-   maximum with `max-width` / `max-height`). Find `terminal.defaultSize` in
-   `js/config/index.js` and adjust it. Why does resizing the browser not break
-   the layout?
+2. **Change the terminal's default size.** The panel's width and height are
+   set on `.content-container` in `css/style.css`, with other values for phones
+   and tablets further down. Adjust them, then run `term size 60vw 60vh`. Why
+   does the command win over the stylesheet, and what does `term size reset` do?
 
 3. **Make the nav labels always visible.** Right now each `.nav-label` is hidden
    (`opacity: 0`) until you hover its icon (`.nav-icon:hover .nav-label`). Change

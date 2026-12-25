@@ -20,10 +20,6 @@ export const user = {
 // -- TERMINAL SETTINGS --
 // Merged from previous steps
 export const terminal = {
-  defaultSize: {
-    width: "69%",
-    height: "55%",
-  },
   initialOpacity: 0.55,
   konamiCodeSequence: [
     "ArrowUp",
@@ -268,8 +264,6 @@ export const rainpreset = {
 export const resize = {
   validUnitsRegex: "^\\d+(\\.\\d+)?(px|%|vw|vh|em|rem)$",
   messages: {
-    reset_unavailable:
-      "Terminal reset function or default sizes not available.",
     resize_unavailable: "Terminal resize function not available.",
     invalid_units:
       "Invalid size units. Use px, %, vw, vh, em, or rem (e.g., 600px, 80%).",

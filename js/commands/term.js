@@ -42,15 +42,15 @@ function _showOverview(appendToTerminal, config) {
     config.terminal.fontSizes.default;
 
   const container = document.getElementById("contentContainer");
-  const currentW = container?.style.width || config.terminal.defaultSize.width;
-  const currentH = container?.style.height || config.terminal.defaultSize.height;
+  const { width, height } = container?.style ?? {};
+  const currentSize = width ? `${width} × ${height}` : "default";
 
   let output =
     `<div class="output-section-title section-title-plain"><i class="fas fa-terminal icon-inline"></i> TERMINAL CONFIG</div>` +
     `<div class="output-section">` +
     `<div><span class="output-line-label">Opacity:</span> ${currentOpacity}</div>` +
     `<div><span class="output-line-label">Font size:</span> ${currentFontSize}</div>` +
-    `<div><span class="output-line-label">Size:</span> ${currentW} × ${currentH}</div>` +
+    `<div><span class="output-line-label">Size:</span> ${currentSize}</div>` +
     `</div>` +
     `<div class="mt-section output-text-small">` +
     `term opacity &lt;0-100|reset&gt; &middot; term fontsize &lt;size&gt; &middot; term size &lt;W&gt; &lt;H&gt;|reset` +
@@ -117,12 +117,7 @@ function _size(args, appendToTerminal, terminalController, config) {
   }
 
   if (args.length === 1 && args[0].toLowerCase() === "reset") {
-    const defaultSize = terminalController.getDefaultTerminalSize?.();
-    if (defaultSize && terminalController.resizeTerminalElement) {
-      terminalController.resizeTerminalElement(defaultSize.width, defaultSize.height);
-    } else {
-      appendToTerminal(`<div class='output-error'>${messages.reset_unavailable}</div>`);
-    }
+    terminalController.resetTerminalSize();
     return;
   }
 
