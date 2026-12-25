@@ -16,30 +16,44 @@ export const glyphsReady = () =>
 
 /**
  * Calls `frame(now)` on every animation frame while `el` is on screen. A tab
- * in the background gets no frames, so nothing runs there either.
+ * in the background gets no frames, so nothing runs there either. Returns a
+ * function that pauses it, or lets it run again.
  */
-export function whileVisible(el, frame) {
+export function whileVisible(el, frame, paused = false) {
   let id = 0;
+  let seen = false;
   const loop = (now) => {
     id = requestAnimationFrame(loop);
     frame(now);
   };
-  new IntersectionObserver((entries) => {
+  const update = () => {
     cancelAnimationFrame(id);
-    if (entries.at(-1).isIntersecting) id = requestAnimationFrame(loop);
+    if (seen && !paused) id = requestAnimationFrame(loop);
+  };
+  new IntersectionObserver((entries) => {
+    seen = entries.at(-1).isIntersecting;
+    update();
   }).observe(el);
+  return (on) => {
+    paused = on;
+    update();
+  };
 }
 
 /**
  * A light that falls along a track, 0 to 1, again and again. Returns the
  * function to call each frame. `move(at)` gets the light's place; `pass(mark)`
- * fires as it crosses a mark's `at`.
+ * fires as it crosses a mark's `at`. Time that passes without frames (paused,
+ * or out of sight) doesn't count, so the light goes on from where it was.
  */
 export function falling({ marks, seconds, rest, delay = 0, move, pass }) {
   let start = null;
+  let last = null;
   let before = -1;
   return (now) => {
     start ??= now + delay * 1000;
+    if (now - last > 500 && last !== null) start += now - last;
+    last = now;
     if (now < start) return;
     const at = (((now - start) / 1000) % (seconds + rest)) / seconds;
     move(at, now);

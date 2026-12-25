@@ -1,13 +1,13 @@
 /**
  * @file tests/paper.test.js
  * The paper site's build contract: the Markdown dialect fails loudly, content
- * validates, the release modes hold, and every internal link on the rendered
- * pages lands somewhere real.
+ * validates, and the release modes hold. Links are checked on the built site,
+ * by scripts/check-dist.mjs.
  */
 
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { describe, expect, it } from "vitest";
 
@@ -41,6 +41,13 @@ describe("markdown dialect", () => {
 
   it("leaves prose colons alone", () => {
     expect(md("a ratio of a:b and 10:30")).toContain("a ratio of a:b and 10:30");
+  });
+
+  it("gives headings ids to link to, on a page of their own only", () => {
+    const src = "## How it's `made`\n\n## Übersicht\n\n## How its made\n\n## Main";
+    const page = renderMarkdown(src, { file: "t.md", figuresDir, ownPage: true }).html;
+    expect([...page.matchAll(/<h2 id="([^"]+)"/g)].map((m) => m[1])).toEqual(["how-its-made", "übersicht", "how-its-made-1", "main-1"]);
+    expect(md(src)).not.toContain(" id=");
   });
 
   it.each([
@@ -194,15 +201,6 @@ describe("release mode", () => {
     expect(files[0]).toBe(join(dir, "index.html"));
     expect(readdirSync(dir)).toContain("index.html");
   });
-
-  it("refuses production while drafts remain, leaving existing pages alone", () => {
-    const content = loadContent(contentDir);
-    if (listDrafts({ ...content, notes: [] }).length === 0) return; // launched
-    const dir = outDir();
-    generate({ root, mode: "preview", outDir: dir });
-    expect(() => generate({ root, mode: "production", outDir: dir })).toThrow(/drafts remain/);
-    expect(readdirSync(dir)).toContain("index.html");
-  });
 });
 
 describe("a finished site (no drafts)", () => {
@@ -247,10 +245,35 @@ describe("a finished site (no drafts)", () => {
 
   it("review ships everything indexed, with drafts tagged; preview adds noindex", () => {
     const review = build("review");
-    expect(review.home).toContain("in review");
+    expect(review.home).toContain('class="draft-tag"');
     expect(review.home).not.toContain("noindex");
     expect(readdirSync(review.dir)).toContain("wip");
     expect(build("preview").home).toContain('content="noindex"');
+  });
+
+  /** A copy of this site's words, to break. */
+  const copy = () => {
+    const dir = mkdtempSync(join(tmpdir(), "paper-copy-"));
+    cpSync(join(site, "content"), join(dir, "content"), { recursive: true });
+    return { dir, outDir: join(dir, "out"), timeline: join(dir, "content", "timeline.json") };
+  };
+
+  it("production refuses an unfinished entry, and leaves the last pages alone", () => {
+    const { dir, outDir, timeline } = copy();
+    generate({ root: dir, mode: "production", outDir });
+    const data = JSON.parse(readFileSync(timeline, "utf8"));
+    data.entries[0].draft = true;
+    writeFileSync(timeline, JSON.stringify(data));
+    expect(() => generate({ root: dir, mode: "production", outDir })).toThrow(/drafts remain/);
+    expect(readdirSync(outDir)).toContain("index.html");
+  });
+
+  it("a typo in a walkthrough leaves the last pages alone", () => {
+    const { dir, outDir } = copy();
+    generate({ root: dir, mode: "review", outDir });
+    writeFileSync(join(dir, "content", "projects", "thing.md"), "---\ntitle: Thing\nsummary: A thing.\n---\n<b>no</b>\n");
+    expect(() => generate({ root: dir, mode: "review", outDir })).toThrow(/thing\.md/);
+    expect(readdirSync(outDir).sort()).toEqual(["404.html", "fretboard", "hello", "index.html", "thing", "wip"]);
   });
 
   it("the 404 page is never indexed, and claims no address", () => {
@@ -294,28 +317,6 @@ describe("rendered pages", () => {
   for (const p of content.projects) {
     pages.set(`/${p.slug}/`, projectPage(p, ctx));
   }
-
-  it("every internal link lands on a page, and every #anchor exists", () => {
-    const broken = [];
-    for (const [from, html] of pages) {
-      // Code samples quote HTML (`href="/css/…"`); only real links count.
-      const live = html.replace(/<pre>[\s\S]*?<\/pre>|<code>[\s\S]*?<\/code>/g, "");
-      for (const [, href] of live.matchAll(/href="([/#][^"]*)"/g)) {
-        // The terminal is a source page, not a generated one.
-        if (/^\/(paper|favicon|feed\.xml|matrix\/$)/.test(href)) continue;
-        const [path, anchor] = href.split("#");
-        const target = pages.get(path || from);
-        if (!target) broken.push(`${from} → ${href}`);
-        else if (anchor && !target.includes(`id="${anchor}"`)) broken.push(`${from} → ${href}`);
-      }
-    }
-    expect(broken).toEqual([]);
-  });
-
-  it("labels drafts in preview and marks the page noindex", () => {
-    expect(home).toContain('<meta name="robots" content="noindex" />');
-    expect(home).toContain('class="draft-tag"');
-  });
 
   it("shows every entry in the lists and in the timeline", () => {
     const ids = [...content.timeline.entries.map((e) => e.id), ...content.notes.map((n) => `note-${n.slug}`)];

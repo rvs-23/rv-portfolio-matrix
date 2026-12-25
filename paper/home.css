@@ -95,7 +95,8 @@ body.home {
 
 .says .go { margin-top: 0.15rem; }
 
-.close {
+.close,
+.pause {
   padding: 0 0.2rem;
   border: 0;
   background: none;
@@ -107,7 +108,7 @@ body.home {
   cursor: pointer;
 }
 
-.close:hover { text-decoration-color: currentColor; }
+:is(.close, .pause):hover { text-decoration-color: currentColor; }
 
 /* ── The Timeline box ──────────────────────────────────────────────────── */
 
@@ -339,7 +340,8 @@ body.home {
   .stretch:has(> .left.empty) .thumb { right: calc(100% + 2 * var(--arm)); }
 }
 
-.home footer { margin-top: 1.5rem; }
+.home footer { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-top: 1.5rem; }
+.pause { color: inherit; }
 
 /* ── Small screens ─────────────────────────────────────────────────────── */
 
@@ -386,6 +388,7 @@ body.home {
 @media print {
   .field canvas,
   .swap,
+  .pause,
   .lists,
   .detail { display: none; }
 
@@ -402,5 +405,6 @@ body.home {
 @media (forced-colors: active) {
   .field canvas { display: none; }
   .field h1 { opacity: 1 !important; }
+  .swap input { appearance: auto; }
   .row:is(:hover, :focus-visible, [aria-current]) { outline: 2px solid; }
 }

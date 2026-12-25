@@ -103,6 +103,7 @@ function noteLinkResolver(note, notes) {
 /** A standalone note page at /<slug>/. */
 export function notePage(note, ctx) {
   const { html } = renderMarkdown(note.body, {
+    ownPage: true,
     file: `notes/${note.file}`,
     figuresDir: ctx.figuresDir,
     resolveLink: noteLinkResolver(note, ctx.notes),
@@ -132,7 +133,7 @@ export function notePage(note, ctx) {
 /** A project's walkthrough at /<slug>/. */
 export function projectPage(project, ctx) {
   const entry = ctx.timeline.entries.find((e) => e.walkthrough === `/${project.slug}/`);
-  const { html } = renderMarkdown(project.body, { file: `projects/${project.file}`, figuresDir: ctx.figuresDir });
+  const { html } = renderMarkdown(project.body, { file: `projects/${project.file}`, figuresDir: ctx.figuresDir, ownPage: true });
   const links = [
     entry?.repo && { label: "Code", href: entry.repo },
     { label: "Back to the timeline", href: `/#${entry?.id ?? "timeline"}` },

@@ -20,9 +20,12 @@ function settle(el, year) {
   }, 45);
 }
 
-/** Call once, when the timeline is first shown. It rests while out of sight. */
-export function startLine(timeline) {
-  if (calm) return;
+/**
+ * Call once, when the timeline is first shown. It rests while out of sight.
+ * Returns a function that pauses it, or lets it run again.
+ */
+export function startLine(timeline, paused) {
+  if (calm) return () => {};
   const spine = timeline.querySelector(".spine");
   // Only as tall as the trail, and moved along with it: the line itself can
   // be taller than a phone allows a canvas to be.
@@ -68,5 +71,11 @@ export function startLine(timeline) {
       m.year = null;
     },
   });
-  void glyphsReady().then(() => whileVisible(spine, fall));
+  let pause = null;
+  void glyphsReady().then(() => (pause = whileVisible(spine, fall, paused)));
+  canvas.hidden = paused;
+  return (on) => {
+    canvas.hidden = paused = on;
+    pause?.(on);
+  };
 }

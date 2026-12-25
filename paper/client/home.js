@@ -1,8 +1,8 @@
 /**
  * @file paper/client/home.js
  * What the home page does beyond its HTML: draws the name as a field of
- * characters, opens an entry in place, and keeps the address and the Timeline
- * box in step.
+ * characters, opens an entry in place, keeps the address and the Timeline box
+ * in step, and lets the moving light be paused.
  */
 
 import { calm, glyphsReady } from "./light.js";
@@ -18,6 +18,13 @@ const timeline = $("#timeline");
 const box = $(".swap input");
 const name = field.textContent;
 
+let paused = false;
+try {
+  paused = localStorage.getItem("rv_paused") === "1";
+} catch {
+  // Storage is blocked: the choice lasts for this visit.
+}
+
 // ── The field ──────────────────────────────────────────────────────────────
 
 let phrase = name;
@@ -32,7 +39,7 @@ async function drawField() {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   field.append(canvas);
-  drawn = signal(canvas, phrase);
+  drawn = signal(canvas, phrase, paused);
   field.classList.add("is-drawn"); // only now does the plain name step back
 }
 
@@ -119,12 +126,11 @@ timeline.addEventListener("pointerleave", () => spell(name));
 
 // ── The Timeline box and the address ───────────────────────────────────────
 
-let started = false;
+let pauseLine = null; // set once the timeline has been shown
 function showTimeline(on) {
   shut();
   box.checked = on;
-  if (on && !started) startLine(timeline);
-  started ||= on;
+  if (on) pauseLine ??= startLine(timeline, paused);
 }
 
 /** "/" is the lists, "/#timeline" the timeline, "/#nebula" that entry in it. */
@@ -146,5 +152,33 @@ box.addEventListener("change", () => {
   history.replaceState(null, "", box.checked ? "#timeline" : location.pathname + location.search);
 });
 window.addEventListener("hashchange", readAddress);
+
+// ── Pausing ────────────────────────────────────────────────────────────────
+
+/** Nothing moves for a visitor who asked their system for less motion. */
+function addPause() {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "pause";
+  const label = () => {
+    button.textContent = paused ? "Play" : "Pause";
+    button.setAttribute("aria-label", `${button.textContent} the moving characters`);
+  };
+  button.addEventListener("click", () => {
+    paused = !paused;
+    drawn?.pause(paused);
+    pauseLine?.(paused);
+    label();
+    try {
+      localStorage.setItem("rv_paused", paused ? "1" : "0");
+    } catch {
+      // As above.
+    }
+  });
+  label();
+  $("#colophon").append(button);
+}
+if (!calm) addPause();
+
 readAddress();
 void drawField();
