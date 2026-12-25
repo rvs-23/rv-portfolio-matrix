@@ -5,14 +5,14 @@
  * one below 62rem. Nothing here is shared with the terminal's style.css.
  */
 
-/* ── Fonts ─────────────────────────────────────────────────────────────── */
+/* Fonts */
 
 @font-face { font-family: "Alegreya Sans"; font-weight: 400; font-display: swap; src: url("./fonts/AlegreyaSans-Regular.woff2") format("woff2"); }
 @font-face { font-family: "Alegreya Sans"; font-weight: 400; font-style: italic; font-display: swap; src: url("./fonts/AlegreyaSans-Italic.woff2") format("woff2"); }
 @font-face { font-family: "Alegreya Sans"; font-weight: 700; font-display: swap; src: url("./fonts/AlegreyaSans-Bold.woff2") format("woff2"); }
 @font-face { font-family: "M PLUS 1 Code"; font-weight: 400; font-display: swap; src: url("./fonts/MPLUS1Code-Regular.woff2") format("woff2"); }
 
-/* ── Tokens ────────────────────────────────────────────────────────────── */
+/* Tokens */
 
 :root {
   --paper: #fff;
@@ -32,7 +32,7 @@
   --gap: 2.5rem;
 }
 
-/* ── Base ──────────────────────────────────────────────────────────────── */
+/* Base */
 
 *,
 *::before,
@@ -98,7 +98,7 @@ a:hover {
   padding: 0.25rem 0.5rem;
 }
 
-/* ── Small pieces ──────────────────────────────────────────────────────── */
+/* Small pieces */
 
 .icon {
   display: block;
@@ -185,7 +185,7 @@ a:hover {
   color: var(--muted);
 }
 
-/* ── Walkthrough pages ─────────────────────────────────────────────────── */
+/* Walkthrough pages */
 
 /* Every block spans all three columns and passes them down (subgrid), so a
  * paragraph and its margin note line up across the whole page. */
@@ -237,7 +237,7 @@ html:not(.js) .runhead {
   justify-content: flex-end;
 }
 
-/* ── Margin notes ──────────────────────────────────────────────────────── */
+/* Margin notes */
 
 .margin-note {
   margin: 0 0 1rem;
@@ -265,7 +265,7 @@ html:not(.js) .runhead {
   margin-right: calc(-1 * (var(--rail) + var(--gap)));
 }
 
-/* ── Figures ───────────────────────────────────────────────────────────── */
+/* Figures */
 
 .fig {
   margin: 1.75rem 0 2rem;
@@ -354,7 +354,7 @@ html:not(.js) .runhead {
   fill: currentColor;
 }
 
-/* ── Posts ─────────────────────────────────────────────────────────────── */
+/* Posts */
 
 .post-head {
   padding-block: clamp(3rem, 8vw, 6rem) 2rem;
@@ -380,7 +380,7 @@ html:not(.js) .runhead {
   margin: 0.3rem 0;
 }
 
-/* ── Prose ─────────────────────────────────────────────────────────────── */
+/* Prose */
 
 .prose > :first-child {
   margin-top: 0;
@@ -520,7 +520,7 @@ html:not(.js) .runhead {
   color: var(--muted);
 }
 
-/* ── Narrow screens ────────────────────────────────────────────────────── */
+/* Narrow screens */
 
 @media (max-width: 62rem) {
   .reading main,
@@ -556,7 +556,7 @@ html:not(.js) .runhead {
   }
 }
 
-/* ── Print ─────────────────────────────────────────────────────────────── */
+/* Print */
 
 @media print {
   @page {

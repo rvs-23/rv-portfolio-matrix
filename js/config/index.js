@@ -3,7 +3,7 @@
  * @file Main configuration file for the application.
  */
 
-// -- USER DETAILS --
+// User details.
 export const user = {
   name: "Rishav Sharma (Rv)",
   title: "Data Scientist / Software Dev ",
@@ -17,7 +17,7 @@ export const user = {
   focus: "Building intuitive digital experiences...",
 };
 
-// -- TERMINAL SETTINGS --
+// Terminal settings.
 // Merged from previous steps
 export const terminal = {
   initialOpacity: 0.55,
@@ -50,12 +50,12 @@ export const terminal = {
   },
 };
 
-// -- FONT DEFINITIONS --
+// Font definitions.
 export const fonts = {
   matrix: "'MatrixA', 'MatrixB', 'Fira Code', monospace",
 };
 
-// -- LOADER SCREEN SETTINGS --
+// Loader screen settings.
 export const loader = {
   // Shown one after the other on a slow connection. A fast one skips them all.
   messages: [
@@ -69,7 +69,7 @@ export const loader = {
     "アァカサタナハマヤャラワガザダバパイィキシチニヒミリヰギジヂビピウゥクスツヌフムユュルグズブヅプエェケセテネヘメレヱゲゼデベペオォコソトノホモヨョロヲゴゾドボポヴッンFUKZVRC0123456789!?@#$%^&*()[]{};:'\"<>,./\\|",
 };
 
-// -- COMMAND: CONTACT --
+// The `contact` command.
 export const contact = {
   title: "CONTACT CHANNELS",
   channels: [
@@ -95,7 +95,7 @@ export const contact = {
   ],
 };
 
-// -- COMMAND: DATE --
+// The `date` command.
 // Merged from previous steps
 export const date = {
   aliases: {
@@ -140,7 +140,7 @@ export const date = {
   },
 };
 
-// -- COMMAND: DOWNLOAD --
+// The `download` command.
 export const download = {
   cv: {
     userConfigKey: "cvLink",
@@ -159,7 +159,7 @@ export const download = {
   },
 };
 
-// -- MATRIX QUOTES (used by decode command) --
+// Quotes for `decode`.
 export const matrixQuotes = [
   "Wake up, {{userName}}…",
   "The Matrix has you.",
@@ -175,7 +175,7 @@ export const matrixQuotes = [
   "You are not the anomaly. You are the expected exception.",
 ];
 
-// -- THEME REGISTRY --
+// Themes.
 // Single source of truth for the theme *name list*. The actual colours live in
 // css/themes.css (`body.theme-<name>`) — CSS is presentation. This registry is
 // the authority for which theme names exist, so `availableThemes`, the `theme`
@@ -201,7 +201,7 @@ export const themes = {
   sakura: { label: "Sakura" },
 };
 
-// -- COMMAND: HELP --
+// The `help` command.
 export const help = {
   title: "AVAILABLE COMMANDS",
   commandList: [
@@ -257,7 +257,7 @@ export const rainpreset = {
   },
 };
 
-// -- COMMAND: RESIZE --
+// The `resize` command.
 export const resize = {
   validUnitsRegex: "^\\d+(\\.\\d+)?(px|%|vw|vh|em|rem)$",
   messages: {
@@ -267,7 +267,7 @@ export const resize = {
   },
 };
 
-// -- COMMAND: WHOAMI --
+// The `whoami` command.
 export const whoami = {
   sections: [
     {
@@ -298,7 +298,7 @@ export const whoami = {
   ],
 };
 
-// -- COMMAND: WALLPAPER --
+// The `wallpaper` command.
 // Without a size, a wallpaper fits the visitor's own screen.
 export const wallpaper = {
   sizes: {
@@ -312,7 +312,7 @@ export const wallpaper = {
   maxSide: 7680,
 };
 
-// --- ASK: local natural-language routing (no LLM) ---
+// What `ask` listens for. Keywords only, no LLM.
 export const ask = {
   routes: [
     { keywords: ["who", "about", "yourself", "name", "rishav"], command: "whoami" },
@@ -330,7 +330,7 @@ export const ask = {
     "I don't have a direct answer for that. Try <span class='output-success'>help</span> for everything, or <span class='output-success'>whoami</span> to start.",
 };
 
-// --- SENTIENT RAIN DATA ---
+// Phrases hidden in the rain.
 export const sentientRainPhrases = [
   // Classic Matrix quotes
   "Wake up, Neo",

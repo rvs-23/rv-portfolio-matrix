@@ -49,7 +49,7 @@ body.fretboard {
 .close { padding-inline: 0.2rem; color: var(--ink); }
 :is(.sound, .close):hover { text-decoration-color: currentColor; }
 
-/* ── The board ─────────────────────────────────────────────────────────── */
+/* The board */
 
 .board { position: relative; }
 .board canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -78,7 +78,7 @@ body.fretboard {
 .string { white-space: nowrap; }
 .string span { color: var(--muted); }
 
-/* ── Picked ────────────────────────────────────────────────────────────── */
+/* Picked */
 
 .says { outline: 0; font-size: 1.08rem; }
 .says h3 { font-size: 1.35rem; font-weight: 500; }
@@ -87,7 +87,7 @@ body.fretboard {
 .fretboard .go { margin-top: 0.4rem; }
 .fretboard .thumb { max-width: 26rem; margin: 0.9rem 0 0; }
 
-/* ── Flat ──────────────────────────────────────────────────────────────── */
+/* Flat */
 
 @media (min-width: 62rem) {
   /* One unit for the whole neck: 1rem from 80rem up, and shrinking with the
@@ -167,7 +167,7 @@ body.fretboard {
   .detail:not([hidden]) { display: grid; grid-template-columns: minmax(0, 40rem) minmax(0, 26rem); gap: 0 4rem; max-width: none; }
 }
 
-/* ── Upright ───────────────────────────────────────────────────────────── */
+/* Upright */
 
 @media (max-width: 61.99rem) {
   :is(.wire, .string, .entry) { --at: calc((var(--s) + 0.5) * 1.55rem + 0.3rem); }
@@ -222,7 +222,7 @@ body.fretboard {
   .entry { break-inside: avoid; }
 }
 
-/* ── Forced colours ────────────────────────────────────────────────────── */
+/* Forced colours */
 
 /* Shadows are dropped here, so the note in use gets an outline. */
 @media (forced-colors: active) {

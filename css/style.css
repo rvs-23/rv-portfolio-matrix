@@ -1,8 +1,6 @@
 /* css/style.css */
 
-/* ==========================================================================
-   Global Variables and Default Theming (Green)
-   ========================================================================== */
+/* Variables, with the green theme as the default. */
 :root {
   /* Default Theme: Matrix Green (acts as fallback if no theme class or variable is overridden) */
   --primary-color: #0f0;

@@ -67,8 +67,6 @@ function _showOverview(appendToTerminal, rainEngine) {
   appendToTerminal(output);
 }
 
-/* ── torch ───────────────────────────────────────────────────────────── */
-
 function _torch(args, appendToTerminal, rainEngine) {
   const input = args[0]?.toLowerCase();
 
@@ -95,8 +93,6 @@ function _torch(args, appendToTerminal, rainEngine) {
       : `<div class='output-success'>Torch off — the full field returns.</div>`,
   );
 }
-
-/* ── preset ─────────────────────────────────────────────────────────── */
 
 function _preset(args, appendToTerminal, rainEngine, config) {
   const messages = config.rainpreset.messages;
@@ -141,8 +137,6 @@ function _preset(args, appendToTerminal, rainEngine, config) {
   }
 }
 
-/* ── font ───────────────────────────────────────────────────────────── */
-
 function _font(args, appendToTerminal, rainEngine, config) {
   const messages = config.rainfont.messages;
   const fontSets = rainEngine.fontSets || {};
@@ -173,8 +167,6 @@ function _font(args, appendToTerminal, rainEngine, config) {
   const cls = result.success ? "output-success" : "output-error";
   appendToTerminal(`<div class='${cls}'>${result.message}</div>`);
 }
-
-/* ── size ───────────────────────────────────────────────────────────── */
 
 /**
  * Typed so the floating-promise lint sees start() is async.
@@ -219,8 +211,6 @@ function _size(args, appendToTerminal, rainEngine) {
   );
 }
 
-/* ── gravity ─────────────────────────────────────────────────────────── */
-
 function _gravity(args, appendToTerminal, rainEngine) {
   const current = rainEngine.activeConfig.gravityAccel ?? 0;
 
@@ -260,8 +250,6 @@ function _gravity(args, appendToTerminal, rainEngine) {
     "<div class='output-error'>Unknown level. Available: off, moon, earth, jupiter.</div>",
   );
 }
-
-/* ── glyphspeed ──────────────────────────────────────────────────────── */
 
 function _glyphspeed(args, appendToTerminal, rainEngine) {
   const currentSync = rainEngine.activeConfig.glyphSyncInterval ?? 6;

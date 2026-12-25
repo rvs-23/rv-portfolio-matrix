@@ -739,7 +739,6 @@ export function toggleTerminalVisibility() {
   container.classList.remove("is-appearing", "is-hiding");
 
   if (!state.terminal.visible) {
-    // ---- HIDING ----
     // Drop focus so the mobile on-screen keyboard dismisses with the terminal.
     state.elements.input?.blur();
     container.classList.add("is-hiding");
@@ -754,7 +753,6 @@ export function toggleTerminalVisibility() {
       appendToTerminal(`<div>${TERMINAL_HIDDEN_MSG}</div>`);
     }
   } else {
-    // ---- SHOWING ----
     container.classList.remove("hidden");
     container.style.display = "flex";
 
