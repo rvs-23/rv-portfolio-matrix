@@ -39,16 +39,18 @@ export class GlyphSprites {
   #size = 0;
 
   /** Say what the glyphs look like now. Any change throws the pictures away. */
-  prepare({ font, fontFamily, blur, headCol }, lut, scale) {
-    const look = { font, fontFamily, blur, glow: headCol, lut, scale };
+  prepare({ font, fontFamily, blur, headCol }, lut, scale, glowScale = 1) {
+    const look = { font, fontFamily, blur: blur * glowScale, glow: headCol, lut, scale };
     if (Object.keys(look).every((key) => look[key] === this.#look[key])) return;
     this.#look = look;
-    this.#pad = Math.ceil(blur * GLOW_CAP * 1.6 + font * scale * 0.15);
+    this.#pad = Math.ceil(look.blur * GLOW_CAP * 1.6 + font * scale * 0.15);
     this.#size = Math.ceil(font * scale) + 2 * this.#pad;
     this.clear();
   }
 
   clear() {
+    // Give the memory back now: phones have little of it for canvases.
+    for (const { page } of this.#slots.values()) page.width = 0;
     this.#slots.clear();
     this.#page = null;
   }

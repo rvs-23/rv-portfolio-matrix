@@ -1,284 +1,24 @@
 // @ts-check
 /**
  * @file js/rain/engine.js
- * Matrix digital rain engine with persistent glyph grid.
- *
- * Rendering model: A persistent grid of characters covers the entire screen.
- * Streams are brightness cursors — they illuminate cells as they pass downward.
- * Cells decay toward `dimFloor`; when `dimFloor` is 0 (the current default and
- * most presets) they reach true black, when it's > 0 they retain a faint
- * persistent glyph field. Some presets (whisper, emberfall) use a small floor
- * for the dense, luminous look seen in the film.
- *
- * Film-inspired behaviors (Carl Newton's digital rain analysis):
- *  - Globally synchronized glyph mutations (all changes on the same frame)
- *  - Head stammer (a `highlightChance` share of heads pause in unison;
- *    head brightness itself comes from `layerOp`, not highlightChance)
- *  - Depth conveyed via opacity layers only (uniform font size)
- *  - Head character flickers (throttled); grid characters are near-static
- *  - Brightness-based color mapping (white → glow → green → dim)
- *  - Continuous speed wobble (sine wave with irrational frequency)
- *  - Full-screen bloom pass (bloom.js)
- *  - Multiple raindrops per column (concurrent streams with natural spacing)
- *  - Temporal dithering (tiny alpha noise prevents gradient banding)
- *  - Glyph cross-fade on mutation (old + new at 50% opacity each)
- *
- * All timing is in ticks, 60 a second on any screen (clock.js).
+ * The rain on screen: the canvas, the loop, presets, colours and the torch.
+ * The falling itself is in field.js, the drawing in draw.js.
  */
 
 import { getCurrentThemeColors } from "../themeColors.js";
 import { own } from "../utils.js";
 import { Bloom } from "./bloom.js";
 import { RainClock, TICK_MS } from "./clock.js";
+import { drawField } from "./draw.js";
+import { RainField } from "./field.js";
+import { parseColorRGB, rainPalette, rgbToHex } from "./palette.js";
 import { GlyphSprites } from "./sprites.js";
-
-const randInt = (n) => Math.floor(Math.random() * n);
-const randRange = (min, max) => min + randInt(max - min + 1);
+import { composeWallpaper } from "./wallpaper.js";
 
 /* ── Constants ────────────────────────────────────────────────────────── */
 
-/** Brightness decay runs at this interval (~30fps). */
-const DECAY_INTERVAL_MS = 33;
-
-/** Size of the brightness→colour lookup table (one entry per ~1.5% of range). */
-const LUT_SIZE = 64;
-const LUT_LAST = LUT_SIZE - 1;
-
 /** A slow or missing font delays the rain by this much at most. */
 const FONT_WAIT_MS = 1500;
-
-/**
- * Parse a CSS colour string (#rgb, #rrggbb, or rgb()/rgba()) to {r,g,b}.
- * Falls back to the supplied colour if it can't be parsed. Used only when the
- * palette LUT is (re)built, never on the per-frame render path.
- */
-function parseColorRGB(str, fallback) {
-  if (typeof str === "string") {
-    const s = str.trim();
-    if (s[0] === "#") {
-      const hex = s.slice(1);
-      if (hex.length === 3) {
-        const r = parseInt(hex[0] + hex[0], 16);
-        const g = parseInt(hex[1] + hex[1], 16);
-        const b = parseInt(hex[2] + hex[2], 16);
-        if (!isNaN(r) && !isNaN(g) && !isNaN(b)) return { r, g, b };
-      } else if (hex.length === 6) {
-        const r = parseInt(hex.slice(0, 2), 16);
-        const g = parseInt(hex.slice(2, 4), 16);
-        const b = parseInt(hex.slice(4, 6), 16);
-        if (!isNaN(r) && !isNaN(g) && !isNaN(b)) return { r, g, b };
-      }
-    } else {
-      const m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(s);
-      if (m) return { r: +m[1], g: +m[2], b: +m[3] };
-    }
-  }
-  return fallback;
-}
-
-/** Format 0..255 channels as a "#rrggbb" string. */
-function rgbToHex(r, g, b) {
-  const h = (n) => {
-    const v = n < 0 ? 0 : n > 255 ? 255 : Math.round(n);
-    return v < 16 ? "0" + v.toString(16) : v.toString(16);
-  };
-  return "#" + h(r) + h(g) + h(b);
-}
-
-/**
- * Build a 64-entry brightness→colour lookup table by linearly interpolating an
- * ordered list of palette stops. Colours below the first stop and above the
- * last clamp to those endpoints (so the head stays a flat cursor colour). Runs
- * only on palette change — the render loop just indexes the result.
- * @param {{at:number, c:{r:number,g:number,b:number}}[]} stops ascending `at`
- * @returns {string[]} LUT_SIZE "#rrggbb" strings
- */
-function buildLUT(stops) {
-  const lut = new Array(LUT_SIZE);
-  const last = stops.length - 1;
-  for (let i = 0; i < LUT_SIZE; i++) {
-    const pos = i / LUT_LAST; // 0..1 across the table
-    // Advance to the segment [stops[s], stops[s+1]] that contains `pos`.
-    let s = 0;
-    while (s < last && pos > stops[s + 1].at) s++;
-    const a = stops[s];
-    const bStop = stops[s + 1] ?? a;
-    const span = bStop.at - a.at;
-    const t = span > 0 ? (pos - a.at) / span : 0;
-    const tc = t < 0 ? 0 : t > 1 ? 1 : t;
-    lut[i] = rgbToHex(
-      a.c.r + (bStop.c.r - a.c.r) * tc,
-      a.c.g + (bStop.c.g - a.c.g) * tc,
-      a.c.b + (bStop.c.b - a.c.b) * tc,
-    );
-  }
-  return lut;
-}
-
-/* ── Stream (brightness cursor) ──────────────────────────────────────── */
-
-class Stream {
-  constructor(colIndex, rows, config, glyphs, sentientPhrases = []) {
-    this.col = colIndex;
-    this.rows = rows;
-    this.glyphs = glyphs;
-    this.sentientPhrases = sentientPhrases;
-    this.isExtra = false;
-    this.reset(config);
-  }
-
-  randChar() {
-    return this.glyphs.charAt(randInt(this.glyphs.length));
-  }
-
-  reset(CFG) {
-    // Depth via opacity layers
-    this.layer = CFG.layers > 0 ? randInt(CFG.layers) : 0;
-    this.opacity = CFG.layerOp?.[this.layer] ?? 1;
-
-    // Deletion flag: stream erases cells instead of illuminating them
-    this.del = Math.random() < CFG.delChance;
-
-    // Selective highlighting: configurable chance for extra head glow
-    this.hasHighlight =
-      !this.del && Math.random() < (CFG.highlightChance ?? 0.2);
-
-    this.len = Math.round(
-      CFG.minTrail + Math.random() * (CFG.maxTrail - CFG.minTrail),
-    );
-    this.headGlow = randRange(CFG.headGlowMin, CFG.headGlowMax);
-
-    // Short restart delay (~12% of screen height) keeps columns well-covered
-    // Extra streams get additional delay for spacing discipline
-    const delayBase = randInt(Math.max(1, Math.floor(this.rows * 0.12)));
-    const extraDelay = this.isExtra ? (CFG.minStreamGap ?? 12) : 0;
-    this.head = -(delayBase + extraDelay);
-
-    // Throttled head flicker character
-    this.headFlickerInterval = CFG.headFlickerInterval ?? 3;
-    this.headChar = this.randChar();
-
-    // Per-stream speed variation (+-50% base for organic distribution)
-    const speedVar = 0.5;
-    this.baseSpeed =
-      CFG.speed * (1 + (Math.random() * speedVar * 2 - speedVar));
-    // Random phase for continuous sine-wave wobble (non-repeating organic drift)
-    this.speedPhase = Math.random() * Math.PI * 2;
-    this.lastUpdate = 0;
-
-    // Sentient phrases: occasionally a stream spells out a hidden message
-    if (Math.random() < (CFG.sentientChance ?? 0.069) && this.sentientPhrases.length) {
-      this.isSentient = true;
-      this.sentientText =
-        this.sentientPhrases[randInt(this.sentientPhrases.length)];
-      this.sentientIndex = 0;
-      this.len = Math.max(this.len, this.sentientText.length + 5);
-      this.hasHighlight = false; // Sentient streams are ghostly
-    } else {
-      this.isSentient = false;
-      this.sentientText = null;
-      this.sentientIndex = 0;
-    }
-  }
-
-  /**
-   * Advance the brightness cursor one row downward.
-   * Sets character and brightness in the grid at the new head position.
-   */
-  step(CFG, grid, timestamp, isStammerFrame) {
-    // Continuous speed wobble: +-20% oscillation on top of +-50% base
-    // Uses irrational frequency (sqrt(2)) for non-repeating organic drift
-    const wobble =
-      1 +
-      0.2 * Math.sin(Math.SQRT2 * timestamp * 0.001 + this.speedPhase);
-
-    // Gravity acceleration: speed decreases (faster) as head approaches bottom
-    const gravity = CFG.gravityAccel ?? 0;
-    const gravityMult = gravity > 0 && this.head > 0 && this.rows > 0
-      ? 1 / (1 + gravity * (this.head / this.rows))
-      : 1;
-
-    if (timestamp - this.lastUpdate < this.baseSpeed * wobble * gravityMult) return false;
-    this.lastUpdate = timestamp;
-
-    // Stammer: highlighted streams skip one advancement frame
-    if (isStammerFrame && this.hasHighlight) return true;
-
-    const prevHead = this.head;
-    this.head++;
-
-    // Detect the frame the head exits the bottom of the screen
-    this.justLanded = prevHead < this.rows && this.head >= this.rows;
-
-    if (this.head >= 0 && this.head < this.rows) {
-      const cell = grid[this.col][this.head];
-
-      if (this.del) {
-        // Deletion streams erase ~50% of cells they pass through
-        if (Math.random() < 0.5) {
-          cell.brightness = 0;
-          cell.sentient = false;
-        }
-      } else {
-        // Set character at head position
-        if (this.isSentient && this.sentientIndex < this.sentientText.length) {
-          cell.char = this.sentientText[this.sentientIndex++];
-          cell.sentient = true; // protect this glyph from the mutation pass
-        } else {
-          this.headChar = this.randChar();
-          cell.char = this.headChar;
-          cell.sentient = false;
-        }
-        // Peak brightness from layer opacity (sentient = ghostly 60%)
-        cell.brightness = this.isSentient
-          ? this.opacity * 0.6
-          : this.opacity;
-
-      }
-    }
-
-    // Reset when head has traveled len rows past screen bottom
-    if (this.head - this.len >= this.rows) {
-      this.reset(CFG);
-    }
-    return true;
-  }
-
-  /**
-   * Illuminate the head and a halo of cells behind it every frame.
-   * The halo creates a visible cascade of diminishing brightness behind
-   * the leading edge — the "neon glow trail" effect from the film.
-   * Also handles throttled head character flicker.
-   */
-  updateHead(grid, tick) {
-    if (this.head < 0 || this.head >= this.rows || this.del) return;
-
-    const peak = this.isSentient ? this.opacity * 0.6 : this.opacity;
-
-    // Illuminate halo: headGlow cells behind the head with diminishing brightness.
-    // Square-root falloff keeps cells bright much longer before tapering —
-    // creates the wide, luminous cascade seen in the film where many cells
-    // behind the head stay near-white/glow before gradually fading.
-    for (let i = 0; i <= this.headGlow; i++) {
-      const r = this.head - i;
-      if (r < 0 || r >= this.rows) continue;
-      const t = i / (this.headGlow + 1);
-      const brightness = peak * Math.sqrt(1 - t);
-      grid[this.col][r].brightness = Math.max(
-        grid[this.col][r].brightness,
-        brightness,
-      );
-    }
-
-    // Throttled head character flicker
-    if (!this.isSentient) {
-      if (tick % this.headFlickerInterval === 0) {
-        this.headChar = this.randChar();
-      }
-      grid[this.col][this.head].char = this.headChar;
-    }
-  }
-}
 
 /* ── RainEngine ───────────────────────────────────────────────────────── */
 
@@ -325,33 +65,18 @@ export default class RainEngine {
       this.defaultConfig.fontFamily = defaultFontSet.fontFamily;
     }
     this.activeFontSet = "classic";
-    this.streams = [];
-    this.grid = [];
-    this.totalCols = 0;
-    this.gridRows = 0;
+    /** The rain itself. Null until setup(). @type {RainField | null} */
+    this.field = null;
     this.animationId = null;
     // Monotonic token: each start() claims one. start() bails after its async
     // setup() if a newer start() has superseded it, so overlapping calls (boot
     // applyPreset + boot start, or a resize mid-setup) never spawn two rAF loops.
     this._startGen = 0;
-    this.lastDecayTime = 0;
     this.sentientPhrases = sentientPhrases;
     this.dpr = window.devicePixelRatio || 1;
     this.clock = new RainClock();
     this.sprites = new GlyphSprites();
     this.bloom = new Bloom();
-
-    /** Tick counter for globally synchronized glyph mutations. */
-    this.globalTick = 0;
-
-    /** Counter for the stammer effect. */
-    this.stammerCounter = 0;
-
-    /** Active landing glow bursts at canvas bottom. */
-    this.landingGlows = [];
-
-    /** True during high-res capture — disables temporal dithering. */
-    this.isCapturing = false;
 
     /**
      * Cached resolved theme colours + the brightness→colour LUT derived from
@@ -502,36 +227,9 @@ export default class RainEngine {
 
   /** Fit the window again. Rain that is still on screen carries on falling. */
   resize() {
-    if (!this.grid.length || !this.ctx) return;
-    const cols = this.totalCols;
+    if (!this.field || !this.ctx) return;
     this._measure();
-
-    this.grid.length = Math.min(cols, this.totalCols);
-    for (const col of this.grid) {
-      col.length = Math.min(col.length, this.gridRows);
-      while (col.length < this.gridRows) col.push(this._newCell());
-    }
-    this.streams = this.streams.filter((s) => s.col < this.totalCols);
-    for (const s of this.streams) s.rows = this.gridRows;
-    this._addColumns(cols);
-
     this._repaint(); // resizing a canvas clears it
-  }
-
-  /** Generate a random glyph from the configured set. */
-  randChar() {
-    return this.glyphs.charAt(randInt(this.glyphs.length));
-  }
-
-  _newCell() {
-    return {
-      char: this.randChar(),
-      prevChar: null,
-      brightness: 0,
-      // Set while a sentient stream owns this cell (spelling a phrase); the
-      // glyph mutation pass skips these so the words stay readable.
-      sentient: false,
-    };
   }
 
   /** Canvas fonts don't load by themselves: nothing in the page uses them. */
@@ -565,8 +263,10 @@ export default class RainEngine {
     const widths = [...this.glyphs.slice(0, 30)].map((g) => this.ctx.measureText(g).width);
     CFG.colW = Math.max(CFG.font, ...widths) * 1.1;
 
-    this.totalCols = Math.max(1, Math.floor(innerWidth / CFG.colW));
-    this.gridRows = Math.max(1, Math.ceil(innerHeight / (CFG.font * CFG.lineH)));
+    this.field.resize(
+      Math.max(1, Math.floor(innerWidth / CFG.colW)),
+      Math.max(1, Math.ceil(innerHeight / (CFG.font * CFG.lineH))),
+    );
 
     // Torch radius: the user's own, or scaled to the window.
     this.torchRadius =
@@ -576,180 +276,32 @@ export default class RainEngine {
   async setup() {
     if (!this.canvas || !this.ctx) return;
     await this._loadFont();
-    this.landingGlows = [];
-    this.streams = [];
-    this.grid = [];
+    this.field = new RainField({
+      config: this.activeConfig,
+      glyphs: this.glyphs,
+      phrases: this.sentientPhrases,
+    });
+    this.field.time = this.clock.time;
     this._measure();
-    this._addColumns(0);
   }
 
-  /** Fill the columns from `first` to the right edge, already mid-rain. */
-  _addColumns(first) {
-    const added = [];
-    const newStream = (col) =>
-      new Stream(col, this.gridRows, this.activeConfig, this.glyphs, this.sentientPhrases);
-
-    for (let col = first; col < this.totalCols; col++) {
-      // Characters exist at every position, at brightness 0 (black). Streams
-      // light them as they pass.
-      this.grid.push(Array.from({ length: this.gridRows }, () => this._newCell()));
-
-      if (Math.random() >= this.activeConfig.density) continue;
-      added.push(newStream(col));
-
-      // Several drops per column: some get a second stream, which waits longer
-      // between runs to keep its distance.
-      if (Math.random() < (this.activeConfig.multiStream ?? 0.2)) {
-        const extra = newStream(col);
-        extra.isExtra = true;
-        added.push(extra);
-      }
-    }
-    this.streams.push(...added);
-
-    // Scatter initial head positions and pre-illuminate trails
-    // so the rain is evenly distributed from the first frame
-    const decayBase = this.activeConfig.decayBase;
-    const minGap = this.activeConfig.minStreamGap ?? 12;
-    for (const s of added) {
-      s.head = -randInt(this.gridRows) + randInt(this.gridRows + s.len);
-      // Stagger extra streams further from primaries for spacing
-      if (s.isExtra) {
-        s.head -= minGap + randInt(minGap);
-      }
-      s.lastUpdate = this.clock.time;
-
-      // Pre-illuminate the trail behind the initial head position
-      if (!s.del) {
-        const peak = s.isSentient ? s.opacity * 0.6 : s.opacity;
-        for (let i = 0; i <= s.len; i++) {
-          const r = s.head - i;
-          if (r < 0 || r >= this.gridRows) continue;
-          const brightness = Math.pow(decayBase, i) * peak;
-          if (brightness > this.grid[s.col][r].brightness) {
-            this.grid[s.col][r].brightness = brightness;
-          }
-        }
-      }
-    }
-  }
-
-  /** Decay all grid cell brightnesses toward `dimFloor` (0 = fade to black). */
-  decayGrid() {
-    const decay = this.activeConfig.decayBase;
-    const floor = this.activeConfig.dimFloor ?? 0;
-    const floorThreshold = floor + 0.005;
-    for (let c = 0; c < this.totalCols; c++) {
-      const col = this.grid[c];
-      for (let r = 0; r < this.gridRows; r++) {
-        const cell = col[r];
-        if (cell.brightness > floorThreshold) {
-          cell.brightness *= decay;
-          // Uneven tail dissolve: dim cells randomly snap out early,
-          // creating gritty analogue fade instead of smooth decay
-          if (cell.brightness < 0.12 && cell.brightness > floorThreshold && Math.random() < 0.15) {
-            cell.brightness = floor;
-            cell.sentient = false; // phrase has faded; release the cell
-            continue;
-          }
-          if (cell.brightness < floorThreshold) {
-            cell.brightness = floor;
-            cell.sentient = false;
-          }
-        }
-      }
-    }
-  }
-
-  /** Globally synchronized glyph mutation across the entire grid.
-   *  Stores previous character for cross-fade rendering. */
-  mutateGrid() {
-    const mutationChance = this.activeConfig.mutationChance ?? 0.03;
-    for (let c = 0; c < this.totalCols; c++) {
-      const col = this.grid[c];
-      for (let r = 0; r < this.gridRows; r++) {
-        const cell = col[r];
-        // Sentient cells spell a phrase — never mutate them or the words scramble.
-        if (cell.sentient) {
-          cell.prevChar = null;
-          continue;
-        }
-        if (Math.random() < mutationChance) {
-          cell.prevChar = cell.char;
-          cell.char = this.randChar();
-        } else {
-          cell.prevChar = null;
-        }
-      }
-    }
-  }
-
-  /**
-   * Render the entire grid, each glyph with its own glow, then the bloom.
-   * Brighter cells glow more, which makes the luminous cascade seen in the film.
-   *
-   * Colour comes from the brightness→colour LUT, baked into the sprites:
-   * background → primary → glow → white cursor.
-   */
-  renderGrid(themeColors) {
-    const { ctx, sprites, dpr } = this;
-    const CFG = this.activeConfig;
-    const colW = CFG.colW * dpr;
-    const lineH = CFG.font * CFG.lineH * dpr;
-
-    // Whole device pixels from here on, so copied glyphs stay sharp.
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = themeColors.background;
-    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-
-    if (!this.colorLUT) this._buildColorLUT(themeColors);
-    sprites.prepare(CFG, this.colorLUT, dpr);
-
-    for (let c = 0; c < this.totalCols; c++) {
-      const x = Math.round(c * colW);
-      const col = this.grid[c];
-
-      for (let r = 0; r < this.gridRows; r++) {
-        const cell = col[r];
-        let b = cell.brightness;
-        if (b <= 0.01) continue;
-
-        // Ghost flicker: dim cells occasionally spike brighter for one frame
-        // (visual only — does not alter grid state)
-        if (b > 0.05 && b < 0.25 && Math.random() < 0.006) {
-          b += 0.15 + Math.random() * 0.1;
-        }
-
-        // Temporal dithering: disabled during screenshot capture
-        let strength = this.isCapturing ? 1 : 1 + (Math.random() - 0.5) * 0.02;
-        const y = Math.round(r * lineH);
-        if (cell.prevChar) {
-          strength *= 0.5;
-          sprites.draw(ctx, cell.prevChar, b, x, y, strength);
-        }
-        sprites.draw(ctx, cell.char, b, x, y, strength);
-      }
-    }
-
-    this.bloom.add(ctx, CFG.bloomRadius ?? 8, CFG.bloomIntensity ?? 0.15);
-    ctx.globalAlpha = 1;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  /**
-   * Paint one full frame in composite order: grid, then landing-glow bursts,
-   * then the torch veil LAST so nothing (bloom, glows) bleeds through the dark.
-   * The animation loop and the static repaint callers both route through here.
-   */
+  /** Paint one full frame: the rain, then the torch veil LAST so nothing
+   *  (bloom, glows) bleeds through the dark. */
   renderFrame(themeColors) {
-    this.renderGrid(themeColors);
-    const landingGlow = this.activeConfig.landingGlow ?? 0;
-    if (landingGlow > 0 && this.landingGlows.length > 0) {
-      this.renderLandingGlows(this.clock.time, themeColors);
-    }
-    // Torch/spotlight veil: hide everything except a soft radius at the pointer.
-    if (this.torch && !this.isCapturing) this._renderTorch(themeColors);
+    const { dpr } = this;
+    const { font, lineH, colW } = this.activeConfig;
+    if (!this.colorLUT) this.colorLUT = rainPalette(themeColors);
+    drawField(this.ctx, this.field, {
+      sprites: this.sprites,
+      bloom: this.bloom,
+      lut: this.colorLUT,
+      colors: themeColors,
+      cell: { width: colW * dpr, height: font * lineH * dpr },
+      scale: dpr,
+      live: true,
+    });
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (this.torch) this._renderTorch(themeColors);
   }
 
   /**
@@ -813,7 +365,7 @@ export default class RainEngine {
 
   /** Draw the current state once, outside the loop. */
   _repaint() {
-    if (!this.grid.length || !this.ctx) return;
+    if (!this.field || !this.ctx) return;
     this.renderFrame(this.themeColors || getCurrentThemeColors());
   }
 
@@ -830,118 +382,20 @@ export default class RainEngine {
   }
 
   /**
-   * Render multi-layered elliptical glow bursts at the canvas bottom.
-   * Three concentric layers with exponential decay (~120ms half-life)
-   * create a phosphor-persistence effect rather than a cartoonish pop.
+   * A fresh picture of this rain, `width` by `height` device pixels, with
+   * `scale` of them to a CSS pixel. The rain on screen doesn't notice.
    */
-  renderLandingGlows(timestamp, themeColors) {
-    const ctx = this.ctx;
-    const canvasH = window.innerHeight;
-
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-
-    // Three layers: tight core (fast decay), mid bloom, wide halo (slow decay)
-    const layers = [
-      { rScale: 0.3, aScale: 0.5, halfLife: 80 },
-      { rScale: 0.7, aScale: 0.2, halfLife: 140 },
-      { rScale: 1.5, aScale: 0.06, halfLife: 220 },
-    ];
-
-    for (let i = this.landingGlows.length - 1; i >= 0; i--) {
-      const g = this.landingGlows[i];
-      const age = timestamp - g.birth;
-      if (age > 600) {
-        this.landingGlows.splice(i, 1);
-        continue;
-      }
-
-      for (const layer of layers) {
-        // Exponential decay: each layer has its own half-life
-        const alpha =
-          g.intensity * layer.aScale * Math.exp((-age * 0.693) / layer.halfLife);
-        if (alpha < 0.003) continue;
-
-        const r = g.radius * layer.rScale;
-
-        // Elliptical shape (wider than tall) via scale transform
-        ctx.save();
-        ctx.translate(g.x, canvasH);
-        ctx.scale(1.0, 0.4);
-
-        const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-        grad.addColorStop(0, themeColors.glow);
-        grad.addColorStop(0.15, themeColors.glow);
-        grad.addColorStop(0.5, themeColors.primary);
-        grad.addColorStop(1, "transparent");
-
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = grad;
-        ctx.fillRect(-r, -r, r * 2, r);
-
-        ctx.restore();
-      }
-    }
-
-    ctx.restore();
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-  }
-
-  /**
-   * Render the current grid state at a target resolution and return a PNG blob.
-   * Uses the DPR scaling trick: same logical coordinates, more physical pixels.
-   * Disables temporal dithering for a clean, stable capture.
-   */
-  captureHighRes(targetW, targetH) {
-    const offCanvas = document.createElement("canvas");
-    offCanvas.width = targetW;
-    offCanvas.height = targetH;
-    const offCtx = offCanvas.getContext("2d");
-
-    // Scale to cover the entire target canvas (no gaps)
-    const logicalW =
-      this.totalCols * (this.activeConfig.colW || this.activeConfig.font);
-    const logicalH =
-      this.gridRows * this.activeConfig.font * this.activeConfig.lineH;
-    const scale = Math.max(targetW / logicalW, targetH / logicalH);
-
-    // Save engine state
-    const savedCanvas = this.canvas;
-    const savedCtx = this.ctx;
-    const savedDpr = this.dpr;
-    const savedSprites = this.sprites;
-    const savedBloom = this.bloom;
-
-    try {
-      this.isCapturing = true;
-
-      // Swap to offscreen canvas with scaled transform
-      this.canvas = offCanvas;
-      this.ctx = offCtx;
-      this.dpr = scale;
-      this.sprites = new GlyphSprites();
-      this.bloom = new Bloom();
-
-      // Render current state at target resolution
-      const themeColors = getCurrentThemeColors();
-      this.renderGrid(themeColors);
-
-      const landingGlow = this.activeConfig.landingGlow ?? 0;
-      if (landingGlow > 0 && this.landingGlows.length > 0) {
-        this.renderLandingGlows(this.clock.time, themeColors);
-      }
-    } finally {
-      // Restore engine state — even if a swap/render step above threw, the
-      // live engine must never keep pointing at the dead offscreen canvas.
-      this.canvas = savedCanvas;
-      this.ctx = savedCtx;
-      this.dpr = savedDpr;
-      this.sprites = savedSprites;
-      this.bloom = savedBloom;
-      this.isCapturing = false;
-    }
-
-    return new Promise((resolve) => offCanvas.toBlob(resolve, "image/png"));
+  wallpaper({ width, height, scale, seed }) {
+    return composeWallpaper({
+      width,
+      height,
+      scale,
+      seed,
+      config: this.activeConfig,
+      glyphs: this.glyphs,
+      phrases: this.sentientPhrases,
+      colors: getCurrentThemeColors(),
+    });
   }
 
   /** Start the loop, or carry on after a pause. Never two at once. */
@@ -954,7 +408,7 @@ export default class RainEngine {
 
   loop = (now) => {
     const ticks = this.clock.due(now);
-    for (let i = 0; i < ticks; i++) this.tick(this.clock.tick());
+    for (let i = 0; i < ticks; i++) this.field.tick(this.clock.tick());
 
     if (ticks) {
       // Theme colours are cached (refreshColors on every theme change) so the
@@ -970,53 +424,6 @@ export default class RainEngine {
     this.animationId = requestAnimationFrame(this.loop);
   };
 
-  /** Move the rain on by one tick. */
-  tick(time) {
-    this.globalTick++;
-
-    // Decay brightness at ~30fps
-    if (time - this.lastDecayTime >= DECAY_INTERVAL_MS) {
-      this.lastDecayTime = time;
-      this.decayGrid();
-    }
-
-    // Globally synchronized glyph mutations
-    const glyphSyncInterval = this.activeConfig.glyphSyncInterval ?? 6;
-    if (this.globalTick % glyphSyncInterval === 0) {
-      this.mutateGrid();
-    }
-
-    // Stammer: periodically all highlighted heads pause for one tick
-    this.stammerCounter++;
-    const stammerInterval = this.activeConfig.stammerInterval ?? 90;
-    const isStammerFrame = this.stammerCounter >= stammerInterval;
-    if (isStammerFrame) {
-      this.stammerCounter = 0;
-    }
-
-    // Step streams (advance cursors, set brightness in grid)
-    // Then update heads (counteract decay, apply flicker)
-    const landingGlow = this.activeConfig.landingGlow ?? 0;
-    const colW = this.activeConfig.colW;
-    for (const s of this.streams) {
-      s.step(this.activeConfig, this.grid, time, isStammerFrame);
-      s.updateHead(this.grid, this.globalTick);
-
-      // Collect landing glow burst when a stream head exits the bottom
-      if (s.justLanded && !s.del && landingGlow > 0) {
-        this.landingGlows.push({
-          x: s.col * colW + colW / 2,
-          intensity: landingGlow,
-          radius: this.activeConfig.landingGlowSize ?? 60,
-          birth: time,
-        });
-        s.justLanded = false;
-        // Cap array for performance
-        if (this.landingGlows.length > 30) this.landingGlows.shift();
-      }
-    }
-  }
-
   async start() {
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -1031,8 +438,6 @@ export default class RainEngine {
       // No repaint: the grid is about to be rebuilt by setup(), so a frame
       // of the old grid here would be thrown away.
       this.refreshColors({ repaint: false });
-      this.globalTick = 0;
-      this.stammerCounter = 0;
       await this.setup();
       // A newer start() ran while we awaited setup() — let it own the loop.
       if (gen !== this._startGen) return true;
@@ -1177,7 +582,7 @@ export default class RainEngine {
     const elapsed = timestamp - ps.start;
     if (elapsed >= ps.duration) {
       this.pulseState = null;
-      this._buildColorLUT(base); // restore the base palette
+      this.colorLUT = rainPalette(base); // restore the base palette
       return base;
     }
     // In steps of 1/15 s: each new palette means drawing every glyph again.
@@ -1187,7 +592,7 @@ export default class RainEngine {
     const p = elapsed / ps.duration;
     const k = p < 0.12 ? p / 0.12 : 1 - (p - 0.12) / 0.88; // attack, then fade
     const eff = this._blendColors(base, ps.colors, k);
-    this._buildColorLUT(eff);
+    this.colorLUT = rainPalette(eff);
     ps.colorsNow = eff;
     return eff;
   }
@@ -1220,40 +625,10 @@ export default class RainEngine {
     this.themeColors = themeColors;
     this.activeConfig.baseCol = themeColors.primary;
     this.activeConfig.headCol = themeColors.glow;
-    this._buildColorLUT(themeColors);
+    this.colorLUT = rainPalette(themeColors);
     // No loop running (reduced motion / paused): repaint the static frame so a
     // theme switch recolours the visible rain instead of leaving stale colours.
-    if (repaint && !this.animationId && this.grid.length && this.ctx) {
-      this.renderFrame(themeColors);
-    }
-  }
-
-  /**
-   * Rebuild the brightness→colour LUT for the current theme. Called only on
-   * palette change (refreshColors / theme apply), never per frame, so the
-   * render loop stays allocation-free.
-   *
-   * No per-theme palette is authored yet, so the palette is DERIVED from the
-   * theme's existing colours: a gradient from the background at brightness 0,
-   * through the primary trail colour, up into the glow band, ending in a white
-   * cursor at the head (clamped flat for brightness >= ~0.85). This reproduces
-   * the previous three-band mapping (primary → glow → white) as a smooth ramp.
-   * A future explicit `palette` in the theme registry would replace these stops.
-   */
-  _buildColorLUT(themeColors) {
-    const bg = parseColorRGB(themeColors.background, { r: 0, g: 0, b: 0 });
-    const primary = parseColorRGB(themeColors.primary, { r: 0, g: 255, b: 0 });
-    const glow = parseColorRGB(themeColors.glow, { r: 159, g: 255, b: 159 });
-    const cursor = { r: 255, g: 255, b: 255 }; // white head
-
-    // Ordered stops (ascending `at`). Positions mirror the old bands: primary
-    // owns the low-mid trail, glow the upper-mid, white the head from ~0.85 up.
-    this.colorLUT = buildLUT([
-      { at: 0.0, c: bg },
-      { at: 0.08, c: primary },
-      { at: 0.5, c: glow },
-      { at: 0.85, c: cursor },
-    ]);
+    if (repaint && !this.animationId) this._repaint();
   }
 
   /**
