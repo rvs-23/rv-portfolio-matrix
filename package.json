@@ -7,10 +7,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "postbuild": "node scripts/check-dist.mjs",
+    "postbuild": "node tests/check-dist.mjs",
     "preview": "vite preview",
-    "lint": "eslint \"js/**/*.js\" \"paper/**/*.js\" \"scripts/**/*.mjs\"",
-    "lint:fix": "eslint \"js/**/*.js\" \"paper/**/*.js\" \"scripts/**/*.mjs\" --fix",
+    "lint": "eslint \"matrix/js/**/*.js\" \"portfolio/**/*.js\" tests/check-dist.mjs",
+    "lint:fix": "eslint \"matrix/js/**/*.js\" \"portfolio/**/*.js\" tests/check-dist.mjs --fix",
     "format": "prettier --write .",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

@@ -22,14 +22,14 @@ The page at `/matrix/`: a command line over the digital rain. This covers how to
 
 ## At a glance
 
-[`matrix/index.html`](../matrix/index.html) is the whole page: a loading screen, a full-screen canvas, a terminal window and a row of links. [`js/main.js`](../js/main.js) loads the data, starts the rain on the canvas and hands the terminal a table of commands. Typing a name runs the matching function, which prints HTML into the terminal.
+[`matrix/index.html`](../matrix/index.html) is the whole page: a loading screen, a full-screen canvas, a terminal window and a row of links. [`matrix/js/main.js`](../matrix/js/main.js) loads the data, starts the rain on the canvas and hands the terminal a table of commands. Typing a name runs the matching function, which prints HTML into the terminal.
 
 ```mermaid
 flowchart LR
-    data["public/config/*.json"] --> main["js/main.js"]
-    main --> rain["RainEngine<br/>(js/rain/engine.js)"]
-    main --> term["Terminal controller<br/>(js/controller/)"]
-    reg["Command registry<br/>(js/commands/0_index.js)"] --> term
+    data["public/config/*.json"] --> main["matrix/js/main.js"]
+    main --> rain["RainEngine<br/>(matrix/js/rain/engine.js)"]
+    main --> term["Terminal controller<br/>(matrix/js/controller/)"]
+    reg["Command registry<br/>(matrix/js/commands/0_index.js)"] --> term
     rain --> canvas["canvas"]
     term --> out["terminal output"]
 ```
@@ -63,7 +63,7 @@ A few commands are hidden: they work when typed in full but are left out of `hel
 
 ## Add a command
 
-1. **Write it.** Create `js/commands/<name>.js` with a default export that takes `(args, context)` and prints with `context.appendToTerminal(html)`.
+1. **Write it.** Create `matrix/js/commands/<name>.js` with a default export that takes `(args, context)` and prints with `context.appendToTerminal(html)`.
 
    ```js
    export default function pingCommand(_args, context) {
@@ -71,13 +71,13 @@ A few commands are hidden: they work when typed in full but are left out of `hel
    }
    ```
 
-2. **Register it.** Import it in [`js/commands/0_index.js`](../js/commands/0_index.js) and add it to the object `getAllCommands` returns.
-3. **List it.** Add a line to `help.commandList` in [`js/config/index.js`](../js/config/index.js).
+2. **Register it.** Import it in [`matrix/js/commands/0_index.js`](../matrix/js/commands/0_index.js) and add it to the object `getAllCommands` returns.
+3. **List it.** Add a line to `help.commandList` in [`matrix/js/config/index.js`](../matrix/js/config/index.js).
 4. **Document it.** Add a manual entry to [`public/config/content/manPages.json`](../public/config/content/manPages.json).
 
 `npm test` fails until steps 2 to 4 agree: every visible command needs a help line and a man page, and neither may name a command that does not exist. A command meant to stay secret goes in `HIDDEN_COMMANDS` instead of `help`.
 
-Escape anything that came from data or from the visitor with `escapeHtml` from `js/utils.js` before printing it.
+Escape anything that came from data or from the visitor with `escapeHtml` from `matrix/js/utils.js` before printing it.
 
 ## Change what a command says
 
@@ -88,17 +88,17 @@ Most text is data, not code:
 | Skills and the skill tree | `public/config/content/skills.json` |
 | Hobbies | `public/config/content/hobbies.json` |
 | Manual pages | `public/config/content/manPages.json` |
-| Profile, contact, help text, messages | `js/config/index.js` |
+| Profile, contact, help text, messages | `matrix/js/config/index.js` |
 
 ## Themes
 
-A theme is a set of CSS variables. To add one, add it to the `themes` registry in `js/config/index.js` and write a matching `body.theme-<name>` block in [`css/themes.css`](../css/themes.css). A test checks that every registered theme has its block. The rain reads its colours from the same variables, so it follows the theme.
+A theme is a set of CSS variables. To add one, add it to the `themes` registry in `matrix/js/config/index.js` and write a matching `body.theme-<name>` block in [`matrix/css/themes.css`](../matrix/css/themes.css). A test checks that every registered theme has its block. The rain reads its colours from the same variables, so it follows the theme.
 
 ## The rain
 
-The code in [`js/rain/`](../js/rain/) knows nothing about the terminal. [`engine.js`](../js/rain/engine.js) puts the rain on screen; the falling itself is in [`field.js`](../js/rain/field.js), so a wallpaper can compose its own. It does not move letters down the screen. It keeps a fixed grid of glyphs, each with a brightness, and moves *light* down the columns: a stream sets the cell under it to full brightness, and every cell fades a little each tick, which leaves the trail. A few cells change their glyph on the same tick, which gives the shimmer. [Primer part 2](primer/02-the-terminal-and-the-rain.md) explains this step by step.
+The code in [`matrix/js/rain/`](../matrix/js/rain/) knows nothing about the terminal. [`engine.js`](../matrix/js/rain/engine.js) puts the rain on screen; the falling itself is in [`field.js`](../matrix/js/rain/field.js), so a wallpaper can compose its own. It does not move letters down the screen. It keeps a fixed grid of glyphs, each with a brightness, and moves *light* down the columns: a stream sets the cell under it to full brightness, and every cell fades a little each tick, which leaves the trail. A few cells change their glyph on the same tick, which gives the shimmer. [Primer part 2](primer/02-the-terminal-and-the-rain.md) explains this step by step.
 
-Time runs in ticks, 60 a second on any screen ([`clock.js`](../js/rain/clock.js)). Each glyph and its glow are drawn once and then copied ([`sprites.js`](../js/rain/sprites.js)), which keeps a full 4K screen at 60 frames a second.
+Time runs in ticks, 60 a second on any screen ([`clock.js`](../matrix/js/rain/clock.js)). Each glyph and its glow are drawn once and then copied ([`sprites.js`](../matrix/js/rain/sprites.js)), which keeps a full 4K screen at 60 frames a second.
 
 With the browser's "reduce motion" setting on, the rain paints one still frame instead of animating.
 
@@ -141,19 +141,19 @@ The rain reads its defaults from [`public/config/rain.json`](../public/config/ra
 | To change | Edit |
 |---|---|
 | The page's structure | `matrix/index.html` |
-| Layout, the glass terminal, breakpoints | `css/style.css` |
-| A colour theme | `css/themes.css` and the registry in `js/config/index.js` |
-| Input, history, completion, output | `js/controller/terminalController.js` |
-| Keyboard shortcuts | `js/controller/shortcuts.js` |
+| Layout, the glass terminal, breakpoints | `matrix/css/style.css` |
+| A colour theme | `matrix/css/themes.css` and the registry in `matrix/js/config/index.js` |
+| Input, history, completion, output | `matrix/js/controller/terminalController.js` |
+| Keyboard shortcuts | `matrix/js/controller/shortcuts.js` |
 | Rain defaults, presets, glyph sets | `public/config/rain.json` |
-| How the rain moves and draws | `js/rain/` |
-| An icon | `css/icons.css`, and its character in `css/fonts/` |
+| How the rain moves and draws | `matrix/js/rain/` |
+| An icon | `matrix/css/icons.css`, and its character in `matrix/css/fonts/` |
 
 ## Gotchas
 
-- **Every path in the page is absolute** (`/js/main.js`, `/css/style.css`), so the page works from `/matrix/` while its code stays at the repo root.
+- **Every path in the page is absolute** (`/matrix/js/main.js`, `/matrix/css/style.css`), so they stay right whatever the address bar says.
 - **A preset must carry every tunable key.** The engine rejects a preset with one missing, and a test catches it first.
-- **Look up typed keys with `own()`** from `js/utils.js`, never plain `obj[key]`, so input like `constructor` cannot reach the prototype chain.
+- **Look up typed keys with `own()`** from `matrix/js/utils.js`, never plain `obj[key]`, so input like `constructor` cannot reach the prototype chain.
 - **Old links still work.** `/?cmd=…` on the home page forwards to `/matrix/?cmd=…`, and retired `/recruiter` links go home.
 
 ## Credits

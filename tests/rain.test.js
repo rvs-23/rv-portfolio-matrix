@@ -1,10 +1,10 @@
 // The rain: its clock, its icons, and the wallpapers made of it.
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { readWallpaperArgs } from "../js/commands/wallpaper.js";
-import { wallpaper } from "../js/config/index.js";
-import { RainClock, TICK_MS } from "../js/rain/clock.js";
-import { composeField } from "../js/rain/wallpaper.js";
+import { readWallpaperArgs } from "../matrix/js/commands/wallpaper.js";
+import { wallpaper } from "../matrix/js/config/index.js";
+import { RainClock, TICK_MS } from "../matrix/js/rain/clock.js";
+import { composeField } from "../matrix/js/rain/wallpaper.js";
 
 const rainJson = JSON.parse(readFileSync("public/config/rain.json", "utf8"));
 
@@ -50,8 +50,8 @@ describe("rain clock", () => {
 
 describe("icons", () => {
   it("every icon the terminal names is in icons.css", () => {
-    const css = readFileSync("css/icons.css", "utf8");
-    const code = ["matrix/index.html", ...readdirSync("js", { recursive: true }).filter((f) => f.endsWith(".js")).map((f) => `js/${f}`)]
+    const css = readFileSync("matrix/css/icons.css", "utf8");
+    const code = ["matrix/index.html", ...readdirSync("matrix/js", { recursive: true }).filter((f) => f.endsWith(".js")).map((f) => `matrix/js/${f}`)]
       .map((f) => readFileSync(f, "utf8"))
       .join("\n");
     const used = new Set(code.match(/\bfa-[a-z]+(?:-[a-z]+)*\b/g));

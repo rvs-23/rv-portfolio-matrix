@@ -32,7 +32,7 @@ Chapters are worked out from the data; there is no list of employers in the code
 
 `/fretboard/` shows the entries on a guitar neck. It is hidden on purpose: no page links to it, and it is `noindex` and absent from the sitemap.
 
-Everything comes from files in `content/`. The code in `paper/` reads them, validates them, and writes static HTML during the Vite build. The code in `paper/client/` runs in the browser and only adds to that HTML: without it, the home page shows the name as text, the lists, and the timeline below them.
+Everything comes from files in `content/`. The code in `portfolio/` reads them, validates them, and writes static HTML during the Vite build. The code in `portfolio/client/` runs in the browser and only adds to that HTML: without it, the home page shows the name as text, the lists, and the timeline below them.
 
 | Address | Shows |
 |---|---|
@@ -45,7 +45,7 @@ flowchart LR
     json["content/timeline.json"] --> load["Load and validate<br/>(content.js)"]
     md["content/projects/*.md<br/>content/notes/*.md"] --> load
     load --> render["Render HTML<br/>(templates.js, markdown.js)"]
-    render --> out[".paper/ (generated)"]
+    render --> out[".generated/build/ (generated)"]
     out --> vite["Vite build"]
     vite --> dist["dist/index.html<br/>dist/&lt;slug&gt;/index.html"]
 ```
@@ -163,14 +163,14 @@ When all the copy is final, remove every draft flag and set `PAPER_PUBLISH=produ
 
 ## How a page is generated
 
-[`paper/vite-plugin.js`](../paper/vite-plugin.js) runs these steps at the start of every dev and build run.
+[`portfolio/vite-plugin.js`](../portfolio/vite-plugin.js) runs these steps at the start of every dev and build run.
 
-1. **Load and validate.** [`content.js`](../paper/content.js) reads `timeline.json` and every Markdown file, checks each field, and collects all errors before throwing.
-2. **Render.** [`home.js`](../paper/home.js), [`fretboard.js`](../paper/fretboard.js) and [`templates.js`](../paper/templates.js) build the pages as template strings, from the pieces in [`parts.js`](../paper/parts.js). [`timeview.js`](../paper/timeview.js) works out the chapters and year rows. [`markdown.js`](../paper/markdown.js) turns Markdown into HTML through unified, remark and rehype; [`figures.js`](../paper/figures.js) draws pipeline figures.
-3. **Write.** Pages go to `.paper/` at the repo root (`.paper-dev/` for the dev server, so a build never disturbs a running one). Both are gitignored and wiped on every run, so a deleted page cannot linger. A `404.html` is written alongside.
-4. **Bundle.** The pages are registered as Vite HTML entries, so Vite fingerprints the CSS, scripts, fonts and logos. In the bundle step the plugin moves each page from `.paper/` to the site root and writes `feed.xml`, `sitemap.xml` and `robots.txt` (not in preview), `_redirects`, and `config/content/paper.json` (the index the terminal's `about` and `notes` commands read).
+1. **Load and validate.** [`content.js`](../portfolio/content.js) reads `timeline.json` and every Markdown file, checks each field, and collects all errors before throwing.
+2. **Render.** [`home.js`](../portfolio/home.js), [`fretboard.js`](../portfolio/fretboard.js) and [`templates.js`](../portfolio/templates.js) build the pages as template strings, from the pieces in [`parts.js`](../portfolio/parts.js). [`timeview.js`](../portfolio/timeview.js) works out the chapters and year rows. [`markdown.js`](../portfolio/markdown.js) turns Markdown into HTML through unified, remark and rehype; [`figures.js`](../portfolio/figures.js) draws pipeline figures.
+3. **Write.** Pages go to `.generated/build/` at the repo root (`.generated/dev/` for the dev server, so a build never disturbs a running one). Both are gitignored and wiped on every run, so a deleted page cannot linger. A `404.html` is written alongside.
+4. **Bundle.** The pages are registered as Vite HTML entries, so Vite fingerprints the CSS, scripts, fonts and logos. In the bundle step the plugin moves each page from `.generated/build/` to the site root and writes `feed.xml`, `sitemap.xml` and `robots.txt` (not in preview), `_redirects`, and `config/content/paper.json` (the index the terminal's `about` and `notes` commands read).
 
-In dev, a middleware maps `/` and `/<slug>/` onto the files in `.paper-dev/` and regenerates them when anything in `content/` or `paper/` changes.
+In dev, a middleware maps `/` and `/<slug>/` onto the files in `.generated/dev/` and regenerates them when anything in `content/` or `portfolio/` changes.
 
 ## Where to change what
 
@@ -178,21 +178,21 @@ In dev, a middleware maps `/` and `/<slug>/` onto the files in `.paper-dev/` and
 |---|---|
 | What an entry says, or the header | `content/timeline.json` |
 | A walkthrough's text | `content/projects/<slug>.md` |
-| How chapters and years are worked out | `paper/timeview.js` |
-| The HTML of the home page, or of the fretboard | `paper/home.js`, `paper/fretboard.js` |
-| Links, dates, tags, tools | `paper/parts.js` |
-| Colours, fonts, walkthrough pages | `paper/paper.css` |
-| How the home page or the fretboard looks | `paper/home.css`, `paper/fretboard.css` |
-| The field of characters, the falling light | `paper/client/signal.js`, `line.js`, `light.js` |
+| How chapters and years are worked out | `portfolio/timeview.js` |
+| The HTML of the home page, or of the fretboard | `portfolio/home.js`, `portfolio/fretboard.js` |
+| Links, dates, tags, tools | `portfolio/parts.js` |
+| Colours, fonts, walkthrough pages | `portfolio/paper.css` |
+| How the home page or the fretboard looks | `portfolio/home.css`, `portfolio/fretboard.css` |
+| The field of characters, the falling light | `portfolio/client/signal.js`, `line.js`, `light.js` |
 | The picture shown for shared links | `public/og.png`, 1200×630 |
-| A rule about what content is valid | `paper/content.js`, with a test in `tests/paper.test.js` |
+| A rule about what content is valid | `portfolio/content.js`, with a test in `tests/paper.test.js` |
 
 ## Gotchas
 
-- **`.paper/` and `.paper-dev/` are generated.** Edit `content/` or `paper/`, never the files in them.
+- **`.generated/build/` and `.generated/dev/` are generated.** Edit `content/` or `portfolio/`, never the files in them.
 - **A walkthrough is three grid columns wide** (date, text, rail). Text goes in the middle, margin notes in the rail.
-- **The newest year is 2027 until 2028 begins,** then the year of the build. It is set in `paper/timeview.js`.
+- **The newest year is 2027 until 2028 begins,** then the year of the build. It is set in `portfolio/timeview.js`.
 - **A bare year sorts as January.** An entry with `"start": "2023"` sits below one with `"start": "2023-03"` in the same year.
 - **Skills show for jobs and degrees only.** A project's skills appear on its walkthrough page.
 - **Fonts are cut down to the characters the site uses.** A new symbol may need a new file; until then the browser borrows one from the system.
-- **Fonts are self-hosted** in `paper/fonts/`, never loaded from Google.
+- **Fonts are self-hosted** in `portfolio/fonts/`, never loaded from Google.

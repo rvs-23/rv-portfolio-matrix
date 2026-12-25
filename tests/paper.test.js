@@ -2,7 +2,7 @@
  * @file tests/paper.test.js
  * The paper site's build contract: the Markdown dialect fails loudly, content
  * validates, and the release modes hold. Links are checked on the built site,
- * by scripts/check-dist.mjs.
+ * by tests/check-dist.mjs.
  */
 
 import { fileURLToPath } from "node:url";
@@ -11,14 +11,14 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync,
 import { tmpdir } from "node:os";
 import { describe, expect, it } from "vitest";
 
-import { renderMarkdown, MarkdownError } from "../paper/markdown.js";
-import { parseLinearFlowchart } from "../paper/figures.js";
-import { loadContent, validateTimeline, parseNote, parseProject, listDrafts } from "../paper/content.js";
-import { homePage } from "../paper/home.js";
-import { fretboardPage } from "../paper/fretboard.js";
-import { SKILL_ICONS } from "../paper/icons.js";
-import { notePage, projectPage, feedXml, sitemapXml } from "../paper/templates.js";
-import { resolveMode, generate, terminalIndex } from "../paper/vite-plugin.js";
+import { renderMarkdown, MarkdownError } from "../portfolio/markdown.js";
+import { parseLinearFlowchart } from "../portfolio/figures.js";
+import { loadContent, validateTimeline, parseNote, parseProject, listDrafts } from "../portfolio/content.js";
+import { homePage } from "../portfolio/home.js";
+import { fretboardPage } from "../portfolio/fretboard.js";
+import { SKILL_ICONS } from "../portfolio/icons.js";
+import { notePage, projectPage, feedXml, sitemapXml } from "../portfolio/templates.js";
+import { resolveMode, generate, terminalIndex } from "../portfolio/vite-plugin.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const contentDir = join(root, "content");
@@ -357,8 +357,8 @@ describe("rendered pages", () => {
 });
 
 describe("terminal commands for the paper site", async () => {
-  const { default: about } = await import("../js/commands/about.js");
-  const { default: notes } = await import("../js/commands/notes.js");
+  const { default: about } = await import("../matrix/js/commands/about.js");
+  const { default: notes } = await import("../matrix/js/commands/notes.js");
   const run = (cmd, paper) => {
     const out = [];
     cmd([], { appendToTerminal: (h) => out.push(h), paper });
@@ -380,7 +380,7 @@ describe("terminal commands for the paper site", async () => {
 });
 
 describe("the shape of the home page", async () => {
-  const { chapters, newestYear, timelineItems, twoColumns, yearRows } = await import("../paper/timeview.js");
+  const { chapters, newestYear, timelineItems, twoColumns, yearRows } = await import("../portfolio/timeview.js");
   const entry = (id, kind, org, start, end) => ({ id, kind, label: org, start, end });
   const items = timelineItems([
     entry("school", "study", "School", "2017-05", "2020-05"),

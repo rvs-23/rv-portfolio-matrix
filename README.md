@@ -23,8 +23,8 @@ content/
   notes/                Dated notes (none yet)
   figures/              SVG figures
   logos/  icons/        Organisation logos, and icons for the rest
-paper/                  The code that builds the pages, their styles and fonts
-paper/client/           The little that runs in the browser
+portfolio/              The code that builds the pages, their styles and fonts
+  client/               The little that runs in the browser
 ```
 
 There is no framework and no backend. These pages load nothing from elsewhere except Cloudflare's visitor analytics. Everything can be read without JavaScript. The text is set in Alegreya Sans, the characters in M PLUS.

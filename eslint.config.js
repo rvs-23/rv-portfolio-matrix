@@ -4,7 +4,7 @@ import tseslint from "typescript-eslint";
 export default [
   js.configs.recommended,
   {
-    files: ["js/**/*.js", "paper/**/*.js", "scripts/**/*.mjs"],
+    files: ["matrix/js/**/*.js", "portfolio/**/*.js", "tests/check-dist.mjs"],
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "module",
@@ -65,7 +65,7 @@ export default [
   },
   {
     // The portfolio's browser code.
-    files: ["paper/client/**/*.js"],
+    files: ["portfolio/client/**/*.js"],
     languageOptions: {
       globals: {
         addEventListener: "readonly",

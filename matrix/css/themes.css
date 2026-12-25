@@ -1,0 +1,166 @@
+/* matrix/css/themes.css */
+
+/* OPTIMIZATION: Base rule for all themes.
+  This selector targets any body tag with a class containing "theme-".
+  It automatically sets derived colors (like shadows, scrollbars, etc.)
+  based on the core colors defined in each specific theme below.
+  This drastically reduces code repetition.
+*/
+body[class*="theme-"] {
+  --text-shadow-color: rgba(var(--primary-color-rgb), 0.7);
+  --border-color: rgba(var(--primary-color-rgb), 0.6);
+  --hover-shadow-color: rgba(var(--primary-color-rgb), 0.9);
+  --nav-icon-color: var(--primary-color);
+  --nav-label-bg: rgba(var(--primary-color-rgb), 0.15);
+  --loader-text-color: var(--primary-color);
+  --loader-spinner-color: var(--primary-color);
+  --scrollbar-track-color: rgba(var(--primary-color-rgb), 0.1);
+  --scrollbar-thumb-color: rgba(var(--primary-color-rgb), 0.5);
+  --scrollbar-thumb-hover-color: rgba(var(--primary-color-rgb), 0.8);
+}
+
+body.theme-green {
+  --primary-color: #0f0;
+  --primary-color-rgb: 0, 255, 0;
+  --secondary-color: #00ffff;
+  --hover-color: #33ff33;
+  --matrix-rain-glow-color: #9fff9f;
+  --background-color: #000;
+  --terminal-base-r: 17;
+  --terminal-base-g: 24;
+  --terminal-base-b: 39;
+}
+
+
+body.theme-amber {
+  --primary-color: #ffbf00;
+  --primary-color-rgb: 255, 191, 0;
+  --secondary-color: #ffd700;
+  --hover-color: #ffd700;
+  --matrix-rain-glow-color: #ffdda0;
+  --background-color: #0a0600;
+  --terminal-base-r: 25;
+  --terminal-base-g: 15;
+  --terminal-base-b: 0;
+}
+
+body.theme-crimson {
+  --primary-color: #dc143c;
+  --primary-color-rgb: 220, 20, 60;
+  --secondary-color: #ff6347;
+  --hover-color: #ff4500;
+  --matrix-rain-glow-color: #ff8c70;
+  --background-color: #100000;
+  --terminal-base-r: 20;
+  --terminal-base-g: 0;
+  --terminal-base-b: 0;
+}
+
+body.theme-reloaded {
+  --primary-color: #4caf50;
+  --primary-color-rgb: 76, 175, 80;
+  --secondary-color: #e0e0e0;
+  --hover-color: #b0bec5;
+  --matrix-rain-glow-color: #f5f5f5;
+  --background-color: #0a0a0a;
+  --terminal-base-r: 25;
+  --terminal-base-g: 28;
+  --terminal-base-b: 25;
+}
+
+body.theme-inferno {
+  --primary-color: #ff7900; /* Bright Orange */
+  --primary-color-rgb: 255, 121, 0;
+  --secondary-color: #ffb800; /* Fiery Yellow */
+  --hover-color: #ffd400;
+  --matrix-rain-glow-color: #fff200; /* Pale Yellow Glow */
+  --background-color: #1c0000; /* Deep Red-Black */
+  --terminal-base-r: 40;
+  --terminal-base-g: 10;
+  --terminal-base-b: 0;
+}
+
+/* A high-contrast, ethereal theme with a glitchy accent color. */
+body.theme-ghost {
+  --primary-color: #e0e0e0; /* Off-white */
+  --primary-color-rgb: 224, 224, 224;
+  --secondary-color: #00ffff; /* Glitch Cyan */
+  --hover-color: #ffffff;
+  --matrix-rain-glow-color: #ffffff;
+  --background-color: #050505; /* Near Black */
+  --terminal-base-r: 15;
+  --terminal-base-g: 15;
+  --terminal-base-b: 15;
+}
+
+/* Ghost scrollbar contrast override */
+body.theme-ghost {
+  --scrollbar-thumb-color: rgba(255, 255, 255, 0.35);
+  --scrollbar-thumb-hover-color: rgba(255, 255, 255, 0.6);
+}
+
+/* PHANTOM – deep indigo with silver spectral glow */
+body.theme-phantom {
+  --primary-color: #7b68ee; /* Medium Slate Blue */
+  --primary-color-rgb: 123, 104, 238;
+  --secondary-color: #c0c0c0; /* Silver */
+  --hover-color: #9f8fff;
+  --matrix-rain-glow-color: #d4ccff;
+  --background-color: #06001a; /* Deep Void */
+  --terminal-base-r: 12;
+  --terminal-base-g: 8;
+  --terminal-base-b: 30;
+}
+
+/* SAKURA – cherry blossom pink with warm ivory */
+body.theme-sakura {
+  --primary-color: #f0a0b0; /* Soft Cherry */
+  --primary-color-rgb: 240, 160, 176;
+  --secondary-color: #ffe4c4; /* Warm Ivory */
+  --hover-color: #ffb7c5;
+  --matrix-rain-glow-color: #ffd9e0;
+  --background-color: #0e0508; /* Dark Petal */
+  --terminal-base-r: 25;
+  --terminal-base-g: 10;
+  --terminal-base-b: 15;
+}
+
+/* MIDNIGHT – deep navy with electric blue city glow */
+body.theme-midnight {
+  --primary-color: #4a9eff; /* Electric Blue */
+  --primary-color-rgb: 74, 158, 255;
+  --secondary-color: #87ceeb; /* Sky Blue */
+  --hover-color: #7ab8ff;
+  --matrix-rain-glow-color: #b8d8ff;
+  --background-color: #000814; /* Deep Navy */
+  --terminal-base-r: 5;
+  --terminal-base-g: 10;
+  --terminal-base-b: 25;
+}
+
+/* EMBER – smouldering red-orange like glowing coals */
+body.theme-ember {
+  --primary-color: #e05030; /* Deep Ember */
+  --primary-color-rgb: 224, 80, 48;
+  --secondary-color: #ffb347; /* Warm Amber */
+  --hover-color: #ff6f40;
+  --matrix-rain-glow-color: #ffaa80;
+  --background-color: #100400; /* Coal Black */
+  --terminal-base-r: 28;
+  --terminal-base-g: 8;
+  --terminal-base-b: 4;
+}
+
+/* NEURAL-STORM – dual-color cyan + magenta chaos */
+body.theme-neuralstorm {
+  --primary-color: #00f0ff;
+  --primary-color-rgb: 0, 240, 255;
+  --secondary-color: #ff0055;
+  --hover-color: #60ffff;
+  --matrix-rain-glow-color: #b0ffff;
+  --background-color: #020005;
+  --terminal-base-r: 5;
+  --terminal-base-g: 0;
+  --terminal-base-b: 15;
+}
+

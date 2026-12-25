@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanLegacyUrl } from "../js/legacyLinks.js";
+import { cleanLegacyUrl } from "../matrix/js/legacyLinks.js";
 
 describe("retired recruiter links", () => {
   const base = "https://rvs23.dev";

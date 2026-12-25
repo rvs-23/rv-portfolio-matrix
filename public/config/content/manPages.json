@@ -63,7 +63,7 @@
     "description": "Initiates the download of a specified file. Currently supports downloading the CV.",
     "arguments": "cv: Downloads the Curriculum Vitae.",
     "examples": ["download cv        - Attempts to download the CV."],
-    "notes": "The CV link is configured in js/config/index.js. Browser pop-up blockers might interfere; the nav bar also contains a CV link."
+    "notes": "The CV link is configured in matrix/js/config/index.js. Browser pop-up blockers might interfere; the nav bar also contains a CV link."
   },
   "theme": {
     "name": "theme - Change the color theme.",
@@ -222,6 +222,6 @@
       "ask what have you built   - Routes to the projects/dossier.",
       "ask how do I reach you    - Routes to contact."
     ],
-    "notes": "Routing rules are defined in js/config/index.js (ask.routes)."
+    "notes": "Routing rules are defined in matrix/js/config/index.js (ask.routes)."
   }
 }
