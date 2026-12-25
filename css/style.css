@@ -181,6 +181,8 @@ body {
   font-size: var(--terminal-font-size);
   text-shadow: 0 0 8px var(--text-shadow-color);
   padding: 0 1rem 1rem;
+  width: 69%;
+  height: 55%;
   max-width: 90vw;
   max-height: 90vh;
   background-color: rgba(
@@ -251,6 +253,7 @@ body {
 }
 
 .terminal-dot {
+  position: relative;
   width: 10px;
   height: 10px;
   padding: 0;
@@ -303,6 +306,8 @@ body {
 }
 
 #terminal-output {
+  margin: 0;
+  font-family: inherit;
   flex-grow: 1;
   overflow-y: auto;
   white-space: pre-wrap;
@@ -310,6 +315,11 @@ body {
   line-height: 1.5;
   padding-right: 8px;
   position: relative;
+}
+
+#terminal-output:focus-visible {
+  outline: 1px solid rgba(var(--primary-color-rgb), 0.5);
+  outline-offset: 3px;
 }
 
 #terminal-output > div {
@@ -375,6 +385,7 @@ body {
 }
 
 .command-chip {
+  position: relative;
   font-family: var(--font-mono-current);
   font-size: 0.8em;
   color: var(--primary-color);
@@ -614,9 +625,27 @@ body {
     transform 0.4s ease;
 }
 
+/* Keeps the icons readable when bright rain falls behind them. */
+.minimal-nav::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -0.6rem 0;
+  max-width: 34rem;
+  margin: auto;
+  background: radial-gradient(closest-side, var(--background-color) 55%, transparent);
+  opacity: 0.85;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+body.terminal-hidden .minimal-nav::before {
+  opacity: 0;
+}
+
 body.terminal-hidden .minimal-nav .nav-icon:not(#nav-toggle-term) {
   opacity: 0;
-  pointer-events: none;
+  visibility: hidden;
 }
 
 body.terminal-hidden .minimal-nav #nav-toggle-term {
@@ -798,6 +827,40 @@ body.crt-mode #matrix-canvas {
 
   .minimal-nav {
     gap: 1.2rem;
+  }
+}
+
+/* Fingers: the same look, with more room around each target. */
+@media (hover: none) and (pointer: coarse) {
+  .terminal-titlebar {
+    gap: 16px;
+    padding-block: 12px 10px;
+  }
+
+  .command-chips {
+    gap: 14px 6px;
+    padding-block: 8px;
+  }
+
+  .minimal-nav {
+    gap: 1.6rem;
+  }
+
+  .terminal-dot::after,
+  .command-chip::after,
+  .nav-icon::after {
+    content: "";
+    position: absolute;
+    inset: -12px -8px;
+  }
+
+  .command-chip::after {
+    inset: -7px -3px;
+  }
+
+  /* Below 16px, an iPhone zooms the page when the input is tapped. */
+  #command-input {
+    font-size: 16px;
   }
 }
 

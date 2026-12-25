@@ -19,13 +19,10 @@ const MAX_HISTORY = 100;
 
 const state = {
   elements: { output: null, input: null, container: null },
-  history: { entries: [], index: 0 },
-  terminal: {
-    visible: true,
-    size: {},
-    defaultSize: { width: "50vw", height: "50vh" },
-    opacity: 0.8,
-  },
+  // `draft` is the unsent line, kept while the arrows walk through old ones.
+  history: { entries: [], index: 0, draft: "" },
+  terminal: { visible: true, opacity: 0.8 },
+  lastCommand: null, // the echoed line of the last command run
   autocomplete: {
     prefix: "",
     suggestions: [],
@@ -38,10 +35,13 @@ const state = {
   getContext: () => ({}),
 };
 
+/** On a touch screen, focusing the input raises the keyboard over the page. */
+const isTouch = () =>
+  window.matchMedia?.("(hover: none) and (pointer: coarse)").matches ?? false;
+
+/** Ready for typing, where that costs nothing. On touch, a tap asks for it. */
 export function focusInput() {
-  if (state.elements.input) {
-    state.elements.input.focus();
-  }
+  if (!isTouch()) state.elements.input?.focus();
 }
 
 export function initializeTerminalController(
@@ -54,9 +54,6 @@ export function initializeTerminalController(
   state.elements.container = document.getElementById("contentContainer");
 
   const termConfig = config.config.terminal;
-  state.terminal.defaultSize =
-    termConfig.defaultSize || state.terminal.defaultSize;
-  state.terminal.size = { ...state.terminal.defaultSize };
   state.terminal.opacity =
     termConfig.initialOpacity ?? state.terminal.opacity;
   state.config.user = config.config.user || state.config.user;
@@ -115,9 +112,10 @@ export function initializeTerminalController(
   if (state.elements.container) {
     state.elements.container.addEventListener("click", (e) => {
       if (!state.terminal.visible) return;
-      if (e.target.tagName !== "A" && e.target.tagName !== "INPUT") {
-        if (state.elements.input) state.elements.input.focus();
-      }
+      if (/** @type {HTMLElement} */ (e.target).closest("a, button, input")) return;
+      // The click that ends a selection: focusing now would clear it.
+      if (window.getSelection()?.isCollapsed === false) return;
+      state.elements.input?.focus();
     });
   }
 
@@ -135,9 +133,7 @@ export function initializeTerminalController(
   renderCommandChips(Boolean(config.paperIndex));
   document.body.classList.remove("terminal-hidden");
 
-  reapplyTerminalSize();
-
-  if (state.elements.input) state.elements.input.focus();
+  focusInput();
 }
 
 function _applyDomConfigs(config) {
@@ -153,13 +149,21 @@ function _applyDomConfigs(config) {
   }
 }
 
+/**
+ * Add output, and scroll to its end, unless that would push the command that
+ * made it out of view: long output is read from its start.
+ */
 export function appendToTerminal(htmlContent, type = "output-text-wrapper") {
   if (!state.elements.output) return null;
   const lineDiv = document.createElement("div");
   lineDiv.classList.add(type);
   lineDiv.innerHTML = htmlContent;
   state.elements.output.appendChild(lineDiv);
-  state.elements.output.scrollTop = state.elements.output.scrollHeight;
+  const { output } = state.elements;
+  const end = output.scrollHeight - output.clientHeight;
+  output.scrollTop = state.lastCommand?.isConnected
+    ? Math.min(end, state.lastCommand.offsetTop)
+    : end;
   return lineDiv;
 }
 
@@ -176,11 +180,13 @@ function submitCommand(fullCommandText) {
     }
   }
   state.history.index = state.history.entries.length;
+  state.history.draft = "";
 
   const sanitizedCommandDisplay = fullCommandText
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
-  appendToTerminal(
+  state.lastCommand = null; // the new line is the one to scroll to
+  state.lastCommand = appendToTerminal(
     `<div><span class="prompt-arrow">&gt;</span> <span class="output-command">${sanitizedCommandDisplay}</span></div>`,
   );
 
@@ -237,7 +243,16 @@ function renderCommandChips(paperPublished = false) {
 function handleCommandInputKeydown(e) {
   if (!state.terminal.visible) return;
 
+  if (e.key === "PageUp" || e.key === "PageDown") {
+    e.preventDefault();
+    const { output } = state.elements;
+    output.scrollTop += (e.key === "PageUp" ? -0.9 : 0.9) * output.clientHeight;
+    return;
+  }
+
   if (e.key === "Tab") {
+    // Nothing to complete, or going back: Tab moves on, as on any page.
+    if (e.shiftKey || !state.elements.input.value) return;
     e.preventDefault();
     if (state.elements.input.disabled) return;
     handleAutocomplete();
@@ -271,6 +286,9 @@ function handleCommandInputKeydown(e) {
   } else if (e.key === "ArrowUp") {
     e.preventDefault();
     if (state.history.entries.length > 0) {
+      if (state.history.index === state.history.entries.length) {
+        state.history.draft = state.elements.input.value;
+      }
       state.history.index = Math.max(0, state.history.index - 1);
       state.elements.input.value = state.history.entries[state.history.index] || "";
       setTimeout(
@@ -291,9 +309,9 @@ function handleCommandInputKeydown(e) {
     if (state.history.index < state.history.entries.length - 1) {
       state.history.index++;
       state.elements.input.value = state.history.entries[state.history.index];
-    } else {
+    } else if (state.history.index < state.history.entries.length) {
       state.history.index = state.history.entries.length;
-      state.elements.input.value = "";
+      state.elements.input.value = state.history.draft;
     }
     setTimeout(
       () =>
@@ -639,36 +657,40 @@ export function clearTerminalOutput() {
   }
 }
 
+/** The smallest window that can still be read and typed in, in px. */
+const MIN_SIZE = { width: 220, height: 160 };
+
+/** A CSS length in px, near enough to judge whether it is too small. */
+function toPx(length, along) {
+  const value = parseFloat(length);
+  if (/v?w$/i.test(length)) return (value * window.innerWidth) / 100;
+  if (/vh$/i.test(length)) return (value * window.innerHeight) / 100;
+  if (length.endsWith("%")) return (value * along) / 100;
+  return /em$/i.test(length) ? value * 16 : value;
+}
+
 export function resizeTerminalElement(width, height) {
-  if (state.elements.container) {
-    state.elements.container.style.width = width;
-    state.elements.container.style.height = height;
-
-    state.terminal.size = { width, height };
-
-    appendToTerminal(
-      `<div class='output-success'>Terminal resized to ${width} width, ${height} height.</div>`,
-    );
-  } else {
-    appendToTerminal(
-      "<div class='output-error'>Terminal container element not found for resize.</div>",
-    );
-  }
-}
-
-export function reapplyTerminalSize() {
   if (
-    state.elements.container &&
-    state.terminal.size.width &&
-    state.terminal.size.height
+    toPx(width, window.innerWidth) < MIN_SIZE.width ||
+    toPx(height, window.innerHeight) < MIN_SIZE.height
   ) {
-    state.elements.container.style.width = state.terminal.size.width;
-    state.elements.container.style.height = state.terminal.size.height;
+    appendToTerminal(
+      `<div class='output-error'>Too small to use. The least is ${MIN_SIZE.width}px by ${MIN_SIZE.height}px.</div>`,
+    );
+    return;
   }
+  Object.assign(state.elements.container.style, { width, height });
+  appendToTerminal(
+    `<div class='output-success'>Terminal resized to ${width} width, ${height} height.</div>`,
+  );
 }
 
-export function getDefaultTerminalSize() {
-  return { ...state.terminal.defaultSize };
+/** Back to the size the stylesheet gives this screen. */
+export function resetTerminalSize({ quiet = false } = {}) {
+  Object.assign(state.elements.container.style, { width: "", height: "" });
+  if (!quiet) {
+    appendToTerminal("<div class='output-success'>Terminal size reset.</div>");
+  }
 }
 
 /**
@@ -683,11 +705,7 @@ export function resetTerminalAppearance() {
   );
   // Drop the inline override so font size reverts to the CSS :root default.
   document.documentElement.style.removeProperty("--terminal-font-size");
-  state.terminal.size = { ...state.terminal.defaultSize };
-  if (state.elements.container) {
-    state.elements.container.style.width = state.terminal.defaultSize.width;
-    state.elements.container.style.height = state.terminal.defaultSize.height;
-  }
+  resetTerminalSize({ quiet: true });
 }
 
 const TERMINAL_HIDDEN_MSG = "Terminal hidden. Restore: Ctrl + \\ or nav icon.";
@@ -752,9 +770,7 @@ export function toggleTerminalVisibility() {
       container.classList.remove("is-appearing");
     });
 
-    setTimeout(() => {
-      if (state.elements.input) state.elements.input.focus();
-    }, 50);
+    setTimeout(focusInput, 50);
 
     const lastMessageElement = state.elements.output
       ? state.elements.output.lastChild
@@ -822,13 +838,10 @@ export function resolveTerminalFontSize(sizeInput, fontSizesConfig) {
     return { size: named };
   }
   if (/^\d+(\.\d+)?(px|em|rem)$/i.test(inputSize)) {
-    const sizeValue = parseFloat(inputSize);
-    if (
-      inputSize.endsWith("px") &&
-      (sizeValue < fontSizesConfig.minPx || sizeValue > fontSizesConfig.maxPx)
-    ) {
+    const px = parseFloat(inputSize) * (inputSize.endsWith("px") ? 1 : 16);
+    if (px < fontSizesConfig.minPx || px > fontSizesConfig.maxPx) {
       return {
-        error: `Pixel size out of reasonable range (${fontSizesConfig.minPx}px-${fontSizesConfig.maxPx}px).`,
+        error: `Size out of range. Use ${fontSizesConfig.minPx}px to ${fontSizesConfig.maxPx}px.`,
       };
     }
     return { size: inputSize };

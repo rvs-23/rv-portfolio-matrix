@@ -299,6 +299,16 @@ describe("typed keys never resolve through the prototype chain", () => {
     });
   });
 
+  it("term fontsize keeps every unit within the readable range", () => {
+    const { fontSizes } = config.terminal;
+    for (const size of ["0px", "0em", "0.2rem", "29px", "50em"]) {
+      expect(resolveTerminalFontSize(size, fontSizes), size).toHaveProperty("error");
+    }
+    for (const size of ["7px", "1.2em", "1rem", "28px"]) {
+      expect(resolveTerminalFontSize(size, fontSizes)).toEqual({ size });
+    }
+  });
+
   it("engine setFontSet/applyPreset reject hostile keys", () => {
     const fake = { presets: rainJson.presets, fontSets: rainJson.fontSets };
     for (const key of HOSTILE) {

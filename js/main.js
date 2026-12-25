@@ -18,7 +18,7 @@ import {
 } from "./controller/shortcuts.js";
 
 import { getAllCommands } from "./commands/0_index.js";
-import { debounce, own, renderTree } from "./utils.js";
+import { own, renderTree } from "./utils.js";
 import { sentientRainPhrases } from "./config/index.js";
 import { cleanLegacyUrl } from "./legacyLinks.js";
 
@@ -54,8 +54,7 @@ function initTitleBarDots(tc) {
   // Green dot: reset terminal size to defaults
   dots[2].addEventListener("click", (e) => {
     e.stopPropagation();
-    const defaults = tc.getDefaultTerminalSize();
-    tc.resizeTerminalElement(defaults.width, defaults.height);
+    tc.resetTerminalSize();
   });
 }
 
@@ -176,13 +175,15 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     // Deep link: ?cmd=<name> runs one command on load. Allowlisted to
     // registered, arg-less, [a-z]-only names — so a shared URL can never
-    // inject markup or run anything but a known command.
+    // inject markup or run anything but a known command. Nor can it wipe
+    // someone's settings, hide the terminal or start a download.
     const deepLinkCmd = (
       new URLSearchParams(window.location.search).get("cmd") || ""
     )
       .toLowerCase()
       .replace(/[^a-z]/g, "");
-    if (deepLinkCmd && Object.hasOwn(registeredCommands, deepLinkCmd)) {
+    const notByLink = ["reset", "toggleterm", "screenshot"];
+    if (Object.hasOwn(registeredCommands, deepLinkCmd) && !notByLink.includes(deepLinkCmd)) {
       setTimeout(() => terminalController.runCommand(deepLinkCmd), 500);
     }
   }
@@ -219,13 +220,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         );
       });
     });
-
-  window.addEventListener(
-    "resize",
-    debounce(() => {
-      terminalController.reapplyTerminalSize();
-    }, 150),
-  );
 
   hydrateNavLinks(allData.config.user);
 
