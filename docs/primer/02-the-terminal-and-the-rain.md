@@ -33,7 +33,11 @@ js/
     0_index.js                Registry: every command name -> its module
     whoami.js, theme.js, ...  One file per command
   rain/
-    engine.js                 The digital-rain animation
+    engine.js                 The rain on screen: loop, presets, torch
+    field.js                  The rain itself: the grid and the falling streams
+    draw.js                   One picture of it, at any size
+    palette.js                A theme's colors at every brightness
+    wallpaper.js              Rain composed for one picture
     clock.js                  Its time: 60 ticks a second on any screen
     sprites.js                Each glyph with its glow, drawn once and copied
     bloom.js                  The soft light around bright glyphs
@@ -160,18 +164,18 @@ safe bounds.
 
 ## The rain engine
 
-Open `rain/engine.js`. The header comment states the whole model; it is the best
+Open `rain/field.js`. The header comment states the whole model; it is the best
 source on this, and the summary below just unpacks it.
 
 ### The persistent grid
 
 Most naive "Matrix rain" draws bright characters falling on black. This engine
 instead keeps a **persistent grid**: every screen cell always holds a glyph. The
-grid is built once in `setup()`:
+grid is built once, when the rain starts:
 
 ```js
-this.grid = Array.from({ length: this.totalCols }, () =>
-  Array.from({ length: this.gridRows }, () => ({
+this.grid = Array.from({ length: this.cols }, () =>
+  Array.from({ length: this.rows }, () => ({
     char: this.randChar(),
     prevChar: null,
     brightness: 0,
@@ -186,16 +190,16 @@ The characters are always there; only brightness changes.
 
 A `Stream` is not a column of characters. It is a **brightness cursor**: a
 position that moves down its column and lights up the cells it passes, brightest
-at the head and fading behind. Every frame, `decayGrid()` dims all cells a little
+at the head and fading behind. Thirty times a second, `#decay()` dims all cells a little
 toward `dimFloor` (0 is true black). So a stream leaves a glowing trail that
 fades on its own, and the same grid cell is dark, then bright as a head crosses
 it, then fading, over and over. Brightness, not character position, is what you
 see moving.
 
-`renderGrid()` maps each cell's brightness to a color: near 1 is white (the
+`drawField()` maps each cell's brightness to a color: near 1 is white (the
 head), the middle band is the theme's glow green, low is the dim trail, and near
 0 is skipped. A glowing glyph is slow to draw, so `sprites.js` draws each one once
-per step of brightness, and `renderGrid()` only copies those pictures. Then comes
+per step of brightness, and `drawField()` only copies those pictures. Then comes
 the **bloom** pass: `bloom.js` shrinks the frame in steps, enlarges it again, which
 blurs it, and adds it on top, so light bleeds between glyphs the way phosphor does
 on a CRT.
@@ -209,8 +213,8 @@ for the next frame from inside it. The engine's loop ends by scheduling itself:
 ```js
 loop = (now) => {
   const ticks = this.clock.due(now);
-  for (let i = 0; i < ticks; i++) this.tick(...); // decay, mutate, step streams
-  if (ticks) this.renderFrame(...);               // cells, bloom
+  for (let i = 0; i < ticks; i++) this.field.tick(...); // decay, mutate, step
+  if (ticks) this.renderFrame(...);                     // cells, bloom
   this.animationId = requestAnimationFrame(this.loop);
 };
 ```
@@ -289,7 +293,7 @@ Hints only.
    JavaScript required. Reload and run `rain preset <yourname>`. Why does this
    work with zero code changes?
 
-3. **Flip one engine constant.** Near the top of `engine.js`, `DECAY_INTERVAL_MS`
+3. **Flip one engine constant.** Near the top of `field.js`, `DECAY_INTERVAL_MS`
    sets how often trails dim. Predict what happens if you double it, then try it.
    (For a bolder change, find `SHRINK` in `bloom.js` and guess its effect on
    the glow before editing.)

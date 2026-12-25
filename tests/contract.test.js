@@ -18,7 +18,7 @@ import rainCommand, {
   GRAVITY_LEVELS,
   RAIN_SUBCOMMANDS,
 } from "../js/commands/rain.js";
-import screenshotCommand from "../js/commands/screenshot.js";
+import wallpaperCommand from "../js/commands/wallpaper.js";
 import * as config from "../js/config/index.js";
 import { help, themes } from "../js/config/index.js";
 import {
@@ -275,7 +275,7 @@ describe("typed keys never resolve through the prototype chain", () => {
         run(rainCommand, ["gravity", key], { rainEngine }),
         run(dateCommand, [key]),
         run(downloadCommand, [key]),
-        run(screenshotCommand, [key], { rainEngine }),
+        run(wallpaperCommand, [key], { rainEngine }),
       ];
       for (const html of outputs) {
         expect(html, key).toMatch(/output-error/);

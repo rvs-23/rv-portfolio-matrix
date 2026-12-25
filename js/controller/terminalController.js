@@ -462,6 +462,10 @@ export function getArgumentSuggestions(commandName, context, currentInput) {
     case "man":
       if (completedParts >= 2) return [];
       return listedManPages(context.manPages);
+    case "wallpaper":
+    case "screenshot":
+      if (completedParts >= 2) return [];
+      return Object.keys(context.config?.wallpaper?.sizes || {});
     case "download":
       if (completedParts <= 1) return ["cv"];
       return [];
@@ -612,6 +616,7 @@ function displayInitialWelcomeMessage(animate = false) {
     wrapper?.querySelector(".welcome-tagline")
   );
   if (!taglineEl) return;
+  taglineEl.textContent = tagline;
 
   const reduce = window.matchMedia?.(
     "(prefers-reduced-motion: reduce)",
@@ -620,10 +625,15 @@ function displayInitialWelcomeMessage(animate = false) {
     // Stash the decode rather than running it now: init happens behind the
     // still-visible loader, so playing it here would finish unseen. main.js
     // calls playWelcomeDecode() once the loader fades and the terminal shows.
-    pendingWelcomeDecode = () =>
-      decodeReveal(taglineEl, tagline, { duration: 900 });
-  } else {
-    taglineEl.textContent = tagline;
+    // Until then the line keeps its place, so nothing below it moves later.
+    taglineEl.style.visibility = "hidden";
+    pendingWelcomeDecode = async () => {
+      taglineEl.style.visibility = "";
+      // The scrambled characters are wider, and could wrap onto another line.
+      taglineEl.style.height = `${taglineEl.offsetHeight}px`;
+      await decodeReveal(taglineEl, tagline, { duration: 900 });
+      taglineEl.style.height = "";
+    };
   }
 }
 

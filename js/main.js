@@ -171,13 +171,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Deep link: ?cmd=<name> runs one command on load. Allowlisted to
     // registered, arg-less, [a-z]-only names — so a shared URL can never
     // inject markup or run anything but a known command. Nor can it wipe
-    // someone's settings, hide the terminal or start a download.
+    // someone's settings or hide the terminal.
     const deepLinkCmd = (
       new URLSearchParams(window.location.search).get("cmd") || ""
     )
       .toLowerCase()
       .replace(/[^a-z]/g, "");
-    const notByLink = ["reset", "toggleterm", "screenshot"];
+    const notByLink = ["reset", "toggleterm"];
     if (Object.hasOwn(registeredCommands, deepLinkCmd) && !notByLink.includes(deepLinkCmd)) {
       setTimeout(() => terminalController.runCommand(deepLinkCmd), 500);
     }

@@ -14,7 +14,7 @@
     "decayBase": 0.96,
     "baseCol": "#0aff0a",
     "headCol": "#c8ffc8",
-    "fontFamily": "MatrixA, MatrixB, monospace",
+    "fontFamily": "MatrixA, MatrixB, 'Fira Code', monospace",
     "layers": 3,
     "layerOp": [
       1,
@@ -38,17 +38,17 @@
   "fontSets": {
     "classic": {
       "description": "Original Matrix trilogy (1999) — mirrored katakana, digits, symbols. 57 glyphs from Matrix-Code.ttf.",
-      "fontFamily": "MatrixA, monospace",
+      "fontFamily": "MatrixA, 'Fira Code', monospace",
       "glyphs": "\"*+012345789:<>z|¦©╌▪アウエオカキケコサシスセソタツテナニヌネハヒホマミムメモヤヨラリワー꞊"
     },
     "resurrections": {
       "description": "Matrix Resurrections (2021) — expanded glyph set. 138 glyphs from Matrix-Resurrected.ttf.",
-      "fontFamily": "MatrixB, monospace",
+      "fontFamily": "MatrixB, 'Fira Code', monospace",
       "glyphs": ""
     },
     "combined": {
       "description": "Both classic and Resurrections glyphs combined. 194 glyphs from both fonts.",
-      "fontFamily": "MatrixA, MatrixB, monospace",
+      "fontFamily": "MatrixA, MatrixB, 'Fira Code', monospace",
       "glyphs": "\"*+012345789:<>z|¦©╌▪アウエオカキケコサシスセソタツテナニヌネハヒホマミムメモヤヨラリワー꞊"
     }
   },

@@ -1,7 +1,12 @@
-// The rain's clock: 60 ticks a second on any screen. And its icons and fonts.
+// The rain: its clock, its icons, and the wallpapers made of it.
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { readWallpaperArgs } from "../js/commands/wallpaper.js";
+import { wallpaper } from "../js/config/index.js";
 import { RainClock, TICK_MS } from "../js/rain/clock.js";
+import { composeField } from "../js/rain/wallpaper.js";
+
+const rainJson = JSON.parse(readFileSync("public/config/rain.json", "utf8"));
 
 /** Run a screen of `hz` for ten seconds; returns ticks a second and frames drawn. */
 function run(hz) {
@@ -52,5 +57,62 @@ describe("icons", () => {
     const used = new Set(code.match(/\bfa-[a-z]+(?:-[a-z]+)*\b/g));
     expect(used.size).toBeGreaterThan(10);
     for (const icon of used) expect(css, icon).toContain(`.${icon}::before`);
+  });
+});
+
+describe("wallpaper", () => {
+  const screen = { width: 3840, height: 2160, scale: 2 };
+  const read = (...args) => readWallpaperArgs(args, wallpaper, () => screen);
+
+  it("fits the screen unless a size is named", () => {
+    expect(read()).toEqual({ ...screen, seed: undefined });
+    expect(read("4K")).toMatchObject({ width: 3840, height: 2160, scale: 2 });
+    expect(read("3440x1440", "#k3f9q2")).toMatchObject({ width: 3440, height: 1440, seed: "k3f9q2" });
+    expect(read("#abc")).toMatchObject({ width: 3840, seed: "abc" });
+    expect(read("phone").scale).toBeCloseTo(3.6);
+  });
+
+  it("refuses what it can't make", () => {
+    for (const args of [["big"], ["100x100"], ["99999x1080"], ["4k", "2k"], ["constructor"], ["4k", "abc"], ["#<b>"]]) {
+      expect(read(...args), args.join(" ")).toHaveProperty("error");
+    }
+  });
+
+  const compose = (seed, more = {}) =>
+    composeField({
+      cols: 60, rows: 50, seed,
+      config: { ...rainJson.defaultConfig },
+      glyphs: rainJson.fontSets.classic.glyphs,
+      phrases: ["There is no spoon", "x".repeat(400)],
+      ...more,
+    });
+
+  it("makes the same rain from the same seed, and another from another", () => {
+    const shape = (field) => JSON.stringify(field.grid);
+    expect(shape(compose("abc"))).toBe(shape(compose("abc")));
+    expect(shape(compose("abc"))).not.toBe(shape(compose("abd")));
+  });
+
+  it("freezes nothing halfway, and hides one whole phrase at most", () => {
+    let withPhrase = 0;
+    for (let i = 0; i < 40; i++) {
+      const cells = compose(`seed${i}`).grid.flat();
+      expect(cells.every((c) => c.prevChar === null)).toBe(true);
+      const letters = cells.filter((c) => c.brightness > 0 && /[A-Za-y]/.test(c.char));
+      if (letters.length) {
+        withPhrase++;
+        expect(letters.map((c) => c.char).join("")).toBe("Thereisnospoon");
+      }
+    }
+    expect(withPhrase).toBeGreaterThan(8);
+    expect(withPhrase).toBeLessThan(32);
+  });
+
+  it("composes every preset", () => {
+    for (const [name, preset] of Object.entries(rainJson.presets)) {
+      if (!preset.config) continue;
+      const lit = compose("a", { config: preset.config }).grid.flat().filter((c) => c.brightness > 0.05);
+      expect(lit.length, name).toBeGreaterThan(20);
+    }
   });
 });

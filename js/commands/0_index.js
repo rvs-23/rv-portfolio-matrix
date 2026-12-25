@@ -21,7 +21,7 @@ import notesCommand from "./notes.js";
 import rainCommand from "./rain.js";
 import redpillCommand from "./redpill.js";
 import resetCommand from "./reset.js";
-import screenshotCommand from "./screenshot.js";
+import wallpaperCommand from "./wallpaper.js";
 import searchCommand from "./search.js";
 import skillsCommand from "./skills.js";
 import skillTreeCommand from "./skilltree.js";
@@ -69,7 +69,8 @@ export function getAllCommands() {
     ask: askCommand,
     date: dateCommand,
     download: downloadCvCommand,
-    screenshot: screenshotCommand,
+    wallpaper: wallpaperCommand,
+    screenshot: wallpaperCommand,
     reset: resetCommand,
 
     // Customization

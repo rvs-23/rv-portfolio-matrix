@@ -173,16 +173,18 @@
       "date ist           - Shows Indian Standard Time."
     ]
   },
-  "screenshot": {
-    "name": "screenshot - Capture the Matrix rain canvas.",
-    "synopsis": "screenshot [resolution]",
-    "description": "Captures a high-resolution PNG of the current rain animation. Does not capture the terminal or UI — rain canvas only.",
-    "arguments": "[resolution]: Optional. fhd (1920×1080, default) or 2k (2560×1440).",
+  "wallpaper": {
+    "name": "wallpaper - Make a wallpaper of the rain.",
+    "synopsis": "wallpaper [size] [#seed]",
+    "description": "Composes a fresh picture of the rain in the current theme, preset and font, and shows it. Save downloads it, or opens the share sheet on a phone. Another tries again.",
+    "arguments": "[size]: Optional. phone, fhd, 2k, ultrawide, 4k, or your own like 3440x1440. Without it, the picture fits your screen exactly.\n[#seed]: Optional. The code shown under a picture, to make the same one again.",
     "examples": [
-      "screenshot         - Captures at 1920×1080.",
-      "screenshot 2k      - Captures at 2560×1440."
+      "wallpaper                  - Makes one for this screen.",
+      "wallpaper 4k               - 3840 by 2160.",
+      "wallpaper 1080x2400        - Any size, 320 to 7680 pixels a side.",
+      "wallpaper 4k #k3f9q2       - The same picture again."
     ],
-    "notes": "File is named automatically with preset, theme, and timestamp."
+    "notes": "For an exact fit, set the browser zoom to 100% first. Brave hides the screen's size, so name it there. A seed gives the same picture only with the same size, theme, preset and font. 'screenshot' does the same."
   },
   "reset": {
     "name": "reset - Reset all preferences to defaults.",
