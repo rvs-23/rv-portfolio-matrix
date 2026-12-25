@@ -34,6 +34,9 @@ js/
     whoami.js, theme.js, ...  One file per command
   rain/
     engine.js                 The digital-rain animation
+    clock.js                  Its time: 60 ticks a second on any screen
+    sprites.js                Each glyph with its glow, drawn once and copied
+    bloom.js                  The soft light around bright glyphs
 ```
 
 The `0_` prefix on `0_index.js` is just a convention to sort the registry to the
@@ -191,9 +194,11 @@ see moving.
 
 `renderGrid()` maps each cell's brightness to a color: near 1 is white (the
 head), the middle band is the theme's glow green, low is the dim trail, and near
-0 is skipped. After drawing every cell it runs a **bloom** pass: it shrinks the
-frame onto a small offscreen canvas, blurs it, and draws it back added on top, so
-light bleeds between glyphs the way phosphor does on a CRT.
+0 is skipped. A glowing glyph is slow to draw, so `sprites.js` draws each one once
+per step of brightness, and `renderGrid()` only copies those pictures. Then comes
+the **bloom** pass: `bloom.js` shrinks the frame in steps, enlarges it again, which
+blurs it, and adds it on top, so light bleeds between glyphs the way phosphor does
+on a CRT.
 
 ### The animation loop
 
@@ -202,16 +207,22 @@ that function once before the next repaint (about 60 times a second), and you as
 for the next frame from inside it. The engine's loop ends by scheduling itself:
 
 ```js
-loop = (timestamp) => {
-  // decay brightness, mutate some glyphs, step streams, render cells, bloom...
+loop = (now) => {
+  const ticks = this.clock.due(now);
+  for (let i = 0; i < ticks; i++) this.tick(...); // decay, mutate, step streams
+  if (ticks) this.renderFrame(...);               // cells, bloom
   this.animationId = requestAnimationFrame(this.loop);
 };
 ```
 
+"About 60" is the catch: a 120 Hz screen calls twice as often, a slow computer
+less. So the rain counts time in ticks of 1/60 s. Each frame asks the clock how
+many ticks are due: none means there is nothing new to draw, two means catch up.
+
 ```mermaid
 flowchart LR
-    %% caption: One frame of the rain, sixty times a second.
-    A[Frame begins] --> B[Decay grid brightness]
+    %% caption: One tick of the rain, sixty times a second.
+    A[Tick begins] --> B[Decay grid brightness]
     B --> C[Mutate some glyphs]
     C --> D[Step each stream, light its head]
     D --> E[Render cells by brightness]
@@ -220,7 +231,7 @@ flowchart LR
 ```
 
 Decay is throttled to about 30 times a second and glyph mutation happens every
-few frames, not every frame, which is why the field churns slowly while streams
+few ticks, not every tick, which is why the field churns slowly while streams
 fall smoothly.
 
 ### Presets are pure data
@@ -249,10 +260,11 @@ flowchart TD
     D --> E[Fade loader out, reveal terminal]
 ```
 
-The reveal is deliberately sequenced: the code waits for the fonts to load *and*
-a minimum loader time, starts the rain *behind* the still-visible loader so it is
+The reveal is deliberately sequenced: the code waits for the rain's
+font, starts the rain *behind* the still-visible loader so it is
 already mid-stream, then fades the loader out onto running rain. That avoids a
-startup "burst" where the rain visibly begins from nothing.
+startup "burst" where the rain visibly begins from nothing. Nothing slow can hold
+the page: a font gets 1.5 seconds, a data file 5.
 
 One honest note on robustness: the rain is treated as non-essential. If
 `rain.json` fails to load, `main.js` catches it, disables the engine, and the
@@ -279,8 +291,8 @@ Hints only.
 
 3. **Flip one engine constant.** Near the top of `engine.js`, `DECAY_INTERVAL_MS`
    sets how often trails dim. Predict what happens if you double it, then try it.
-   (For a bolder change, find `this.bloomScale = 0.25` and guess its effect on the
-   glow before editing.)
+   (For a bolder change, find `SHRINK` in `bloom.js` and guess its effect on
+   the glow before editing.)
 
 For the full list of rain parameters and their ranges, see the parameter table in
 the [terminal guide](../matrix.md#rain-parameters).

@@ -161,12 +161,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     );
   });
 
-  // Shared by both the success and failure paths below so the terminal always
-  // becomes usable — even a failed rain start must not strand the loader.
   function revealApp() {
-    if (document.getElementById("contentContainer")) {
-      document.getElementById("contentContainer").style.opacity = "1";
-    }
     terminalController.focusInput();
 
     // Now that the loader has faded and the terminal is visible, play the
@@ -188,39 +183,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  // Reveal sequence — avoids the startup "burst" (incl. on hard refresh, where
-  // fonts reload): wait for fonts (so glyphs render) AND a minimum loader time,
-  // start the rain so it establishes behind the still-visible loader, then fade
-  // the loader out to reveal already-running, mid-stream rain.
-  const minLoaderTime = new Promise((resolve) => setTimeout(resolve, 700));
-  Promise.all([document.fonts.ready, minLoaderTime])
-    .then(async () => {
-      // Await the first render so the loader only fades onto a painted canvas
-      // (matters on slow / high-DPR devices); a rejection now hits .catch.
-      let rainOk = true;
-      if (rainEngine) rainOk = (await rainEngine.start()) !== false;
-      hideLoadingScreen(() => {
-        revealApp();
-        if (!rainOk) {
-          terminalController.appendToTerminal(
-            '<div class="output-error">Rain failed to start — terminal still available.</div>',
-          );
-        }
-      });
-    })
-    .catch((error) => {
-      // Rain is non-essential — a rejection here must not strand the loader.
-      // Hide it, reveal the terminal exactly as the success path would, and
-      // say so on screen (the console.error alone is invisible to visitors).
-      console.error("Error during final initialization step:", error);
-      hideLoadingScreen(() => {
-        revealApp();
-        terminalController.appendToTerminal(
-          '<div class="output-error">Startup error — terminal still available.</div>',
-        );
-      });
-    });
-
   hydrateNavLinks(allData.config.user);
 
   // Mobile-friendly terminal toggle via nav icon
@@ -234,4 +196,16 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Title bar dot actions: close, minimize opacity, maximize size
   initTitleBarDots(terminalController);
+
+  // The rain starts behind the loader, already mid-stream, so the fade reveals
+  // rain that is falling. It is non-essential: whatever goes wrong with it, the
+  // terminal still opens, and says so.
+  const rainStarted = rainEngine ? (await rainEngine.start()) !== false : true;
+  hideLoadingScreen();
+  revealApp();
+  if (!rainStarted) {
+    terminalController.appendToTerminal(
+      '<div class="output-error">Rain failed to start — terminal still available.</div>',
+    );
+  }
 });

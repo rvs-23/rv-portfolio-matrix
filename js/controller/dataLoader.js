@@ -6,9 +6,14 @@
 
 import * as config from "../config/index.js";
 
+/** The page opens without a file that takes longer than this. */
+const TIMEOUT_MS = 5000;
+const get = (/** @type {string} */ url) =>
+  fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+
 async function fetchJson(url, fileNameForError) {
   try {
-    const response = await fetch(url);
+    const response = await get(url);
     if (!response.ok) {
       // More specific error for rain.json
       if (fileNameForError.includes("rain.json")) {
@@ -61,7 +66,7 @@ async function fetchJson(url, fileNameForError) {
  */
 async function fetchPaperIndex(url) {
   try {
-    const res = await fetch(url);
+    const res = await get(url);
     if (!res.ok || !res.headers.get("content-type")?.includes("json")) return null;
     const data = await res.json();
     return typeof data?.about === "string" && Array.isArray(data.notes) ? data : null;

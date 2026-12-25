@@ -51,7 +51,7 @@ Second, find the `og:` tags:
 
 ```html
 <meta property="og:title" content="Rv's Matrix Terminal Portfolio" />
-<meta property="og:image" content="https://rvs23.dev/favicon/rv-matrix-style-favicon-1.png" />
+<meta property="og:image" content="https://rvs23.dev/favicon/matrix-preview.jpg" />
 ```
 
 `og:` is the Open Graph protocol. When someone pastes the site's URL into Slack,

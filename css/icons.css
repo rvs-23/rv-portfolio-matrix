@@ -1,0 +1,49 @@
+/* The icons the terminal uses, cut from Font Awesome Free 6.7.2 (SIL OFL 1.1).
+   To add one: put its character in the font with pyftsubset, and its code here. */
+
+@font-face {
+  font-family: "Icons Solid";
+  font-weight: 900;
+  font-display: block;
+  src: url("./fonts/icons-solid.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Icons Brands";
+  font-display: block;
+  src: url("./fonts/icons-brands.woff2") format("woff2");
+}
+
+.fas,
+.fab {
+  display: inline-block;
+  font: 900 1em/1 "Icons Solid";
+  text-rendering: auto;
+  -webkit-font-smoothing: antialiased;
+}
+
+.fab {
+  font: 400 1em/1 "Icons Brands";
+}
+
+.fa-address-book::before { content: "\f2b9"; }
+.fa-bullseye::before { content: "\f140"; }
+.fa-clock::before { content: "\f017"; }
+.fa-cloud-rain::before { content: "\f73d"; }
+.fa-cogs::before { content: "\f085"; }
+.fa-dna::before { content: "\f471"; }
+.fa-egg::before { content: "\f7fb"; }
+.fa-envelope::before { content: "\f0e0"; }
+.fa-file-arrow-down::before { content: "\f56d"; }
+.fa-github::before { content: "\f09b"; }
+.fa-globe::before { content: "\f0ac"; }
+.fa-globe-americas::before { content: "\f57d"; }
+.fa-id-card::before { content: "\f2c2"; }
+.fa-link::before { content: "\f0c1"; }
+.fa-linkedin-in::before { content: "\f0e1"; }
+.fa-medium-m::before { content: "\f23a"; }
+.fa-puzzle-piece::before { content: "\f12e"; }
+.fa-question-circle::before { content: "\f059"; }
+.fa-sitemap::before { content: "\f0e8"; }
+.fa-terminal::before { content: "\f120"; }
+.fa-user-shield::before { content: "\f505"; }

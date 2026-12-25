@@ -52,15 +52,12 @@ export const terminal = {
 
 // -- FONT DEFINITIONS --
 export const fonts = {
-  sansSerif: "'Inter', sans-serif",
-  monospace: "'Fira Code', monospace",
   matrix: "'MatrixA', 'MatrixB', monospace",
 };
 
 // -- LOADER SCREEN SETTINGS --
 export const loader = {
-  // A short boot handshake — staged beats paced to land inside the ~1s loader
-  // window (see statusCyclingInterval), resting on the final line as it fades.
+  // Shown one after the other on a slow connection. A fast one skips them all.
   messages: [
     "ESTABLISHING SECURE LINK...",
     "DECRYPTING DATA STREAMS...",

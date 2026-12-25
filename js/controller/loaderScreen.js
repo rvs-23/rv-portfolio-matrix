@@ -22,8 +22,6 @@ export function initializeLoaderScreen(loaderConfig) {
     loaderCharInterval = setInterval(animateLoaderMatrixChars, 120);
     animateLoaderMatrixChars();
     updateLoadingStatusMessage();
-    // Fast enough that the staged boot beats read inside the ~1s loader window
-    // (main.js enforces a ~700ms minimum); the last line then rests as it fades.
     statusCyclingInterval = setInterval(updateLoadingStatusMessage, 340);
   }
 }
@@ -53,22 +51,8 @@ function updateLoadingStatusMessage() {
   }
 }
 
-export function hideLoadingScreen(callback) {
-  if (loadingScreenEl) {
-    if (loaderCharInterval) clearInterval(loaderCharInterval);
-    if (statusCyclingInterval) clearInterval(statusCyclingInterval);
-    if (decryptStatusEl)
-      decryptStatusEl.textContent =
-        loadingMessages[loadingMessages.length - 1] || "SYSTEM ONLINE.";
-
-    // Short beat to let the rain (already started) paint a few frames before the
-    // loader fades out to reveal it. The minimum loader display time is enforced
-    // by the caller, so this stays small.
-    setTimeout(() => {
-      loadingScreenEl.classList.add("hidden");
-      if (callback) callback();
-    }, 250);
-  } else {
-    if (callback) callback();
-  }
+export function hideLoadingScreen() {
+  clearInterval(loaderCharInterval);
+  clearInterval(statusCyclingInterval);
+  loadingScreenEl?.classList.add("hidden");
 }
