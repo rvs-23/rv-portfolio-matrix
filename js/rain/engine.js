@@ -374,9 +374,10 @@ export default class RainEngine {
       this.pointerInside = true;
     };
     // relatedTarget null → the pointer left the window entirely (not just an
-    // element boundary). window blur covers tab/app switches.
+    // element boundary). window blur covers tab/app switches. A lifted finger
+    // also "leaves", but there the light stays where it was.
     this._onPointerLeave = (e) => {
-      if (!e || !e.relatedTarget) this.pointerInside = false;
+      if (!e.relatedTarget && e.pointerType !== "touch") this.pointerInside = false;
     };
     this._onBlur = () => {
       this.pointerInside = false;
