@@ -18,14 +18,19 @@
  *  - Head character flickers (throttled); grid characters are near-static
  *  - Brightness-based color mapping (white → glow → green → dim)
  *  - Continuous speed wobble (sine wave with irrational frequency)
- *  - Full-screen bloom pass (offscreen downscale → blur → additive composite)
+ *  - Full-screen bloom pass (bloom.js)
  *  - Multiple raindrops per column (concurrent streams with natural spacing)
  *  - Temporal dithering (tiny alpha noise prevents gradient banding)
  *  - Glyph cross-fade on mutation (old + new at 50% opacity each)
+ *
+ * All timing is in ticks, 60 a second on any screen (clock.js).
  */
 
-import { getCurrentThemeColors } from "../controller/terminalController.js";
+import { getCurrentThemeColors } from "../themeColors.js";
 import { own } from "../utils.js";
+import { Bloom } from "./bloom.js";
+import { RainClock, TICK_MS } from "./clock.js";
+import { GlyphSprites } from "./sprites.js";
 
 const randInt = (n) => Math.floor(Math.random() * n);
 const randRange = (min, max) => min + randInt(max - min + 1);
@@ -38,6 +43,9 @@ const DECAY_INTERVAL_MS = 33;
 /** Size of the brightness→colour lookup table (one entry per ~1.5% of range). */
 const LUT_SIZE = 64;
 const LUT_LAST = LUT_SIZE - 1;
+
+/** A slow or missing font delays the rain by this much at most. */
+const FONT_WAIT_MS = 1500;
 
 /**
  * Parse a CSS colour string (#rgb, #rrggbb, or rgb()/rgba()) to {r,g,b}.
@@ -157,7 +165,6 @@ class Stream {
     // Random phase for continuous sine-wave wobble (non-repeating organic drift)
     this.speedPhase = Math.random() * Math.PI * 2;
     this.lastUpdate = 0;
-
 
     // Sentient phrases: occasionally a stream spells out a hidden message
     if (Math.random() < (CFG.sentientChance ?? 0.069) && this.sentientPhrases.length) {
@@ -330,8 +337,11 @@ export default class RainEngine {
     this.lastDecayTime = 0;
     this.sentientPhrases = sentientPhrases;
     this.dpr = window.devicePixelRatio || 1;
+    this.clock = new RainClock();
+    this.sprites = new GlyphSprites();
+    this.bloom = new Bloom();
 
-    /** Frame counter for globally synchronized glyph mutations. */
+    /** Tick counter for globally synchronized glyph mutations. */
     this.globalTick = 0;
 
     /** Counter for the stammer effect. */
@@ -372,15 +382,17 @@ export default class RainEngine {
       this.pointerX = e.clientX;
       this.pointerY = e.clientY;
       this.pointerInside = true;
+      this._repaintIfStill();
     };
     // relatedTarget null → the pointer left the window entirely (not just an
     // element boundary). window blur covers tab/app switches. A lifted finger
     // also "leaves", but there the light stays where it was.
     this._onPointerLeave = (e) => {
-      if (!e.relatedTarget && e.pointerType !== "touch") this.pointerInside = false;
+      if (!e.relatedTarget && e.pointerType !== "touch") this._onBlur();
     };
     this._onBlur = () => {
       this.pointerInside = false;
+      this._repaintIfStill();
     };
     window.addEventListener("pointermove", this._onPointer, { passive: true });
     window.addEventListener("pointerdown", this._onPointer, { passive: true });
@@ -392,6 +404,7 @@ export default class RainEngine {
     this._resizeTimeout = null;
     this._handleResize = this._handleResize.bind(this);
     window.addEventListener("resize", this._handleResize, { passive: true });
+    this._watchPixelRatio();
 
     /**
      * Pause the loop while the tab is hidden — rAF is throttled but the work
@@ -408,11 +421,8 @@ export default class RainEngine {
         }
       } else if (this._pausedByVisibility) {
         this._pausedByVisibility = false;
-        // Re-enter the loop directly — grid/streams are intact, no setup()
-        // needed. Reset the decay clock so the hidden time isn't "caught up".
-        this.lastDecayTime = performance.now() - DECAY_INTERVAL_MS;
-        this.stop(); // never stack a second rAF chain on a running one
-        this.loop(performance.now());
+        // Grid and streams are intact, so no setup() is needed.
+        this._run();
       }
     };
     document.addEventListener("visibilitychange", this._onVisibility);
@@ -473,7 +483,39 @@ export default class RainEngine {
 
   _handleResize() {
     clearTimeout(this._resizeTimeout);
-    this._resizeTimeout = setTimeout(() => this.start(), 200);
+    this._resizeTimeout = setTimeout(() => this.resize(), 120);
+  }
+
+  /** Moving the window to a sharper or duller screen fires no resize event. */
+  _watchPixelRatio() {
+    window
+      .matchMedia?.(`(resolution: ${window.devicePixelRatio}dppx)`)
+      .addEventListener?.(
+        "change",
+        () => {
+          this._handleResize();
+          this._watchPixelRatio();
+        },
+        { once: true },
+      );
+  }
+
+  /** Fit the window again. Rain that is still on screen carries on falling. */
+  resize() {
+    if (!this.grid.length || !this.ctx) return;
+    const cols = this.totalCols;
+    this._measure();
+
+    this.grid.length = Math.min(cols, this.totalCols);
+    for (const col of this.grid) {
+      col.length = Math.min(col.length, this.gridRows);
+      while (col.length < this.gridRows) col.push(this._newCell());
+    }
+    this.streams = this.streams.filter((s) => s.col < this.totalCols);
+    for (const s of this.streams) s.rows = this.gridRows;
+    this._addColumns(cols);
+
+    this._repaint(); // resizing a canvas clears it
   }
 
   /** Generate a random glyph from the configured set. */
@@ -481,116 +523,101 @@ export default class RainEngine {
     return this.glyphs.charAt(randInt(this.glyphs.length));
   }
 
-  async setup() {
-    if (!this.canvas || !this.ctx) return;
-    this.landingGlows = [];
+  _newCell() {
+    return {
+      char: this.randChar(),
+      prevChar: null,
+      brightness: 0,
+      // Set while a sentient stream owns this cell (spelling a phrase); the
+      // glyph mutation pass skips these so the words stay readable.
+      sentient: false,
+    };
+  }
 
-    if (document.fonts && document.fonts.ready) {
-      await document.fonts.ready.catch(() => {});
-    }
+  /** Canvas fonts don't load by themselves: nothing in the page uses them. */
+  async _loadFont() {
+    const font = `${this.activeConfig.font}px ${this.activeConfig.fontFamily}`;
+    // If it arrives late, draw the glyphs again in the right font.
+    const loaded = document.fonts?.load(font, this.glyphs).then(
+      () => this.sprites.clear(),
+      () => {},
+    );
+    await Promise.race([
+      loaded,
+      new Promise((resolve) => setTimeout(resolve, FONT_WAIT_MS)),
+    ]);
+  }
 
-    this.canvas.width = window.innerWidth * this.dpr;
-    this.canvas.height = window.innerHeight * this.dpr;
-    this.canvas.style.width = `${window.innerWidth}px`;
-    this.canvas.style.height = `${window.innerHeight}px`;
+  /** Size the canvas and the grid to the window and its pixels. */
+  _measure() {
+    const { innerWidth, innerHeight } = window;
+    const CFG = this.activeConfig;
+    this.dpr = window.devicePixelRatio || 1;
+    this.canvas.width = innerWidth * this.dpr;
+    this.canvas.height = innerHeight * this.dpr;
+    this.canvas.style.width = `${innerWidth}px`;
+    this.canvas.style.height = `${innerHeight}px`;
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-    this.ctx.font = `${this.activeConfig.font}px ${this.activeConfig.fontFamily}`;
-    this.ctx.textBaseline = "top";
+    // Column width: the widest glyph, or the font size (CJK glyphs are about
+    // square), plus a 10% gap.
+    this.ctx.font = `${CFG.font}px ${CFG.fontFamily}`;
+    const widths = [...this.glyphs.slice(0, 30)].map((g) => this.ctx.measureText(g).width);
+    CFG.colW = Math.max(CFG.font, ...widths) * 1.1;
 
-    // Column width: measure the widest glyph in the set, enforce font-size minimum
-    let maxGlyphWidth = 0;
-    for (let i = 0; i < Math.min(this.glyphs.length, 30); i++) {
-      const w = this.ctx.measureText(this.glyphs[i]).width;
-      if (w > maxGlyphWidth) maxGlyphWidth = w;
-    }
-    // Use at least font size (CJK glyphs are ~square), add 10% gap
-    const colW = Math.max(maxGlyphWidth, this.activeConfig.font) * 1.1;
+    this.totalCols = Math.max(1, Math.floor(innerWidth / CFG.colW));
+    this.gridRows = Math.max(1, Math.ceil(innerHeight / (CFG.font * CFG.lineH)));
 
-    // Torch radius: a user override wins; otherwise it scales with the smaller
-    // viewport dimension (recomputed here so it tracks resizes / orientation).
+    // Torch radius: the user's own, or scaled to the window.
     this.torchRadius =
-      this.torchRadiusUser ??
-      Math.max(90, Math.min(window.innerWidth, window.innerHeight) * 0.15);
+      this.torchRadiusUser ?? Math.max(90, Math.min(innerWidth, innerHeight) * 0.15);
+  }
 
-    this.activeConfig.colW = colW;
-    this.totalCols = Math.max(1, Math.floor(window.innerWidth / colW));
-    this.gridRows = Math.max(
-      1,
-      Math.ceil(
-        window.innerHeight /
-          (this.activeConfig.font * this.activeConfig.lineH),
-      ),
-    );
+  async setup() {
+    if (!this.canvas || !this.ctx) return;
+    await this._loadFont();
+    this.landingGlows = [];
+    this.streams = [];
+    this.grid = [];
+    this._measure();
+    this._addColumns(0);
+  }
 
-    // Persistent glyph grid: characters exist at every position.
-    // Brightness starts at 0 (black) — streams illuminate cells as they pass.
-    this.grid = Array.from({ length: this.totalCols }, () =>
-      Array.from({ length: this.gridRows }, () => ({
-        char: this.randChar(),
-        prevChar: null,
-        brightness: 0,
-        // Set while a sentient stream owns this cell (spelling a phrase); the
-        // glyph mutation pass skips these so the words stay readable.
-        sentient: false,
-      })),
-    );
+  /** Fill the columns from `first` to the right edge, already mid-rain. */
+  _addColumns(first) {
+    const added = [];
+    const newStream = (col) =>
+      new Stream(col, this.gridRows, this.activeConfig, this.glyphs, this.sentientPhrases);
 
-    // Bloom: offscreen canvas at 1/4 resolution for diffuse glow pass
-    this.bloomCanvas = document.createElement("canvas");
-    this.bloomCtx = this.bloomCanvas.getContext("2d");
-    this.bloomScale = 0.25;
-    this.bloomCanvas.width = Math.ceil(this.canvas.width * this.bloomScale);
-    this.bloomCanvas.height = Math.ceil(this.canvas.height * this.bloomScale);
+    for (let col = first; col < this.totalCols; col++) {
+      // Characters exist at every position, at brightness 0 (black). Streams
+      // light them as they pass.
+      this.grid.push(Array.from({ length: this.gridRows }, () => this._newCell()));
 
-    // Create streams (brightness cursors) for active columns
-    const allColIndices = [...Array(this.totalCols).keys()];
-    const activeColIndices = allColIndices.filter(
-      () => Math.random() < this.activeConfig.density,
-    );
+      if (Math.random() >= this.activeConfig.density) continue;
+      added.push(newStream(col));
 
-    this.streams = activeColIndices.map(
-      (index) =>
-        new Stream(
-          index,
-          this.gridRows,
-          this.activeConfig,
-          this.glyphs,
-          this.sentientPhrases,
-        ),
-    );
-
-    // Multiple raindrops per column: some columns get a second stream.
-    // Extra streams are marked and get additional restart delay for spacing.
-    const multiChance = this.activeConfig.multiStream ?? 0.2;
-    if (multiChance > 0) {
-      const extraStreams = activeColIndices
-        .filter(() => Math.random() < multiChance)
-        .map((index) => {
-          const s = new Stream(
-            index,
-            this.gridRows,
-            this.activeConfig,
-            this.glyphs,
-            this.sentientPhrases,
-          );
-          s.isExtra = true;
-          return s;
-        });
-      this.streams.push(...extraStreams);
+      // Several drops per column: some get a second stream, which waits longer
+      // between runs to keep its distance.
+      if (Math.random() < (this.activeConfig.multiStream ?? 0.2)) {
+        const extra = newStream(col);
+        extra.isExtra = true;
+        added.push(extra);
+      }
     }
+    this.streams.push(...added);
 
     // Scatter initial head positions and pre-illuminate trails
     // so the rain is evenly distributed from the first frame
     const decayBase = this.activeConfig.decayBase;
     const minGap = this.activeConfig.minStreamGap ?? 12;
-    for (const s of this.streams) {
+    for (const s of added) {
       s.head = -randInt(this.gridRows) + randInt(this.gridRows + s.len);
       // Stagger extra streams further from primaries for spacing
       if (s.isExtra) {
         s.head -= minGap + randInt(minGap);
       }
-      s.lastUpdate = performance.now();
+      s.lastUpdate = this.clock.time;
 
       // Pre-illuminate the trail behind the initial head position
       if (!s.del) {
@@ -658,63 +685,35 @@ export default class RainEngine {
   }
 
   /**
-   * Render the entire grid. Every visible cell gets a brightness-scaled
-   * shadowBlur — each glyph glows from within like glass holding light.
-   * Brighter cells glow more intensely, creating the luminous cascade
-   * seen in the film.
+   * Render the entire grid, each glyph with its own glow, then the bloom.
+   * Brighter cells glow more, which makes the luminous cascade seen in the film.
    *
-   * Color mapping: the colour comes from the precomputed brightness→colour LUT
-   * (built per palette change, indexed by brightness here), which ramps
-   * background → primary → glow → white cursor. Alpha stays keyed off the same
-   * brightness bands as before:
-   *  [0.85, 1.0] → alpha 1.0                (head)
-   *  [0.2, 0.85) → alpha 0.7..1.0           (neon glow region)
-   *  (0.01, 0.2) → alpha 0..0.8 (b * 4)     (trail body)
-   *  ≤ 0.01       → skip                     (black / not drawn)
-   *
-   * Second pass: full-screen bloom (offscreen blur + additive composite).
+   * Colour comes from the brightness→colour LUT, baked into the sprites:
+   * background → primary → glow → white cursor.
    */
   renderGrid(themeColors) {
-    const ctx = this.ctx;
+    const { ctx, sprites, dpr } = this;
     const CFG = this.activeConfig;
-    const colW = CFG.colW || CFG.font;
-    const lineH = CFG.font * CFG.lineH;
-    const blurScale = CFG.blur;
+    const colW = CFG.colW * dpr;
+    const lineH = CFG.font * CFG.lineH * dpr;
 
-    // Clear canvas to background color (no semi-transparent overlay needed)
-    ctx.shadowBlur = 0;
+    // Whole device pixels from here on, so copied glyphs stay sharp.
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.fillStyle = themeColors.background;
-    ctx.fillRect(
-      0,
-      0,
-      this.canvas.width / this.dpr,
-      this.canvas.height / this.dpr,
-    );
+    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
-    // Draw all grid cells with brightness-mapped colors and per-cell glow.
-    // Every visible character gets shadowBlur scaled by its brightness,
-    // making each glyph look self-illuminated — glass holding light.
-    ctx.shadowColor = CFG.headCol;
-
-    // Blur clamp: cap per-glyph shadowBlur to prevent muddy midtones
-    const maxBlur = blurScale * 0.65;
-    const capturing = this.isCapturing;
-
-    // Palette LUT — normally built in refreshColors(); guard covers a render
-    // that somehow precedes the first refreshColors().
     if (!this.colorLUT) this._buildColorLUT(themeColors);
-    const lut = this.colorLUT;
+    sprites.prepare(CFG, this.colorLUT, dpr);
 
     for (let c = 0; c < this.totalCols; c++) {
-      const x = c * colW;
+      const x = Math.round(c * colW);
       const col = this.grid[c];
 
       for (let r = 0; r < this.gridRows; r++) {
         const cell = col[r];
-        if (!cell.char || cell.brightness < 0.005) continue;
-
         let b = cell.brightness;
+        if (b <= 0.01) continue;
 
         // Ghost flicker: dim cells occasionally spike brighter for one frame
         // (visual only — does not alter grid state)
@@ -722,68 +721,20 @@ export default class RainEngine {
           b += 0.15 + Math.random() * 0.1;
         }
 
-        let alpha;
-
-        if (b >= 0.85) {
-          alpha = 1.0;
-        } else if (b >= 0.2) {
-          alpha = 0.7 + ((b - 0.2) / 0.65) * 0.3;
-        } else if (b > 0.01) {
-          alpha = Math.min(1.0, b * 4.0);
-        } else {
-          continue;
-        }
-
-        // Colour from the LUT (background → primary → glow → white cursor).
-        const color = lut[Math.min(LUT_LAST, (b * LUT_SIZE) | 0)];
-
-        // Per-cell glow with clamp to preserve glyph legibility
-        ctx.shadowBlur = b > 0.15 ? Math.min(b * blurScale, maxBlur) : 0;
-
         // Temporal dithering: disabled during screenshot capture
-        const finalAlpha = capturing
-          ? alpha
-          : Math.max(0, alpha + (Math.random() - 0.5) * 0.02);
-        ctx.fillStyle = color;
-
+        let strength = this.isCapturing ? 1 : 1 + (Math.random() - 0.5) * 0.02;
+        const y = Math.round(r * lineH);
         if (cell.prevChar) {
-          ctx.globalAlpha = finalAlpha * 0.5;
-          ctx.fillText(cell.prevChar, x, r * lineH);
-          ctx.fillText(cell.char, x, r * lineH);
-        } else {
-          ctx.globalAlpha = finalAlpha;
-          ctx.fillText(cell.char, x, r * lineH);
+          strength *= 0.5;
+          sprites.draw(ctx, cell.prevChar, b, x, y, strength);
         }
+        sprites.draw(ctx, cell.char, b, x, y, strength);
       }
     }
 
-    ctx.shadowBlur = 0;
-
-    // Pass 3: Full-screen bloom — pervasive diffuse phosphor glow.
-    // Downscale the rendered frame to a small offscreen canvas, then
-    // draw it back blurred with additive blending. Creates the ambient
-    // luminescence that bleeds between characters in the film.
-    const bloomRadius = CFG.bloomRadius ?? 8;
-    const bloomIntensity = CFG.bloomIntensity ?? 0.15;
-
-    if (bloomRadius > 0 && bloomIntensity > 0 && this.bloomCanvas) {
-      const bCtx = this.bloomCtx;
-      const bCanvas = this.bloomCanvas;
-
-      // Downscale main canvas to bloom canvas
-      bCtx.clearRect(0, 0, bCanvas.width, bCanvas.height);
-      bCtx.drawImage(this.canvas, 0, 0, bCanvas.width, bCanvas.height);
-
-      // Draw bloom back with blur + additive blend
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.filter = `blur(${bloomRadius}px)`;
-      ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = bloomIntensity;
-      ctx.drawImage(bCanvas, 0, 0, this.canvas.width, this.canvas.height);
-      ctx.restore();
-      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    }
+    this.bloom.add(ctx, CFG.bloomRadius ?? 8, CFG.bloomIntensity ?? 0.15);
+    ctx.globalAlpha = 1;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   /**
@@ -791,11 +742,11 @@ export default class RainEngine {
    * then the torch veil LAST so nothing (bloom, glows) bleeds through the dark.
    * The animation loop and the static repaint callers both route through here.
    */
-  renderFrame(themeColors, timestamp = performance.now()) {
+  renderFrame(themeColors) {
     this.renderGrid(themeColors);
     const landingGlow = this.activeConfig.landingGlow ?? 0;
     if (landingGlow > 0 && this.landingGlows.length > 0) {
-      this.renderLandingGlows(timestamp, themeColors);
+      this.renderLandingGlows(this.clock.time, themeColors);
     }
     // Torch/spotlight veil: hide everything except a soft radius at the pointer.
     if (this.torch && !this.isCapturing) this._renderTorch(themeColors);
@@ -829,9 +780,11 @@ export default class RainEngine {
       return;
     }
 
-    // Ease the light toward the pointer for a trailing feel.
-    this.torchX += (this.pointerX - this.torchX) * 0.18;
-    this.torchY += (this.pointerY - this.torchY) * 0.18;
+    // Ease the light toward the pointer for a trailing feel. On a still picture
+    // (reduced motion) there is no next frame to ease in, so go straight there.
+    const ease = this.animationId ? 0.18 : 1;
+    this.torchX += (this.pointerX - this.torchX) * ease;
+    this.torchY += (this.pointerY - this.torchY) * ease;
 
     const R = this.torchRadius;
     const clear = `rgba(${c.r},${c.g},${c.b},0)`;
@@ -854,19 +807,26 @@ export default class RainEngine {
   /** Toggle torch/spotlight mode. Repaints once if the loop is stopped. */
   setTorch(on) {
     this.torch = !!on;
-    if (!this.animationId && this.grid && this.grid.length && this.ctx) {
-      this.renderFrame(this.themeColors || getCurrentThemeColors());
-    }
+    if (!this.animationId) this._repaint();
     return this.torch;
+  }
+
+  /** Draw the current state once, outside the loop. */
+  _repaint() {
+    if (!this.grid.length || !this.ctx) return;
+    this.renderFrame(this.themeColors || getCurrentThemeColors());
+  }
+
+  /** With reduced motion there is no loop, so the torch repaints as it moves. */
+  _repaintIfStill() {
+    if (this.torch && !this.animationId && !document.hidden) this._repaint();
   }
 
   /** Set the torch radius in px (overrides the viewport-scaled default). */
   setTorchRadius(px) {
     this.torchRadiusUser = px;
     this.torchRadius = px;
-    if (!this.animationId && this.grid && this.grid.length && this.ctx) {
-      this.renderFrame(this.themeColors || getCurrentThemeColors());
-    }
+    if (!this.animationId) this._repaint();
   }
 
   /**
@@ -949,8 +909,8 @@ export default class RainEngine {
     const savedCanvas = this.canvas;
     const savedCtx = this.ctx;
     const savedDpr = this.dpr;
-    const savedBloom = this.bloomCanvas;
-    const savedBloomCtx = this.bloomCtx;
+    const savedSprites = this.sprites;
+    const savedBloom = this.bloom;
 
     try {
       this.isCapturing = true;
@@ -959,15 +919,8 @@ export default class RainEngine {
       this.canvas = offCanvas;
       this.ctx = offCtx;
       this.dpr = scale;
-      this.ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      this.ctx.font = `${this.activeConfig.font}px ${this.activeConfig.fontFamily}`;
-      this.ctx.textBaseline = "top";
-
-      // Scaled bloom canvas
-      this.bloomCanvas = document.createElement("canvas");
-      this.bloomCtx = this.bloomCanvas.getContext("2d");
-      this.bloomCanvas.width = Math.ceil(targetW * this.bloomScale);
-      this.bloomCanvas.height = Math.ceil(targetH * this.bloomScale);
+      this.sprites = new GlyphSprites();
+      this.bloom = new Bloom();
 
       // Render current state at target resolution
       const themeColors = getCurrentThemeColors();
@@ -975,7 +928,7 @@ export default class RainEngine {
 
       const landingGlow = this.activeConfig.landingGlow ?? 0;
       if (landingGlow > 0 && this.landingGlows.length > 0) {
-        this.renderLandingGlows(performance.now(), themeColors);
+        this.renderLandingGlows(this.clock.time, themeColors);
       }
     } finally {
       // Restore engine state — even if a swap/render step above threw, the
@@ -983,28 +936,47 @@ export default class RainEngine {
       this.canvas = savedCanvas;
       this.ctx = savedCtx;
       this.dpr = savedDpr;
-      this.bloomCanvas = savedBloom;
-      this.bloomCtx = savedBloomCtx;
+      this.sprites = savedSprites;
+      this.bloom = savedBloom;
       this.isCapturing = false;
     }
 
     return new Promise((resolve) => offCanvas.toBlob(resolve, "image/png"));
   }
 
-  loop = (timestamp) => {
-    // Theme colours are cached (refreshColors on every theme change) so the
-    // render path never calls getComputedStyle. Fallback only if the cache is
-    // somehow unset — refreshColors() always runs in start() before the loop.
-    let themeColors = this.themeColors || getCurrentThemeColors();
-    // Transient colour pulse: blend toward the pulse colour on a quick-attack /
-    // fade envelope, rebuilding the LUT for that frame only. Colour-only (no
-    // grid rebuild) and auto-expiring, so it can't disturb the active preset.
-    if (this.pulseState) themeColors = this._applyPulse(timestamp, themeColors);
+  /** Start the loop, or carry on after a pause. Never two at once. */
+  _run() {
+    this.stop();
+    const now = performance.now();
+    this.clock.resume(now);
+    this.loop(now);
+  }
+
+  loop = (now) => {
+    const ticks = this.clock.due(now);
+    for (let i = 0; i < ticks; i++) this.tick(this.clock.tick());
+
+    if (ticks) {
+      // Theme colours are cached (refreshColors on every theme change) so the
+      // render path never calls getComputedStyle.
+      let themeColors = this.themeColors || getCurrentThemeColors();
+      // Transient colour pulse: blend toward the pulse colour on a quick-attack /
+      // fade envelope. Colour-only (no grid rebuild) and auto-expiring, so it
+      // can't disturb the active preset.
+      if (this.pulseState) themeColors = this._applyPulse(now, themeColors);
+      this.renderFrame(themeColors);
+    }
+
+    this.animationId = requestAnimationFrame(this.loop);
+  };
+
+  /** Move the rain on by one tick. */
+  tick(time) {
     this.globalTick++;
 
     // Decay brightness at ~30fps
-    if (timestamp - this.lastDecayTime >= DECAY_INTERVAL_MS) {
-      this.lastDecayTime = timestamp;
+    if (time - this.lastDecayTime >= DECAY_INTERVAL_MS) {
+      this.lastDecayTime = time;
       this.decayGrid();
     }
 
@@ -1014,7 +986,7 @@ export default class RainEngine {
       this.mutateGrid();
     }
 
-    // Stammer: periodically all highlighted heads pause for one frame
+    // Stammer: periodically all highlighted heads pause for one tick
     this.stammerCounter++;
     const stammerInterval = this.activeConfig.stammerInterval ?? 90;
     const isStammerFrame = this.stammerCounter >= stammerInterval;
@@ -1025,32 +997,25 @@ export default class RainEngine {
     // Step streams (advance cursors, set brightness in grid)
     // Then update heads (counteract decay, apply flicker)
     const landingGlow = this.activeConfig.landingGlow ?? 0;
+    const colW = this.activeConfig.colW;
     for (const s of this.streams) {
-      s.step(this.activeConfig, this.grid, timestamp, isStammerFrame);
+      s.step(this.activeConfig, this.grid, time, isStammerFrame);
       s.updateHead(this.grid, this.globalTick);
 
       // Collect landing glow burst when a stream head exits the bottom
       if (s.justLanded && !s.del && landingGlow > 0) {
         this.landingGlows.push({
-          x:
-            s.col * (this.activeConfig.colW || this.activeConfig.font) +
-            (this.activeConfig.colW || this.activeConfig.font) / 2,
+          x: s.col * colW + colW / 2,
           intensity: landingGlow,
           radius: this.activeConfig.landingGlowSize ?? 60,
-          birth: timestamp,
+          birth: time,
         });
         s.justLanded = false;
         // Cap array for performance
         if (this.landingGlows.length > 30) this.landingGlows.shift();
       }
-
     }
-
-    // Render the frame (grid → landing glows → torch veil, in that order)
-    this.renderFrame(themeColors, timestamp);
-
-    this.animationId = requestAnimationFrame(this.loop);
-  };
+  }
 
   async start() {
     const prefersReducedMotion = window.matchMedia(
@@ -1086,13 +1051,10 @@ export default class RainEngine {
         return true;
       }
       // setup() already scatters + pre-illuminates a full field. Combined with
-      // starting on fonts.ready (main.js), the rain runs behind the loader and is
+      // starting once the fonts are in (main.js), the rain runs behind the loader and is
       // already established/mid-stream when the loader's fade-out reveals it — so
       // there's no startup "burst". No canvas fade needed.
-      const now = performance.now();
-      this.lastDecayTime = now - DECAY_INTERVAL_MS;
-      this.stop(); // single loop entry point — see _onVisibility
-      this.loop(now);
+      this._run();
       return true;
     } catch (err) {
       // start() is fire-and-forget from every call site (resize, presets, font
@@ -1218,10 +1180,15 @@ export default class RainEngine {
       this._buildColorLUT(base); // restore the base palette
       return base;
     }
+    // In steps of 1/15 s: each new palette means drawing every glyph again.
+    const step = Math.floor(elapsed / (4 * TICK_MS));
+    if (step === ps.step) return ps.colorsNow;
+    ps.step = step;
     const p = elapsed / ps.duration;
     const k = p < 0.12 ? p / 0.12 : 1 - (p - 0.12) / 0.88; // attack, then fade
     const eff = this._blendColors(base, ps.colors, k);
     this._buildColorLUT(eff);
+    ps.colorsNow = eff;
     return eff;
   }
 
