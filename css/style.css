@@ -31,24 +31,29 @@
 
   /* Structural/Layout Variables (not theme-dependent) */
   --footer-height: 3.5rem;
-  --font-stack-fira: var(--font-stack-monospace, monospace);
-  --font-mono-current: var(--font-stack-fira);
+  --font-mono-current: "Fira Code", monospace;
   --terminal-font-size: 12.5px;
 }
 
 @font-face {
+  font-family: "Fira Code";
+  font-display: swap;
+  src: url("./fonts/FiraCode-Regular.woff2") format("woff2");
+}
+
+@font-face {
   font-family: "MatrixA";
-  src: url("../public/matrix.ttf") format("truetype");
+  src: url("./fonts/matrix.ttf") format("truetype");
 }
 
 @font-face {
   font-family: "MatrixB";
-  src: url("../public/matrix-resurrection.ttf") format("truetype");
+  src: url("./fonts/matrix-resurrection.ttf") format("truetype");
 }
 
 /* General Body Styling */
 body {
-  font-family: var(--font-stack-sans-serif);
+  font-family: var(--font-mono-current);
   background-color: var(--background-color);
   color: var(--primary-color);
   margin: 0;
@@ -86,8 +91,8 @@ body {
   font-family: var(--font-mono-current);
   opacity: 1;
   transition:
-    opacity 0.7s ease-out,
-    visibility 0s 0.7s;
+    opacity 0.35s ease-out,
+    visibility 0s 0.35s;
   visibility: visible;
   text-align: center;
 }
@@ -97,8 +102,16 @@ body {
   visibility: hidden;
 }
 
+/* Most visits are ready before this appears, so the text never flashes by. */
 .loading-content {
   padding: 1rem;
+  animation: loaderTextIn 0.3s 0.4s both;
+}
+
+@keyframes loaderTextIn {
+  from {
+    opacity: 0;
+  }
 }
 
 .loading-text {

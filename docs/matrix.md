@@ -58,7 +58,7 @@ A few commands are hidden: they work when typed in full but are left out of `hel
 
 1. `main.js` fetches `rain.json`, `skills.json`, `hobbies.json` and `manPages.json` from `public/config/`, and `paper.json` if the timeline was built.
 2. It builds one **context** object (the data, the config, the terminal's output functions, the rain engine) that every command receives.
-3. It waits for the fonts and a minimum loader time, starts the rain behind the loader, then fades the loader out onto rain that is already falling.
+3. It waits for the rain's font (1.5 seconds at most), starts the rain behind the loader, then fades the loader out onto rain that is already falling.
 4. The terminal controller takes over the input line: history, tab completion, and running commands.
 
 ## Add a command
@@ -96,7 +96,9 @@ A theme is a set of CSS variables. To add one, add it to the `themes` registry i
 
 ## The rain
 
-[`js/rain/engine.js`](../js/rain/engine.js) is self-contained and knows nothing about the terminal. It does not move letters down the screen. It keeps a fixed grid of glyphs, each with a brightness, and moves *light* down the columns: a stream sets the cell under it to full brightness, and every cell fades a little each frame, which leaves the trail. A few cells change their glyph on the same frame, which gives the shimmer. [Primer part 2](primer/02-the-terminal-and-the-rain.md) explains this step by step.
+[`js/rain/engine.js`](../js/rain/engine.js) is self-contained and knows nothing about the terminal. It does not move letters down the screen. It keeps a fixed grid of glyphs, each with a brightness, and moves *light* down the columns: a stream sets the cell under it to full brightness, and every cell fades a little each tick, which leaves the trail. A few cells change their glyph on the same tick, which gives the shimmer. [Primer part 2](primer/02-the-terminal-and-the-rain.md) explains this step by step.
+
+Time runs in ticks, 60 a second on any screen ([`clock.js`](../js/rain/clock.js)). Each glyph and its glow are drawn once and then copied ([`sprites.js`](../js/rain/sprites.js)), which keeps a full 4K screen at 60 frames a second.
 
 With the browser's "reduce motion" setting on, the rain paints one still frame instead of animating.
 
@@ -106,7 +108,7 @@ The rain reads its defaults from [`public/config/rain.json`](../public/config/ra
 
 | Key                 | Type / range          | Effect                                                 |
 | ------------------- | --------------------- | ------------------------------------------------------ |
-| `speed`             | int 10–500 (ms/frame) | Time between drops falling one row; lower = faster.    |
+| `speed`             | int 10–500 (ms/row)   | Time between drops falling one row; lower = faster.    |
 | `font`              | int 8–40 (px)         | Glyph size, which also sets column width.              |
 | `lineH`             | float 0.5–2           | Row-height multiplier.                                 |
 | `density`           | float 0.1–2           | Fraction of columns that carry rain.                   |
@@ -123,10 +125,10 @@ The rain reads its defaults from [`public/config/rain.json`](../public/config/ra
 | `delChance`         | float 0–1             | Fraction of streams that erase instead of draw.        |
 | `multiStream`       | float 0–0.8           | Chance a column runs a second stream.                  |
 | `highlightChance`   | float 0–1             | Fraction of heads that stammer (pause in unison).      |
-| `glyphSyncInterval` | int 1–60 (frames)     | Frames between globally synced glyph changes.          |
+| `glyphSyncInterval` | int 1–60 (ticks)      | Ticks between globally synced glyph changes.          |
 | `mutationChance`    | float 0–1             | Per-cell chance to change glyph on a sync frame.       |
-| `stammerInterval`   | int 10–500 (frames)   | Frames between head-stammer pauses.                    |
-| `headFlickerInterval` | int 1–30 (frames)   | Frames between head-glyph changes; lower = faster.     |
+| `stammerInterval`   | int 10–500 (ticks)    | Ticks between head-stammer pauses.                    |
+| `headFlickerInterval` | int 1–30 (ticks)    | Ticks between head-glyph changes; lower = faster.     |
 | `landingGlow`       | float 0–1             | Glow burst when a stream exits the bottom (0 = off).   |
 | `landingGlowSize`   | int 10–200 (px)       | Radius of the landing-glow burst.                      |
 | `dimFloor`          | float 0–0.1           | Minimum brightness cells decay toward (0 = true black).|
@@ -144,7 +146,8 @@ The rain reads its defaults from [`public/config/rain.json`](../public/config/ra
 | Input, history, completion, output | `js/controller/terminalController.js` |
 | Keyboard shortcuts | `js/controller/shortcuts.js` |
 | Rain defaults, presets, glyph sets | `public/config/rain.json` |
-| How the rain draws | `js/rain/engine.js` |
+| How the rain moves and draws | `js/rain/` |
+| An icon | `css/icons.css`, and its character in `css/fonts/` |
 
 ## Gotchas
 
@@ -155,4 +158,4 @@ The rain reads its defaults from [`public/config/rain.json`](../public/config/ra
 
 ## Credits
 
-Glyph fonts and inspiration from [Rezmason/matrix](https://github.com/Rezmason/matrix/tree/master). Rain behaviour draws on [Carl Newton's digital rain analysis](https://carlnewton.github.io/digital-rain-analysis/).
+Glyph fonts and inspiration from [Rezmason/matrix](https://github.com/Rezmason/matrix/tree/master). Rain behaviour draws on [Carl Newton's digital rain analysis](https://carlnewton.github.io/digital-rain-analysis/). Text is set in [Fira Code](https://github.com/tonsky/FiraCode); icons are from [Font Awesome Free](https://fontawesome.com/license/free).

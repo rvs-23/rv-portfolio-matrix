@@ -87,8 +87,6 @@ export function initializeTerminalController(
     document.documentElement.style.setProperty("--terminal-base-b", "39");
   }
 
-  _applyDomConfigs(config.config);
-
   const plainNameArt = `<span class="ascii-name">${(state.config.user.name || "USER").toUpperCase()}</span>`;
   const welcomeText = `Type 'help' for commands. Toggle terminal: Ctrl + \\ or nav bar icon.`;
   state.config.welcomeMsg = `${plainNameArt}\n${welcomeText}`;
@@ -134,19 +132,6 @@ export function initializeTerminalController(
   document.body.classList.remove("terminal-hidden");
 
   focusInput();
-}
-
-function _applyDomConfigs(config) {
-  if (config.fonts) {
-    document.documentElement.style.setProperty(
-      "--font-stack-sans-serif",
-      config.fonts.sansSerif,
-    );
-    document.documentElement.style.setProperty(
-      "--font-stack-monospace",
-      config.fonts.monospace,
-    );
-  }
 }
 
 /**
@@ -867,27 +852,6 @@ export function setTerminalFontSize(sizeInput) {
   appendToTerminal(
     `<div class='output-success'>Terminal font size set to ${result.size}.</div>`,
   );
-}
-
-export function getCurrentThemeColors() {
-  if (typeof getComputedStyle !== "undefined" && document.body) {
-    const styles = getComputedStyle(document.body);
-    return {
-      primary: styles.getPropertyValue("--primary-color").trim() || "#0F0",
-      secondary:
-        styles.getPropertyValue("--secondary-color").trim() || "#00FFFF",
-      glow:
-        styles.getPropertyValue("--matrix-rain-glow-color").trim() || "#9FFF9F",
-      background:
-        styles.getPropertyValue("--background-color").trim() || "#000",
-    };
-  }
-  return {
-    primary: "#0F0",
-    secondary: "#00FFFF",
-    glow: "#9FFF9F",
-    background: "#000",
-  };
 }
 
 /**
