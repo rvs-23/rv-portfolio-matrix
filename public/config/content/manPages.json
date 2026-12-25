@@ -76,13 +76,13 @@
       "theme neuralstorm  - Switches to the neural-storm theme."
     ],
     "available_themes": "amber, crimson, ember, ghost, green (default), inferno, midnight, neuralstorm, phantom, reloaded, sakura.",
-    "notes": "Theme changes also update the rain colors. Use 'reset' to revert to defaults. The theme list above mirrors the config theme registry — press Tab after 'theme' to autocomplete the full set."
+    "notes": "Theme changes also update the rain colors. Use 'reset' to revert to defaults. The theme list above mirrors the config theme registry. Press Tab after 'theme' to autocomplete the full set."
   },
   "rain": {
     "name": "rain - Configure the Matrix rain animation.",
     "synopsis": "rain [subcommand] [value]",
-    "description": "Umbrella command for all rain customisation. Run 'rain' with no arguments to see current config. Each subcommand controls a different aspect of the rain.\n\nSubcommands:\n  preset   — Apply a named visual preset\n  font     — Switch the glyph set\n  size     — Set glyph pixel size\n  gravity  — Control fall acceleration\n  glyphspeed — Control glyph mutation rate\n  torch    — Hide the rain except a spotlight around the cursor",
-    "arguments": "preset <name>             — Apply a preset. Options: default, comet, storm, whisper, ancient, emberfall, rainfall, frozen.\nfont <name>               — Switch font set: classic, resurrections, combined.\nsize <px> | reset         — Set glyph size (8–40px), or reset to default.\ngravity <level> | off     — Acceleration levels: moon, earth, jupiter.\nglyphspeed <1-30> | reset — Mutation rate. Lower = faster churn.\ntorch [on|off|<px>]       — Toggle the spotlight, or set its radius (40–600px, turns it on).",
+    "description": "Umbrella command for all rain customisation. Run 'rain' with no arguments to see current config. Each subcommand controls a different aspect of the rain.\n\nSubcommands:\n  preset      Apply a named visual preset\n  font        Switch the glyph set\n  size        Set glyph pixel size\n  gravity     Control fall acceleration\n  glyphspeed  Control glyph mutation rate\n  torch       Hide the rain except a spotlight around the cursor",
+    "arguments": "preset <name>              Apply a preset. Options: default, comet, storm, whisper, ancient, emberfall, rainfall, frozen.\nfont <name>                Switch font set: classic, resurrections, combined.\nsize <px> | reset          Set glyph size (8–40px), or reset to default.\ngravity <level> | off      Acceleration levels: moon, earth, jupiter.\nglyphspeed <1-30> | reset  Mutation rate. Lower = faster churn.\ntorch [on|off|<px>]        Toggle the spotlight, or set its radius (40–600px, turns it on).",
     "examples": [
       "rain                   - Shows current rain config.",
       "rain preset storm      - Applies the 'storm' preset.",
@@ -102,8 +102,8 @@
   "term": {
     "name": "term - Configure the terminal appearance.",
     "synopsis": "term [subcommand] [value]",
-    "description": "Umbrella command for all terminal appearance settings. Run 'term' with no arguments to see current config.\n\nSubcommands:\n  opacity  — Adjust background transparency\n  fontsize — Change text size\n  size     — Resize the terminal window",
-    "arguments": "opacity <0-100 | reset>           — Set background opacity (e.g., 70 or 0.7).\nfontsize <size | small | default | large> — Set font size (e.g., 13px, large).\nsize <W> <H> | reset              — Resize terminal (e.g., 60vw 70vh), or reset.",
+    "description": "Umbrella command for all terminal appearance settings. Run 'term' with no arguments to see current config.\n\nSubcommands:\n  opacity   Adjust background transparency\n  fontsize  Change text size\n  size      Resize the terminal window",
+    "arguments": "opacity <0-100 | reset>                    Set background opacity (e.g., 70 or 0.7).\nfontsize <size | small | default | large>  Set font size (e.g., 13px, large).\nsize <W> <H> | reset                       Resize terminal (e.g., 60vw 70vh), or reset.",
     "examples": [
       "term                       - Shows current terminal config.",
       "term opacity 80            - Sets terminal background to 80% opacity.",
@@ -176,15 +176,15 @@
   "wallpaper": {
     "name": "wallpaper - Make a wallpaper of the rain.",
     "synopsis": "wallpaper [size] [#seed]",
-    "description": "Composes a fresh picture of the rain in the current theme, preset and font, and shows it. Save downloads it, or opens the share sheet on a phone. Another tries again.",
-    "arguments": "[size]: Optional. phone, fhd, 2k, ultrawide, 4k, or your own like 3440x1440. Without it, the picture fits your screen exactly.\n[#seed]: Optional. The code shown under a picture, to make the same one again.",
+    "description": "Makes a new picture of the rain in the current theme, preset and font, and shows it in the terminal.\n\nTo save it, press Save PNG under the picture. It goes to your downloads. On a phone the share sheet opens: choose Save Image. Press Another for a different picture.",
+    "arguments": "[size]: Optional. phone, fhd, 2k, ultrawide, 4k, or your own like 3440x1440. The default is 4k, or phone on a phone. --4k works too.\n[#seed]: Optional. The code shown under a picture, to make the same one again.",
     "examples": [
-      "wallpaper                  - Makes one for this screen.",
-      "wallpaper 4k               - 3840 by 2160.",
+      "wallpaper                  - 3840 by 2160, or 1440 by 3200 on a phone.",
+      "wallpaper phone            - A phone wallpaper.",
       "wallpaper 1080x2400        - Any size, 320 to 7680 pixels a side.",
-      "wallpaper 4k #k3f9q2       - The same picture again."
+      "wallpaper #k3f9q2          - The same picture again."
     ],
-    "notes": "For an exact fit, set the browser zoom to 100% first. Brave hides the screen's size, so name it there. A seed gives the same picture only with the same size, theme, preset and font. 'screenshot' does the same."
+    "notes": "A seed gives the same picture only with the same size, theme, preset and font. 'screenshot' does the same."
   },
   "reset": {
     "name": "reset - Reset all preferences to defaults.",
@@ -198,7 +198,7 @@
   "decode": {
     "name": "decode - Decode-reveal text with a Matrix effect.",
     "synopsis": "decode [text]",
-    "description": "Renders text as scrambled glyphs that resolve into readable characters — a Matrix-style decryption animation. Without arguments, decodes a random Matrix quote.",
+    "description": "Renders text as scrambled glyphs that resolve into readable characters, like a decryption in the film. Without arguments, decodes a random Matrix quote.",
     "arguments": "[text]: Optional. Custom text to decode. Without args, uses a random quote.",
     "examples": [
       "decode                       - Decodes a random Matrix quote.",
@@ -216,7 +216,7 @@
   "ask": {
     "name": "ask - Ask a plain-English question.",
     "synopsis": "ask <question>",
-    "description": "Maps a natural-language question to the most relevant command using local keyword matching (no AI/LLM — just string matching). Multi-word input that isn't a recognised command is routed here automatically.",
+    "description": "Maps a natural-language question to the most relevant command using local keyword matching (no AI). Multi-word input that isn't a recognised command is routed here automatically.",
     "arguments": "<question>: A plain-English question, e.g. 'what have you built'.",
     "examples": [
       "ask what have you built   - Routes to the projects/dossier.",

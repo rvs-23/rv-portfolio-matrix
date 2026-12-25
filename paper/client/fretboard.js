@@ -18,7 +18,7 @@ const flat = matchMedia("(min-width: 62rem)");
 const strings = [...document.querySelectorAll(".string")].map((label) => ({ label, gauge: Number(label.dataset.gauge), place: 0, rung: -Infinity, force: 0, head: null }));
 const notes = [...document.querySelectorAll(".entry")].map((el) => ({ el, string: strings[el.dataset.string], at: 0 }));
 
-// ── The strings ────────────────────────────────────────────────────────────
+// The strings.
 
 const canvas = document.createElement("canvas");
 canvas.setAttribute("aria-hidden", "true");
@@ -92,7 +92,7 @@ if (!calm) {
   );
 }
 
-// ── Picking a note ─────────────────────────────────────────────────────────
+// Picking a note.
 
 let held = null;
 let sound = false;

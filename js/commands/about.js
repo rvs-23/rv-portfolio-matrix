@@ -12,6 +12,6 @@ export default function aboutCommand(_args, context) {
     return;
   }
   appendToTerminal(
-    `<div>The plain version of this site — work, things built, notes: <a href="${paper.about}">rvs23.dev${paper.about}</a></div>`,
+    `<div>The plain version of this site (work, things built, notes): <a href="${paper.about}">rvs23.dev${paper.about}</a></div>`,
   );
 }

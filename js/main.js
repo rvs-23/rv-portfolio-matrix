@@ -205,7 +205,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   revealApp();
   if (!rainStarted) {
     terminalController.appendToTerminal(
-      '<div class="output-error">Rain failed to start — terminal still available.</div>',
+      '<div class="output-error">The rain failed to start. The terminal still works.</div>',
     );
   }
 });

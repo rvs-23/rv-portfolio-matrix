@@ -32,8 +32,6 @@
 /** Brightness decay runs at this interval (~30fps). */
 const DECAY_INTERVAL_MS = 33;
 
-/* ── Stream (brightness cursor) ──────────────────────────────────────── */
-
 class Stream {
   constructor(colIndex, rows, config, glyphs, sentientPhrases, random) {
     this.random = random;
@@ -201,8 +199,6 @@ class Stream {
     }
   }
 }
-
-/* ── RainField ───────────────────────────────────────────────────────── */
 
 export class RainField {
   /**

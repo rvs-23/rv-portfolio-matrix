@@ -1,9 +1,10 @@
 /**
  * @file js/commands/wallpaper.js
- * Makes a wallpaper of the rain and shows it, with Save and Another.
+ * Makes a wallpaper of the rain and shows it, with buttons to save it or make
+ * another.
  */
 
-import { escapeHtml, own } from "../utils.js";
+import { escapeHtml, isTouch, own } from "../utils.js";
 
 /** At this size on screen, the rain looks as it does in the terminal. */
 const SCREEN_HEIGHT = 1080;
@@ -12,18 +13,16 @@ const PHONE_WIDTH = 400;
 /** Enough for any preview, and quick to draw. */
 const THUMB_PX = 900;
 
-const isTouch = () => window.matchMedia("(hover: none) and (pointer: coarse)").matches;
-
 const newSeed = () => Math.random().toString(36).slice(2, 8).padEnd(6, "0");
 
 /**
  * What to make, from what was typed: a size, a `#seed`, both or neither.
- * @returns {{ width: number, height: number, scale: number, seed?: string, guessed?: boolean } | { error: string }}
+ * @returns {{ width: number, height: number, scale: number, seed?: string } | { error: string }}
  */
-export function readWallpaperArgs(args, { sizes, minSide, maxSide }, ownScreen) {
+export function readWallpaperArgs(args, { sizes, minSide, maxSide }, byDefault = "4k") {
   let seed;
   let size;
-  for (const arg of args.map((a) => a.toLowerCase())) {
+  for (const arg of args.map((a) => a.toLowerCase().replace(/^--?/, ""))) {
     if (/^#[a-z0-9]{1,12}$/.test(arg)) {
       seed = arg.slice(1);
       continue;
@@ -38,8 +37,7 @@ export function readWallpaperArgs(args, { sizes, minSide, maxSide }, ownScreen) 
     size = found;
   }
 
-  if (!size) return { ...ownScreen(), seed };
-  const { width, height } = size;
+  const { width, height } = size ?? sizes[byDefault];
   if (Math.min(width, height) < minSide || Math.max(width, height) > maxSide) {
     return { error: `Each side must be ${minSide} to ${maxSide} pixels.` };
   }
@@ -47,34 +45,11 @@ export function readWallpaperArgs(args, { sizes, minSide, maxSide }, ownScreen) 
   return { width, height, scale, seed };
 }
 
-/**
- * Brave and some others make up a screen size, against tracking. It shows: the
- * stylesheet side of the browser gives another answer.
- */
-const screenIsHidden = () =>
-  !window.matchMedia(`(device-width: ${window.screen.width}px)`).matches;
-
-/** This screen, in its own pixels, or the best guess at it. */
-function ownScreen(sizes) {
-  if (isTouch() && screenIsHidden()) {
-    return { ...sizes.phone, scale: sizes.phone.width / PHONE_WIDTH };
-  }
-  const scale = window.devicePixelRatio || 1;
-  return {
-    width: Math.round(window.screen.width * scale),
-    height: Math.round(window.screen.height * scale),
-    scale,
-    guessed: screenIsHidden(),
-  };
-}
-
 export default function wallpaperCommand(args, context) {
   const { appendToTerminal, config, rainEngine, getCurrentTheme } = context;
   const fail = (text) => appendToTerminal(`<div class='output-error'>${escapeHtml(text)}</div>`);
 
-  const wanted = readWallpaperArgs(args, config.wallpaper, () =>
-    ownScreen(config.wallpaper.sizes),
-  );
+  const wanted = readWallpaperArgs(args, config.wallpaper, isTouch() ? "phone" : "4k");
   if ("error" in wanted) return fail(wanted.error);
   if (!rainEngine) return fail("The rain is off, so there is nothing to draw.");
 
@@ -86,8 +61,7 @@ export default function wallpaperCommand(args, context) {
       <figcaption>
         <span>${width} × ${height}</span>
         <span data-look></span>
-        ${wanted.guessed ? "<span class='output-text-small'>Your browser hides the real screen size.<br />If this isn't it, name it: wallpaper 4k</span>" : ""}
-        <button type="button" class="command-chip" data-do="save">Save</button>
+        <button type="button" class="command-chip" data-do="save" aria-live="polite">Save PNG</button>
         <button type="button" class="command-chip" data-do="another">Another</button>
       </figcaption>
     </figure>`,
@@ -110,6 +84,7 @@ export default function wallpaperCommand(args, context) {
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(canvas, 0, 0, thumb.width, thumb.height);
     line.querySelector("[data-look]").textContent = `${look} #${seed}`;
+    button("save").textContent = "Save PNG";
     // Encoded straight away, so Save has it ready.
     png = new Promise((resolve) => canvas.toBlob(resolve, "image/png")).then((blob) => {
       canvas.width = 0; // phones run out of canvas memory quickly
@@ -133,6 +108,7 @@ export default function wallpaperCommand(args, context) {
       const blob = await png;
       if (!blob) throw new Error("no picture");
       await save(blob, name);
+      button("save").textContent = "Saved";
     }),
   );
   return attempt(() => compose(wanted.seed ?? newSeed()));

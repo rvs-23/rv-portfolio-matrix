@@ -7,6 +7,7 @@
 import {
   getLevenshteinDistance,
   getLongestCommonSubsequence,
+  isTouch,
   own,
 } from "../utils.js";
 import { recordEgg } from "../eggs.js";
@@ -35,11 +36,7 @@ const state = {
   getContext: () => ({}),
 };
 
-/** On a touch screen, focusing the input raises the keyboard over the page. */
-const isTouch = () =>
-  window.matchMedia?.("(hover: none) and (pointer: coarse)").matches ?? false;
-
-/** Ready for typing, where that costs nothing. On touch, a tap asks for it. */
+/** Ready for typing, unless that would raise a phone's keyboard over the page. */
 export function focusInput() {
   if (!isTouch()) state.elements.input?.focus();
 }
@@ -739,7 +736,6 @@ export function toggleTerminalVisibility() {
   container.classList.remove("is-appearing", "is-hiding");
 
   if (!state.terminal.visible) {
-    // ---- HIDING ----
     // Drop focus so the mobile on-screen keyboard dismisses with the terminal.
     state.elements.input?.blur();
     container.classList.add("is-hiding");
@@ -754,7 +750,6 @@ export function toggleTerminalVisibility() {
       appendToTerminal(`<div>${TERMINAL_HIDDEN_MSG}</div>`);
     }
   } else {
-    // ---- SHOWING ----
     container.classList.remove("hidden");
     container.style.display = "flex";
 

@@ -58,8 +58,6 @@ function _showOverview(appendToTerminal, config) {
   appendToTerminal(output);
 }
 
-/* ── opacity ─────────────────────────────────────────────────────────── */
-
 function _opacity(args, appendToTerminal, terminalController, config) {
   const messages = config.terminal.messages;
 
@@ -83,8 +81,6 @@ function _opacity(args, appendToTerminal, terminalController, config) {
   }
 }
 
-/* ── fontsize ─────────────────────────────────────────────────────────── */
-
 function _fontsize(args, appendToTerminal, terminalController, config) {
   const messages = config.terminal.messages;
 
@@ -104,8 +100,6 @@ function _fontsize(args, appendToTerminal, terminalController, config) {
     appendToTerminal(`<div class='output-error'>${messages.text_unavailable}</div>`);
   }
 }
-
-/* ── size ─────────────────────────────────────────────────────────────── */
 
 function _size(args, appendToTerminal, terminalController, config) {
   const messages = config.resize.messages;

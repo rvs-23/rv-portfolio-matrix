@@ -25,7 +25,7 @@ try {
   // Storage is blocked: the choice lasts for this visit.
 }
 
-// ── The field ──────────────────────────────────────────────────────────────
+// The field.
 
 let phrase = name;
 let drawn = null;
@@ -43,7 +43,7 @@ async function drawField() {
   field.classList.add("is-drawn"); // only now does the plain name step back
 }
 
-// ── Opening an entry ───────────────────────────────────────────────────────
+// Opening an entry.
 
 let held = null; // the row that is open, as against only pointed at
 let detail = null;
@@ -124,7 +124,7 @@ timeline.addEventListener("pointermove", (ev) => {
 });
 timeline.addEventListener("pointerleave", () => spell(name));
 
-// ── The Timeline box and the address ───────────────────────────────────────
+// The Timeline box and the address.
 
 let pauseLine = null; // set once the timeline has been shown
 function showTimeline(on) {
@@ -153,7 +153,7 @@ box.addEventListener("change", () => {
 });
 window.addEventListener("hashchange", readAddress);
 
-// ── Pausing ────────────────────────────────────────────────────────────────
+// Pausing.
 
 /** Nothing moves for a visitor who asked their system for less motion. */
 function addPause() {

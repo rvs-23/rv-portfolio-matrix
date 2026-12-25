@@ -33,7 +33,7 @@ body.home {
 
 .home .links { gap: 0.25rem 1.2rem; justify-content: flex-end; }
 
-/* ── The field ─────────────────────────────────────────────────────────── */
+/* The field */
 
 .field {
   position: relative;
@@ -69,7 +69,7 @@ body.home {
   @keyframes stand-in { from { opacity: 0; } }
 }
 
-/* ── What it says ──────────────────────────────────────────────────────── */
+/* What it says */
 
 /* Tall enough for any entry, so the lists stay put while pointing. */
 .says {
@@ -110,7 +110,7 @@ body.home {
 
 :is(.close, .pause):hover { text-decoration-color: currentColor; }
 
-/* ── The Timeline box ──────────────────────────────────────────────────── */
+/* The Timeline box */
 
 .swap {
   display: flex;
@@ -151,7 +151,7 @@ body.home {
   .says > * { max-width: min(62rem, 100% - 7.5rem); }
 }
 
-/* ── The lists ─────────────────────────────────────────────────────────── */
+/* The lists */
 
 .lists {
   display: grid;
@@ -204,7 +204,7 @@ body.home {
   .row:hover .logo { border-radius: 3px; background: var(--paper); }
 }
 
-/* ── The timeline ──────────────────────────────────────────────────────── */
+/* The timeline */
 
 /* Years run down the middle; an entry hangs off the line by its own arm. */
 .tl {
@@ -343,7 +343,7 @@ body.home {
 .home footer { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-top: 1.5rem; }
 .pause { color: inherit; }
 
-/* ── Small screens ─────────────────────────────────────────────────────── */
+/* Small screens */
 
 @media (max-width: 56rem) {
   .home .links { justify-content: flex-start; }
@@ -382,7 +382,7 @@ body.home {
   .says { min-height: 14.4rem; }
 }
 
-/* ── Print, and forced colours ─────────────────────────────────────────── */
+/* Print, and forced colours */
 
 /* On paper: the name, the words, and the whole timeline. */
 @media print {

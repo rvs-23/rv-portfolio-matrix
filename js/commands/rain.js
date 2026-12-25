@@ -12,9 +12,9 @@ import { escapeHtml, own } from "../utils.js";
 export const RAIN_SUBCOMMANDS = ["preset", "font", "size", "gravity", "glyphspeed", "torch"];
 
 export const GRAVITY_LEVELS = {
-  moon:    { value: 0.15, desc: "Gentle drift — barely noticeable acceleration." },
-  earth:   { value: 0.4,  desc: "Natural pull — streams visibly pick up speed." },
-  jupiter: { value: 0.75, desc: "Heavy pull — streams crawl at top, race at bottom." },
+  moon:    { value: 0.15, desc: "Barely speeds up." },
+  earth:   { value: 0.4,  desc: "Streams visibly pick up speed." },
+  jupiter: { value: 0.75, desc: "Streams crawl at the top and race at the bottom." },
 };
 
 export default function rainCommand(args, context) {
@@ -67,8 +67,6 @@ function _showOverview(appendToTerminal, rainEngine) {
   appendToTerminal(output);
 }
 
-/* ── torch ───────────────────────────────────────────────────────────── */
-
 function _torch(args, appendToTerminal, rainEngine) {
   const input = args[0]?.toLowerCase();
 
@@ -83,7 +81,7 @@ function _torch(args, appendToTerminal, rainEngine) {
     rainEngine.setTorchRadius(px);
     rainEngine.setTorch(true);
     return appendToTerminal(
-      `<div class='output-success'>Torch on — reveal radius ${px}px. Move your cursor to reveal the rain.</div>`,
+      `<div class='output-success'>Torch on, with a radius of ${px}px. Move your cursor to reveal the rain.</div>`,
     );
   }
 
@@ -91,12 +89,10 @@ function _torch(args, appendToTerminal, rainEngine) {
   rainEngine.setTorch(on);
   appendToTerminal(
     on
-      ? `<div class='output-success'>Torch on — the rain hides in the dark; move your cursor to reveal it. Set the radius with 'rain torch &lt;px&gt;'.</div>`
-      : `<div class='output-success'>Torch off — the full field returns.</div>`,
+      ? `<div class='output-success'>Torch on. Move your cursor to reveal the rain. Set the radius with 'rain torch &lt;px&gt;'.</div>`
+      : `<div class='output-success'>Torch off.</div>`,
   );
 }
-
-/* ── preset ─────────────────────────────────────────────────────────── */
 
 function _preset(args, appendToTerminal, rainEngine, config) {
   const messages = config.rainpreset.messages;
@@ -112,7 +108,7 @@ function _preset(args, appendToTerminal, rainEngine, config) {
     output += `<div>Current: <span class='output-success'>${rainEngine.activePresetName}</span></div>`;
     for (const key of presetKeys) {
       const marker = key === rainEngine.activePresetName ? " ◄" : "";
-      output += `<div>  ${key} — ${presets[key].description || ""}${marker}</div>`;
+      output += `<div>  ${key}: ${presets[key].description || ""}${marker}</div>`;
     }
     appendToTerminal(output);
     return;
@@ -141,8 +137,6 @@ function _preset(args, appendToTerminal, rainEngine, config) {
   }
 }
 
-/* ── font ───────────────────────────────────────────────────────────── */
-
 function _font(args, appendToTerminal, rainEngine, config) {
   const messages = config.rainfont.messages;
   const fontSets = rainEngine.fontSets || {};
@@ -153,7 +147,7 @@ function _font(args, appendToTerminal, rainEngine, config) {
     output += `<div>Current: <span class='output-success'>${rainEngine.activeFontSet}</span></div>`;
     for (const name of fontSetNames) {
       const marker = name === rainEngine.activeFontSet ? " ◄" : "";
-      output += `<div>  ${name} — ${fontSets[name].description}${marker}</div>`;
+      output += `<div>  ${name}: ${fontSets[name].description}${marker}</div>`;
     }
     appendToTerminal(output);
     return;
@@ -173,8 +167,6 @@ function _font(args, appendToTerminal, rainEngine, config) {
   const cls = result.success ? "output-success" : "output-error";
   appendToTerminal(`<div class='${cls}'>${result.message}</div>`);
 }
-
-/* ── size ───────────────────────────────────────────────────────────── */
 
 /**
  * Typed so the floating-promise lint sees start() is async.
@@ -219,8 +211,6 @@ function _size(args, appendToTerminal, rainEngine) {
   );
 }
 
-/* ── gravity ─────────────────────────────────────────────────────────── */
-
 function _gravity(args, appendToTerminal, rainEngine) {
   const current = rainEngine.activeConfig.gravityAccel ?? 0;
 
@@ -232,7 +222,7 @@ function _gravity(args, appendToTerminal, rainEngine) {
     let output = `<div>Gravity: ${status}</div>`;
     for (const [name, level] of Object.entries(GRAVITY_LEVELS)) {
       const marker = label === name ? " ◄" : "";
-      output += `<div>  ${name} (${level.value}) — ${level.desc}${marker}</div>`;
+      output += `<div>  ${name} (${level.value}): ${level.desc}${marker}</div>`;
     }
     output += "<div class='output-text-small'>Usage: rain gravity &lt;off|moon|earth|jupiter&gt;</div>";
     appendToTerminal(output);
@@ -260,8 +250,6 @@ function _gravity(args, appendToTerminal, rainEngine) {
     "<div class='output-error'>Unknown level. Available: off, moon, earth, jupiter.</div>",
   );
 }
-
-/* ── glyphspeed ──────────────────────────────────────────────────────── */
 
 function _glyphspeed(args, appendToTerminal, rainEngine) {
   const currentSync = rainEngine.activeConfig.glyphSyncInterval ?? 6;

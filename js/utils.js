@@ -89,6 +89,10 @@ export function renderTree(node, prefix, isLast, outputLines, _isRoot) {
   }
 }
 
+/** A phone or tablet, where a finger is the only pointer. */
+export const isTouch = () =>
+  Boolean(globalThis.matchMedia?.("(hover: none) and (pointer: coarse)").matches);
+
 /**
  * Own-property lookup for user-typed keys. A plain `obj[key]` walks the
  * prototype chain, so "constructor" or "__proto__" would resolve to

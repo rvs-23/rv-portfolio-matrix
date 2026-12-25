@@ -15,12 +15,8 @@ import { parseColorRGB, rainPalette, rgbToHex } from "./palette.js";
 import { GlyphSprites } from "./sprites.js";
 import { composeWallpaper } from "./wallpaper.js";
 
-/* ── Constants ────────────────────────────────────────────────────────── */
-
 /** A slow or missing font delays the rain by this much at most. */
 const FONT_WAIT_MS = 1500;
-
-/* ── RainEngine ───────────────────────────────────────────────────────── */
 
 export default class RainEngine {
   constructor(rainConfig, fontConfig, sentientPhrases = []) {

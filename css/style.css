@@ -1,8 +1,6 @@
 /* css/style.css */
 
-/* ==========================================================================
-   Global Variables and Default Theming (Green)
-   ========================================================================== */
+/* Variables, with the green theme as the default. */
 :root {
   /* Default Theme: Matrix Green (acts as fallback if no theme class or variable is overridden) */
   --primary-color: #0f0;
@@ -443,6 +441,10 @@ body {
   max-height: clamp(90px, 100cqh - 4em, 260px);
   border: 1px solid rgba(var(--primary-color-rgb), 0.25);
   border-radius: 4px;
+}
+
+.wallpaper figcaption {
+  flex: 1 1 8em;
 }
 
 .wallpaper figcaption span {
