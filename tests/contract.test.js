@@ -9,30 +9,30 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { getAllCommands, HIDDEN_COMMANDS } from "../js/commands/0_index.js";
-import { matchAskRoute } from "../js/commands/ask.js";
-import dateCommand from "../js/commands/date.js";
-import downloadCommand from "../js/commands/download.js";
-import manCommand, { listedManPages, MAN_ALIASES } from "../js/commands/man.js";
+import { getAllCommands, HIDDEN_COMMANDS } from "../matrix/js/commands/0_index.js";
+import { matchAskRoute } from "../matrix/js/commands/ask.js";
+import dateCommand from "../matrix/js/commands/date.js";
+import downloadCommand from "../matrix/js/commands/download.js";
+import manCommand, { listedManPages, MAN_ALIASES } from "../matrix/js/commands/man.js";
 import rainCommand, {
   GRAVITY_LEVELS,
   RAIN_SUBCOMMANDS,
-} from "../js/commands/rain.js";
-import wallpaperCommand from "../js/commands/wallpaper.js";
-import * as config from "../js/config/index.js";
-import { help, themes } from "../js/config/index.js";
+} from "../matrix/js/commands/rain.js";
+import wallpaperCommand from "../matrix/js/commands/wallpaper.js";
+import * as config from "../matrix/js/config/index.js";
+import { help, themes } from "../matrix/js/config/index.js";
 import {
   getArgumentSuggestions,
   resolveTerminalFontSize,
-} from "../js/controller/terminalController.js";
-import RainEngine from "../js/rain/engine.js";
-import { own } from "../js/utils.js";
+} from "../matrix/js/controller/terminalController.js";
+import RainEngine from "../matrix/js/rain/engine.js";
+import { own } from "../matrix/js/utils.js";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const rainJson = JSON.parse(read("../public/config/rain.json"));
 const manPages = JSON.parse(read("../public/config/content/manPages.json"));
-const themesCss = read("../css/themes.css");
-const rainJsSource = read("../js/commands/rain.js");
+const themesCss = read("../matrix/css/themes.css");
+const rainJsSource = read("../matrix/js/commands/rain.js");
 
 const commands = getAllCommands();
 const commandNames = Object.keys(commands);

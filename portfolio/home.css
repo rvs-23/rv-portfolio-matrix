@@ -1,0 +1,410 @@
+/*
+ * portfolio/home.css — the home page. Signal: the name in a field of characters,
+ * then the entries by chapter in two columns. The Timeline box swaps the lists
+ * for the timeline, in CSS alone, so it works before any script has run.
+ */
+
+/* The field's characters. Katakana and digits only, so the files are tiny. */
+@font-face { font-family: "M PLUS 1 Code"; font-weight: 700; font-display: swap; src: url("./fonts/MPLUS1Code-Digits-SemiBold.woff2") format("woff2"); unicode-range: U+30-39; }
+@font-face { font-family: "M PLUS 1p"; font-weight: 400; font-display: swap; src: url("./fonts/MPLUS1p-Kana-Regular.woff2") format("woff2"); unicode-range: U+FF71-FF9D; }
+@font-face { font-family: "M PLUS 1p"; font-weight: 700; font-display: swap; src: url("./fonts/MPLUS1p-Kana-Bold.woff2") format("woff2"); unicode-range: U+FF71-FF9D; }
+
+body.home {
+  font-size: 1.09rem;
+  line-height: 1.4;
+}
+
+.home main {
+  max-width: 82rem;
+  margin: 0 auto;
+  padding: 1.4rem clamp(1.25rem, 3vw, 2.5rem) 2rem;
+}
+
+.home :where(h1, h2, h3, p, ul) {
+  margin: 0;
+  padding: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.home ul { list-style: none; }
+
+.quiet { color: var(--muted); }
+
+.home .links { gap: 0.25rem 1.2rem; justify-content: flex-end; }
+
+/* The field */
+
+.field {
+  position: relative;
+  height: clamp(11rem, 18vw, 15.5rem);
+  margin-top: 1rem;
+}
+
+.field canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The name itself. It stands in for the field until the field is drawn, and
+ * for good if the script never runs. Screen readers always get it. */
+.home h1 {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  font-size: clamp(4.2rem, 15vw, 13rem);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+}
+
+.field.is-drawn h1 { opacity: 0; }
+
+/* Where scripts run, give the field a moment first, so the name doesn't flash. */
+@media (scripting: enabled) {
+  .field:not(.is-drawn) h1 { animation: stand-in 0.3s 1.5s backwards; }
+  @keyframes stand-in { from { opacity: 0; } }
+}
+
+/* What it says */
+
+/* Tall enough for any entry, so the lists stay put while pointing. */
+.says {
+  min-height: 7.2rem;
+  margin-top: 1rem;
+  outline: 0;
+}
+
+.says > * { max-width: 62rem; }
+.says h3,
+.motto { font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
+.motto + p { margin-top: 0.3rem; }
+.motto .draft-tag { vertical-align: middle; }
+
+.where { color: var(--muted); }
+
+.go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.2rem;
+  margin-top: 0.25rem;
+}
+
+.says .go { margin-top: 0.15rem; }
+
+.close,
+.pause {
+  padding: 0 0.2rem;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--hairline);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+:is(.close, .pause):hover { text-decoration-color: currentColor; }
+
+/* The Timeline box */
+
+.swap {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.swap label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0;
+  cursor: pointer;
+}
+
+.swap input {
+  appearance: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.swap input:checked {
+  background: var(--ink);
+  box-shadow: inset 0 0 0 2.5px var(--paper);
+}
+
+@media screen {
+  .home main:has(.swap input:checked) .lists,
+  .home main:has(.swap input:not(:checked)) .tl { display: none; }
+}
+
+@media (min-width: 56.01rem) {
+  /* The box sits beside the words, on the last line of their room. */
+  .swap { width: max-content; height: 2.1rem; margin: -2.1rem 0 0 auto; }
+  .says > * { max-width: min(62rem, 100% - 7.5rem); }
+}
+
+/* The lists */
+
+.lists {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 4rem;
+  margin-top: 0.3rem;
+}
+
+.chapter { margin-bottom: 1.5rem; }
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.25rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.head h2 { font-size: 1.35rem; font-weight: 700; line-height: 1.15; }
+.chapter h3 { margin-top: 0.5rem; }
+
+.row {
+  display: grid;
+  grid-template-columns: 7.2rem 1.6rem minmax(0, 1fr);
+  gap: 0 0.8rem;
+  align-items: center;
+  margin-inline: -0.5rem;
+  padding: 0.18rem 0.5rem;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.row .logo { width: 1.5rem; height: 1.5rem; }
+.row .icon { width: 1.4rem; height: 1.4rem; }
+
+.row:is(:focus-visible, [aria-current]) {
+  outline: 0;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.row:is(:focus-visible, [aria-current]) .quiet { color: #c9cbd1; }
+.row:is(:focus-visible, [aria-current]) .logo { border-radius: 3px; background: var(--paper); }
+
+@media (hover: hover) {
+  .row:hover { background: var(--ink); color: var(--paper); }
+  .row:hover .quiet { color: #c9cbd1; }
+  .row:hover .logo { border-radius: 3px; background: var(--paper); }
+}
+
+/* The timeline */
+
+/* Years run down the middle; an entry hangs off the line by its own arm. */
+.tl {
+  --year: 5.5rem;
+  --gap: 2.2rem;
+  --arm: calc(var(--gap) + var(--year) / 2);
+  --line: #c4c6cb;
+  position: relative;
+  margin-top: 1rem;
+  line-height: 1.38;
+}
+
+.spine {
+  position: absolute;
+  top: 2.4rem;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--line);
+}
+
+.spine canvas {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 12px);
+  width: 24px;
+}
+
+.stretch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--year) minmax(0, 1fr);
+  column-gap: var(--gap);
+}
+
+.stretch > * { grid-row: 1; }
+.heads { padding-bottom: 0.5rem; font-weight: 700; }
+.left,
+.heads :first-child { grid-column: 1; text-align: right; }
+.right,
+.heads :last-child { grid-column: 3; }
+
+.home .year {
+  position: relative;
+  grid-column: 2;
+  align-self: start;
+  justify-self: center;
+  padding: 0.1rem 0.3rem 0.3rem;
+  background: var(--paper);
+  color: #6f737b;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  transition: color 1.6s;
+}
+
+.now .year,
+.year.is-lit { color: var(--ink); transition-duration: 0.05s; }
+
+.side { padding: 2.1rem 0 1.5rem; }
+.side.empty { padding: 0; }
+
+.ev {
+  --y: 0.75rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.9rem minmax(0, 1fr);
+  gap: 0 1rem;
+  align-items: start;
+}
+
+.ev + .ev { margin-top: 1.5rem; }
+
+.ev::before {
+  content: "";
+  position: absolute;
+  top: var(--y);
+  width: calc(var(--arm) - 0.8rem);
+  height: 1px;
+  background: var(--line);
+}
+
+.node {
+  --r: 4.5px;
+  position: absolute;
+  top: calc(var(--y) - var(--r));
+  width: calc(2 * var(--r));
+  height: calc(2 * var(--r));
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 3px var(--paper);
+  transition: box-shadow 1.2s;
+}
+
+.ev.main { --y: 1.45rem; }
+.main .node { --r: 7.5px; border: 3px solid var(--ink); background: var(--paper); }
+.ev.is-lit .node { box-shadow: 0 0 0 3px var(--paper), 0 0 0 9px #11131a38; transition-duration: 0.05s; }
+
+.ev:target .node { box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--ink); }
+
+.right .ev::before { left: calc(-1 * var(--arm)); }
+.right .node { left: calc(-1 * var(--arm) - var(--r)); }
+.left .ev { grid-template-columns: minmax(0, 1fr) 2.9rem; }
+.left .mark { grid-area: 1 / 2; }
+.left .ev::before { right: calc(-1 * var(--arm)); }
+.left .node { right: calc(-1 * var(--arm) - var(--r)); }
+
+.ev .mark { display: grid; place-items: center; height: 1.6rem; }
+.ev .mark .icon { width: 1.7rem; height: 1.7rem; }
+.ev .mark .logo { width: 1.9rem; height: 1.9rem; }
+.main .mark { height: 2.9rem; }
+.main .mark .icon { width: 2.3rem; height: 2.3rem; }
+.main .mark .logo { width: 2.7rem; height: 2.7rem; }
+
+.ev h3 { font-size: 1.28rem; font-weight: 700; line-height: 1.2; }
+.ev.main h3 { font-size: 1.75rem; line-height: 1.12; }
+.home h3 a { text-decoration-color: transparent; }
+.home h3 a:hover { text-decoration-color: currentColor; }
+
+.home .tools { margin-top: 0.4rem; }
+.left :is(.tools, .go) { justify-content: flex-end; }
+.ev .thumb { max-width: 20rem; margin: 0.7rem 0 0; }
+.left .thumb { margin-left: auto; }
+
+@media (min-width: 56.01rem) {
+  /* A role and a project in one year meet at the same point on the line. */
+  .stretch:has(> .left > .main:first-child) > .right:has(> .ev:first-child:not(.main)) { padding-top: 2.8rem; }
+
+  /* A year with one side empty lends that side to the drawings. */
+  .stretch:has(> .empty) .ev:has(.thumb) { min-height: 8.2rem; }
+  .stretch:has(> .empty) .thumb { position: absolute; top: 0; width: 20rem; margin: 0; }
+  .stretch:has(> .right.empty) .thumb { left: calc(100% + 2 * var(--arm)); }
+  .stretch:has(> .left.empty) .thumb { right: calc(100% + 2 * var(--arm)); }
+}
+
+.home footer { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-top: 1.5rem; }
+.pause { color: inherit; }
+
+/* Small screens */
+
+@media (max-width: 56rem) {
+  .home .links { justify-content: flex-start; }
+  .field { height: 15.5rem; }
+  .home h1 { font-size: clamp(4.2rem, 24vw, 9rem); }
+  .says { min-height: 12.5rem; }
+  .motto { font-size: 1.4rem; }
+  .lists { grid-template-columns: minmax(0, 1fr); }
+  .row { grid-template-columns: 6.9rem 1.6rem minmax(0, 1fr); }
+
+  /* The line moves to the left edge, and everything hangs to its right. */
+  .tl { --arm: 1.6rem; }
+  .spine { top: 0.8rem; left: 0.5rem; }
+  .stretch { display: block; padding-left: 2.1rem; }
+  .heads { display: none; }
+  .home .year { justify-self: start; width: max-content; margin-left: -2.1rem; padding: 0.1rem 0.4rem 0.3rem 0; }
+  .side { padding: 0.6rem 0 1.2rem; }
+  .side + .side { padding-top: 0; }
+  .side.empty + .side { padding-top: 0.6rem; }
+  .left { text-align: left; }
+  .side .ev { grid-template-columns: 2.9rem minmax(0, 1fr); gap: 0 0.7rem; }
+  .left .mark { grid-area: 1 / 1; }
+  .ev::before { width: 1.1rem; }
+  .left .ev::before { right: auto; left: calc(-1 * var(--arm)); }
+  .left .node { right: auto; left: calc(-1 * var(--arm) - var(--r)); }
+  .left :is(.tools, .go) { justify-content: flex-start; }
+  .left .thumb { margin-left: 0; }
+}
+
+/* Here a summary can take two lines. */
+@media (min-width: 56.01rem) and (max-width: 78rem) {
+  .says { min-height: 8.4rem; }
+}
+
+@media (max-width: 23rem) {
+  .says { min-height: 14.4rem; }
+}
+
+/* Print, and forced colours */
+
+/* On paper: the name, the words, and the whole timeline. */
+@media print {
+  .field canvas,
+  .swap,
+  .pause,
+  .lists,
+  .detail { display: none; }
+
+  .home .hello { display: block !important; }
+  .field { height: auto; margin-top: 1rem; }
+  .home h1 { position: static; font-size: 3rem; opacity: 1 !important; animation: none !important; }
+  .says { min-height: 0; }
+  .ev { break-inside: avoid; }
+  .home .year { break-after: avoid; }
+  .side.empty { display: none; }
+  .tl { print-color-adjust: exact; }
+}
+
+@media (forced-colors: active) {
+  .field canvas { display: none; }
+  .field h1 { opacity: 1 !important; }
+  .swap input { appearance: auto; }
+  .row:is(:hover, :focus-visible, [aria-current]) { outline: 2px solid; }
+}

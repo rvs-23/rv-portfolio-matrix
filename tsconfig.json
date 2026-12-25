@@ -15,5 +15,5 @@
     "strict": false,
     "skipLibCheck": true
   },
-  "include": ["js", "tests", "paper", "scripts"]
+  "include": ["matrix", "portfolio", "tests"]
 }

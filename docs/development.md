@@ -6,6 +6,7 @@ How to set up the repo, run the checks, and ship. The two halves of the site hav
 
 - [Setup](#setup)
 - [Commands](#commands)
+- [Folders](#folders)
 - [URL map](#url-map)
 - [Release modes](#release-modes)
 - [Tests](#tests)
@@ -30,9 +31,9 @@ The dev server serves the home page at http://localhost:5173/ and the terminal a
 ```bash
 npm run dev          # dev server with live reload
 npm test             # every test
-npm run lint         # ESLint over js/, paper/ and scripts/
+npm run lint         # ESLint over matrix/ and portfolio/
 npm run typecheck    # tsc over the JSDoc types, no output
-npm run build        # dist/, then scripts/check-dist.mjs
+npm run build        # dist/, then tests/check-dist.mjs
 npm run preview      # serve dist/ locally
 ```
 
@@ -43,6 +44,17 @@ npm run build                           # as deployed: drafts tagged "in review"
 PAPER_PUBLISH=preview npm run build     # the same, with a banner and noindex
 PAPER_PUBLISH=production npm run build  # strict: fails if a draft remains
 ```
+
+## Folders
+
+| Folder | What is in it |
+|---|---|
+| `content/` | What the portfolio says: the timeline, walkthroughs, figures |
+| `portfolio/` | The code that turns it into pages |
+| `matrix/` | The terminal, whole: page, code, styles |
+| `public/` | Files served as they are: preview pictures, the terminal's settings |
+| `tests/` | Tests, and the check that runs after every build |
+| `docs/` | These pages |
 
 ## URL map
 
@@ -68,7 +80,7 @@ The whole site is always built. `PAPER_PUBLISH` only decides how unfinished copy
 | `preview` | Shown, tagged "in review" | `noindex` and a banner on every page | Pull-request previews |
 | `production` | Fail the build, by name | Indexed, with a sitemap | The live site once every draft flag is cleared |
 
-Any other value fails the build. `npm run dev` follows the same variable. After every build, [`scripts/check-dist.mjs`](../scripts/check-dist.mjs) confirms that `dist/` is whole: a home page, a page for every walkthrough, no orphan pages, no dead internal links, the preview picture, a valid feed, `noindex` only in preview, no draft tag in production, and the terminal intact at `/matrix/`.
+Any other value fails the build. `npm run dev` follows the same variable. After every build, [`tests/check-dist.mjs`](../tests/check-dist.mjs) confirms that `dist/` is whole: a home page, a page for every walkthrough, no orphan pages, no dead internal links, the preview picture, a valid feed, `noindex` only in preview, no draft tag in production, and the terminal intact at `/matrix/`.
 
 ## Tests
 

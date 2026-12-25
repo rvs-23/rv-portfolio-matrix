@@ -40,8 +40,8 @@ holds information *about* the page. Two kinds matter here.
 First, the `<link>` tags load CSS files and fonts. Find these:
 
 ```html
-<link rel="stylesheet" href="/css/style.css" />
-<link rel="stylesheet" href="/css/themes.css" />
+<link rel="stylesheet" href="/matrix/css/style.css" />
+<link rel="stylesheet" href="/matrix/css/themes.css" />
 ```
 
 Those two lines are why the page has any appearance at all. We read both files
@@ -91,7 +91,7 @@ is one layer of the page.
 At the very bottom, find:
 
 ```html
-<script type="module" src="/js/main.js"></script>
+<script type="module" src="/matrix/js/main.js"></script>
 ```
 
 That one line loads the JavaScript. `type="module"` means the file may `import`
@@ -122,7 +122,7 @@ until two rules fight; then it is the first thing to check.
 
 ## A guided tour of style.css
 
-Open `css/style.css`. It is long, but you only need five ideas from it.
+Open `matrix/css/style.css`. It is long, but you only need five ideas from it.
 
 ### Custom properties (theme variables)
 
@@ -200,7 +200,7 @@ file is the shared baseline; this block is the phone-only override.
 
 ## themes.css: the entire theming system
 
-Open `css/themes.css`. This is where the payoff of custom properties lands.
+Open `matrix/css/themes.css`. This is where the payoff of custom properties lands.
 
 At the top, one rule targets *any* body whose class contains `theme-`:
 
@@ -278,11 +278,11 @@ Hints only. Each is small and lives in the files above.
 1. **Add a 12th theme.** Copy one `body.theme-*` block in `themes.css`, rename the
    class, and pick new colors. For the `theme` command to accept the name, it
    must also be listed where the command validates themes (`availableThemes` in
-   `js/config/index.js`, revisited in part 2). Which variables must a theme set
+   `matrix/js/config/index.js`, revisited in part 2). Which variables must a theme set
    for the rain color to change too?
 
 2. **Change the terminal's default size.** The panel's width and height are
-   set on `.content-container` in `css/style.css`, with other values for phones
+   set on `.content-container` in `matrix/css/style.css`, with other values for phones
    and tablets further down. Adjust them, then run `term size 60vw 60vh`. Why
    does the command win over the stylesheet, and what does `term size reset` do?
 

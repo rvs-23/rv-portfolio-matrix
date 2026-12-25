@@ -4,7 +4,7 @@
 part covers the JavaScript that reads your keystrokes, runs commands, and paints
 the rain. It assumes you can program but are new to the browser.
 
-## ES modules: the js/ tree as a map
+## ES modules: the matrix/js/ tree as a map
 
 The code is split into small files called **modules**. A module uses `export` to
 publish a value and `import` to pull one in from another file, so each file names
@@ -20,7 +20,7 @@ import { getAllCommands } from "./commands/0_index.js";
 `{ getAllCommands }`). Here is the layout, grouped by job:
 
 ```
-js/
+matrix/js/
   main.js                     Entry point: boots everything (below)
   config/index.js             Static config: user details, themes, terminal sizes
   utils.js                    Small shared helpers (tree render, fuzzy match)
@@ -257,7 +257,7 @@ into a preset, and a new preset needs no code at all.
 
 ```mermaid
 flowchart TD
-    %% caption: The boot sequence in js/main.js.
+    %% caption: The boot sequence in matrix/js/main.js.
     A[Fetch rain.json + content JSON] --> B[Build commandContext]
     B --> C[Init terminal: wire input, print welcome]
     C --> D[Start rain engine]
@@ -279,11 +279,11 @@ single static frame and never begins the loop (the still frame from part 1).
 
 Hints only.
 
-1. **Add a `hello` command end-to-end.** Create `js/commands/hello.js` exporting a
+1. **Add a `hello` command end-to-end.** Create `matrix/js/commands/hello.js` exporting a
    default `function helloCommand(args, context)` that calls
    `context.appendToTerminal(...)`. Then register it: `import` it in
-   `js/commands/0_index.js` and add a line to the returned object. Add a help row
-   in `help.commandList` (`js/config/index.js`) and a manual entry in
+   `matrix/js/commands/0_index.js` and add a line to the returned object. Add a help row
+   in `help.commandList` (`matrix/js/config/index.js`) and a manual entry in
    `public/config/content/manPages.json`. Which of those four files does the
    command *need* to run, and which just make it discoverable? (Then run
    `npm test` without the help row or man page and read what fails.)
