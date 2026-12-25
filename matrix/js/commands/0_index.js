@@ -9,26 +9,23 @@ import askCommand from "./ask.js";
 import bluepillCommand from "./bluepill.js";
 import clearCommand from "./clear.js";
 import contactCommand from "./contact.js";
-import dateCommand from "./date.js";
 import decodeCommand from "./decode.js";
 import downloadCvCommand from "./download.js";
 import eeCommand from "./ee.js";
 import helpCommand from "./help.js";
+import hideCommand from "./hide.js";
 import hobbiesCommand from "./hobbies.js";
-import manCommand from "./man.js";
 import nospoonCommand from "./nospoon.js";
 import notesCommand from "./notes.js";
 import rainCommand from "./rain.js";
 import redpillCommand from "./redpill.js";
 import resetCommand from "./reset.js";
 import wallpaperCommand from "./wallpaper.js";
-import searchCommand from "./search.js";
 import skillsCommand from "./skills.js";
 import skillTreeCommand from "./skilltree.js";
 import sudoCommand from "./sudo.js";
 import termCommand from "./term.js";
 import themeCommand from "./theme.js";
-import toggleTermCommand from "./toggleterm.js";
 import wakeCommand from "./wake.js";
 import whoamiCommand from "./whoami.js";
 
@@ -46,12 +43,20 @@ export const HIDDEN_COMMANDS = new Set([
   "nospoon",
 ]);
 
+/** Older names that still work. Only the new ones are offered. */
+export const ALIASES = {
+  man: "help",
+  search: "ask",
+  screenshot: "wallpaper",
+  toggleterm: "hide",
+};
+
 /**
  * Assembles all command functions into a single object.
  * @returns {object} An object mapping command names to their functions.
  */
 export function getAllCommands() {
-  return {
+  const commands = {
     // Portfolio
     whoami: whoamiCommand,
     skills: skillsCommand,
@@ -63,21 +68,17 @@ export function getAllCommands() {
 
     // Utility
     help: helpCommand,
-    man: manCommand,
     clear: clearCommand,
-    search: searchCommand,
     ask: askCommand,
-    date: dateCommand,
     download: downloadCvCommand,
     wallpaper: wallpaperCommand,
-    screenshot: wallpaperCommand,
     reset: resetCommand,
 
     // Customization
     theme: themeCommand,
     rain: rainCommand,
     term: termCommand,
-    toggleterm: toggleTermCommand,
+    hide: hideCommand,
 
     // Easter eggs (hidden from help)
     ee: eeCommand,
@@ -88,4 +89,6 @@ export function getAllCommands() {
     bluepill: bluepillCommand,
     nospoon: nospoonCommand,
   };
+  for (const [alias, name] of Object.entries(ALIASES)) commands[alias] = commands[name];
+  return commands;
 }

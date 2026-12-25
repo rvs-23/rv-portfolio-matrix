@@ -151,8 +151,8 @@ startup by `dataLoader.js` and handed to the code as plain objects:
 
 - `public/config/rain.json` defines the rain: its default numbers, the glyph
   characters, the named presets, and the valid range for each parameter.
-- `public/config/content/manPages.json` holds the text `man <command>` prints.
-  The `man` command just looks the name up in this object and formats whatever it
+- `public/config/content/manPages.json` holds the text `help <command>` prints.
+  `man.js` just looks the name up in this object and formats whatever it
   finds; it has no per-command knowledge baked in.
 
 This split is worth naming: **config is data, behavior is code**. The engine
@@ -283,7 +283,7 @@ Hints only.
    default `function helloCommand(args, context)` that calls
    `context.appendToTerminal(...)`. Then register it: `import` it in
    `matrix/js/commands/0_index.js` and add a line to the returned object. Add a help row
-   in `help.commandList` (`matrix/js/config/index.js`) and a manual entry in
+   in `help.groups` (`matrix/js/config/index.js`) and a manual entry in
    `public/config/content/manPages.json`. Which of those four files does the
    command *need* to run, and which just make it discoverable? (Then run
    `npm test` without the help row or man page and read what fails.)

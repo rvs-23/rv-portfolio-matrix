@@ -1,19 +1,17 @@
 // @ts-check
 /**
  * @file matrix/js/commands/man.js
- * Handles the 'man' command, displaying manual pages for other commands.
+ * One command's manual page, from manPages.json. `help <command>` shows it.
  */
 
+import { closestName } from "../closest.js";
+import { choices, problem, runLink } from "../print.js";
 import { escapeHtml, own } from "../utils.js";
-import { HIDDEN_COMMANDS } from "./0_index.js";
-
-// Command aliases that share another command's manual page.
-// Exported for the contract smoke test.
-export const MAN_ALIASES = { screenshot: "wallpaper" };
+import { ALIASES, HIDDEN_COMMANDS } from "./0_index.js";
 
 /**
  * Man page names safe to advertise: hidden eggs (decode, sudo) keep their
- * pages for `man decode` typed in full, but never appear in lists,
+ * pages for `help decode` typed in full, but never appear in lists,
  * suggestions or completion.
  * @param {object | null | undefined} manPages
  * @returns {string[]} Sorted page names.
@@ -24,97 +22,37 @@ export function listedManPages(manPages) {
     .sort();
 }
 
-export default function manCommand(args, context) {
-  const { appendToTerminal, manPages } = context;
+/** "theme amber   - Switches to amber." is a command to tap, and its note. */
+function example(/** @type {string} */ line) {
+  const [, command, note] = /^(.+?)\s+- (.+)$/.exec(line) ?? [null, line, ""];
+  return { command, note };
+}
 
-  if (!args || args.length === 0) {
-    appendToTerminal(
-      "<div class='output-error'>Usage: man &lt;command_name&gt;</div>",
-      "output-error-wrapper",
-    );
-    appendToTerminal("<div>Example: man theme</div>", "output-text-wrapper");
-    const listed = listedManPages(manPages);
-    if (listed.length > 0) {
-      const availableManPages = listed.join(", ");
-      appendToTerminal(
-        `<div>Available man pages for: ${escapeHtml(availableManPages)}</div>`,
-        "output-text-wrapper",
-      );
-    } else {
-      appendToTerminal(
-        "<div>No manual pages loaded or defined. Check 'public/config/content/manPages.json'.</div>",
-        "output-text-wrapper",
-      );
-    }
-    return;
-  }
+const SECTIONS = ["name", "synopsis", "description", "arguments", "examples", "notes"];
 
-  const requested = args[0].toLowerCase();
-  const commandName = own(MAN_ALIASES, requested) || requested;
-  const page = own(manPages, commandName);
-
+/** @param {string} name @param {any} context */
+export function showManual(name, { appendToTerminal, manPages }) {
+  const page = own(manPages, own(ALIASES, name) ?? name);
   if (!page) {
+    const close = closestName(name, listedManPages(manPages));
     appendToTerminal(
-      `<div class='output-error'>No manual entry for ${escapeHtml(commandName)}</div>`,
-      "output-error-wrapper",
+      problem(
+        `There is no command called '${name}'.`,
+        close ? `Did you mean ${runLink(`help ${close}`)}?` : `Try ${runLink("help")}.`,
+      ),
     );
-    const suggestions = listedManPages(manPages).filter((key) =>
-      key.includes(commandName),
-    );
-    if (suggestions.length > 0) {
-      appendToTerminal(
-        `<div>Did you mean one of these: ${suggestions.join(", ")}?</div>`,
-        "output-text-wrapper",
-      );
-    }
     return;
   }
 
-  let htmlOutput = `<div class="output-manpage-wrapper">`;
-
-  // Standard sections
-  const sections = [
-    "name",
-    "synopsis",
-    "description",
-    "arguments",
-    "examples",
-    "notes",
-  ];
-  const customSectionOrder = ["available_themes"]; // Add other custom ordered sections here
-
-  sections.forEach((sectionKey) => {
-    if (page[sectionKey]) {
-      htmlOutput += `<div class="output-manpage-header" data-section="${sectionKey}">${sectionKey.toUpperCase()}</div>`;
-      if (sectionKey === "examples" && Array.isArray(page.examples)) {
-        page.examples.forEach((example) => {
-          htmlOutput += `<div class="output-manpage-example">${escapeHtml(example)}</div>`;
-        });
-      } else {
-        htmlOutput += `<div class="output-manpage-section-body">${escapeHtml(String(page[sectionKey])).replace(/\n/g, "<br/>")}</div>`;
-      }
-    }
+  const sections = SECTIONS.filter((key) => page[key]).map((key) => {
+    const body =
+      key === "examples"
+        ? choices(page.examples.map(example))
+        : escapeHtml(page[key]);
+    return (
+      `<div class="output-manpage-header" data-section="${key}">${key}</div>` +
+      `<div class="output-manpage-section-body">${body}</div>`
+    );
   });
-
-  // Handle any other custom fields not in standard sections or custom order
-  Object.keys(page).forEach((key) => {
-    if (!sections.includes(key) && !customSectionOrder.includes(key)) {
-      const header = key.toUpperCase().replace(/_/g, " ");
-      htmlOutput += `<div class="output-manpage-header">${header}</div>`;
-      htmlOutput += `<div class="output-manpage-section-body">${escapeHtml(String(page[key])).replace(/\n/g, "<br/>")}</div>`;
-    }
-  });
-
-  // Handle custom ordered sections (like 'available_themes' for the 'theme' command)
-  customSectionOrder.forEach((sectionKey) => {
-    if (page[sectionKey]) {
-      const header = sectionKey.toUpperCase().replace(/_/g, " ");
-      htmlOutput += `<div class="output-manpage-header">${header}</div>`;
-      htmlOutput += `<div class="output-manpage-section-body">${escapeHtml(String(page[sectionKey])).replace(/\n/g, "<br/>")}</div>`;
-    }
-  });
-
-  htmlOutput += `</div>`;
-  // Using a more specific container class for the whole man page output
-  appendToTerminal(htmlOutput, "output-manpage-container");
+  appendToTerminal(`<div class="output-manpage-wrapper">${sections.join("")}</div>`);
 }

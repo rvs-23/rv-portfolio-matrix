@@ -18,7 +18,6 @@ export const user = {
 };
 
 // Terminal settings.
-// Merged from previous steps
 export const terminal = {
   initialOpacity: 0.55,
   konamiCodeSequence: [
@@ -39,14 +38,6 @@ export const terminal = {
     large: "15px",
     minPx: 7,
     maxPx: 28,
-  },
-  messages: {
-    opacity_current: (val) => `Current terminal opacity: ${val}`,
-    opacity_unavailable: "Terminal opacity control not available.",
-    text_examples:
-      "Examples: term fontsize 13px, term fontsize small, term fontsize default, term fontsize large",
-    text_current: (val) => `Current terminal font size: ${val}`,
-    text_unavailable: "Terminal font size control not available.",
   },
 };
 
@@ -95,51 +86,6 @@ export const contact = {
   ],
 };
 
-// The `date` command.
-// Merged from previous steps
-export const date = {
-  aliases: {
-    utc: { iana: "Etc/UTC", desc: "Coordinated Universal Time..." },
-    gmt: { iana: "Etc/GMT", desc: "Greenwich Mean Time." },
-    est: { iana: "America/New_York", desc: "Eastern Standard Time..." },
-    edt: { iana: "America/New_York", desc: "Eastern Daylight Time..." },
-    cst: { iana: "America/Chicago", desc: "Central Standard Time..." },
-    cdt: { iana: "America/Chicago", desc: "Central Daylight Time..." },
-    mst: { iana: "America/Denver", desc: "Mountain Standard Time..." },
-    mdt: { iana: "America/Denver", desc: "Mountain Daylight Time..." },
-    pst: { iana: "America/Los_Angeles", desc: "Pacific Standard Time..." },
-    pdt: { iana: "America/Los_Angeles", desc: "Pacific Daylight Time..." },
-    ist: { iana: "Asia/Kolkata", desc: "Indian Standard Time." },
-    jst: { iana: "Asia/Tokyo", desc: "Japan Standard Time." },
-    aest: {
-      iana: "Australia/Sydney",
-      desc: "Australian Eastern Standard Time.",
-    },
-    bst: { iana: "Europe/London", desc: "British Summer Time." },
-    cet: { iana: "Europe/Paris", desc: "Central European Time." },
-  },
-  locale: "en-US",
-  options: {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    timeZoneName: "longOffset",
-    hour12: true,
-  },
-  messages: {
-    localTime: "Local Time",
-    hint: "Hint: Try 'date utc', 'date est', 'date ist', etc.",
-    unknown_alias: (alias) =>
-      `Unknown timezone alias: '${alias}'. Also failed as direct IANA name.`,
-    supported_aliases: (aliases) =>
-      `Supported aliases: ${aliases}. You can also try IANA timezone names.`,
-  },
-};
-
 // The `download` command.
 export const download = {
   cv: {
@@ -175,18 +121,8 @@ export const matrixQuotes = [
   "You are not the anomaly. You are the expected exception.",
 ];
 
-// Themes.
-// Single source of truth for the theme *name list*. The actual colours live in
-// matrix/css/themes.css (`body.theme-<name>`) — CSS is presentation. This registry is
-// the authority for which theme names exist, so `availableThemes`, the `theme`
-// tab-completion, and the `theme` man page all derive from it instead of each
-// keeping their own hardcoded copy.
-//
-// Keys are the theme names (used as `theme-<name>` body classes and in
-// `theme <name>`). `label` is a human-friendly display name for future UI.
-// A `palette` key is intentionally left out for now: without one, the rain
-// engine derives each theme's palette from its existing CSS variables, so
-// every theme keeps its current look. (Reserved for hand-tuned palettes later.)
+// The theme names. Their colours are in matrix/css/themes.css, as `body.theme-<name>`.
+// Lists, Tab completion and `theme <name>` all read this.
 export const themes = {
   amber: { label: "Amber" },
   crimson: { label: "Crimson" },
@@ -201,70 +137,45 @@ export const themes = {
   sakura: { label: "Sakura" },
 };
 
-// The `help` command.
+// The `help` command. `command` runs on a tap; `label` is what shows, if not the same.
 export const help = {
-  title: "AVAILABLE COMMANDS",
-  commandList: [
-    // Portfolio
-    { cmd: "whoami", display: "whoami", desc: "Display operator identification and profile." },
-    { cmd: "skills", display: "skills", desc: "List my key skills (summary)." },
-    { cmd: "skilltree [path]", display: "skilltree [path]", desc: "Explore skills. E.g., `skilltree se`." },
-    { cmd: "hobbies", display: "hobbies", desc: "List my hobbies and interests." },
-    { cmd: "contact", display: "contact", desc: "Show contact information." },
-    { cmd: "download cv", display: "download cv", desc: "Download my CV." },
-    { cmd: "about", display: "about", desc: "The plain, readable version of this site." },
-    { cmd: "notes", display: "notes", desc: "Recent notes and primers." },
-    // Customization
+  groups: [
     {
-      cmd: "theme <name>",
-      display: "theme <name>",
-      desc: (context) =>
-        `Change color scheme. Available: ${[...context.config.help.availableThemes].sort().join(", ")}.`,
+      title: "Me",
+      commands: [
+        { command: "whoami" },
+        { command: "skills" },
+        { command: "skilltree" },
+        { command: "hobbies" },
+        { command: "contact" },
+        { command: "download cv" },
+        { command: "about" },
+        { command: "notes" },
+      ],
     },
-    { cmd: "rain", display: "rain <subcommand>", desc: "Rain config: preset, font, size, gravity, glyphspeed, torch." },
-    { cmd: "term", display: "term <subcommand>", desc: "Terminal config: opacity, fontsize, size." },
-    { cmd: "toggleterm", display: "toggleterm", desc: "Hide/show terminal (Shortcut: Ctrl + \\)." },
-    // Utility
-    { cmd: "help", display: "help", desc: "Show this command list." },
-    { cmd: "man <command>", display: "man <command>", desc: "Show detailed manual for a command." },
-    { cmd: "clear", display: "clear", desc: "Clear terminal (keeps welcome)." },
-    { cmd: "search [keyword]", display: "search [keyword]", desc: "Fuzzy search across hobbies, skills, and commands." },
-    { cmd: "ask <question>", display: "ask <question>", desc: "Ask in plain English. Runs the command that fits best." },
-    { cmd: "date [timezone]", display: "date [timezone]", desc: "Display date/time. Optional: utc, est, etc." },
-    { cmd: "wallpaper [size]", display: "wallpaper [size]", desc: "Make a 4K wallpaper of the rain, with a button to save it." },
-    { cmd: "reset", display: "reset", desc: "Reset all preferences to defaults." },
+    {
+      title: "Rain",
+      commands: [
+        { command: "rain", note: "presets, glyphs, size, gravity, torch" },
+        { command: "theme", note: `${Object.keys(themes).length} colours` },
+        { command: "wallpaper", note: "the rain as a 4K picture" },
+      ],
+    },
+    {
+      title: "Terminal",
+      commands: [
+        { command: "term", note: "opacity, text size, window size" },
+        { command: "hide", note: "leave only the rain" },
+        { command: "clear", note: "empty the screen" },
+        // A stray tap must not wipe someone's settings, so this one explains first.
+        { command: "help reset", label: "reset", note: "forget every setting" },
+      ],
+    },
+    {
+      title: "Ask",
+      commands: [{ command: "ask", note: "or just type a question" }],
+    },
   ],
-  // Derived from the theme registry — the single source for theme names.
-  // Runtime shape is unchanged (an array of theme-name strings), so every
-  // existing reader (applyTheme validation, tab-completion, help text) works
-  // as before.
-  availableThemes: Object.keys(themes),
-};
-
-export const rainfont = {
-  messages: {
-    unknown: (name) =>
-      `Unknown font set: '${name}'. Type 'rain font' for options.`,
-  },
-};
-
-export const rainpreset = {
-  messages: {
-    no_presets: "No rain presets loaded or defined. Check config/rain.json.",
-    unknown_preset: (name) =>
-      `Unknown preset: '${name}'. Type 'rain preset' for options.`,
-    applying: (name, desc) => `Applying preset '${name}'... (${desc})`,
-  },
-};
-
-// The `resize` command.
-export const resize = {
-  validUnitsRegex: "^\\d+(\\.\\d+)?(px|%|vw|vh|em|rem)$",
-  messages: {
-    resize_unavailable: "Terminal resize function not available.",
-    invalid_units:
-      "Invalid size units. Use px, %, vw, vh, em, or rem (e.g., 600px, 80%).",
-  },
 };
 
 // The `whoami` command.
@@ -317,7 +228,7 @@ export const ask = {
   routes: [
     { keywords: ["who", "about", "yourself", "name", "rishav"], command: "whoami" },
     { keywords: ["skill", "tech", "stack", "python", "ml", "language", "tool", "framework"], command: "skills" },
-    { keywords: ["project", "built", "build", "made", "work", "experience", "done"], command: "whoami" },
+    { keywords: ["project", "built", "build", "made", "work", "experience", "done"], command: "about" },
     { keywords: ["contact", "reach", "email", "touch", "connect", "linkedin"], command: "contact" },
     { keywords: ["hobby", "hobbies", "interest", "fun", "music", "guitar"], command: "hobbies" },
     { keywords: ["resume", "cv", "download"], command: "download cv" },
@@ -326,8 +237,7 @@ export const ask = {
     { keywords: ["rain", "matrix", "animation", "background"], command: "rain" },
     { keywords: ["theme", "color", "colour", "dark", "look"], command: "theme" },
   ],
-  fallback:
-    "I don't have a direct answer for that. Try <span class='output-success'>help</span> for everything, or <span class='output-success'>whoami</span> to start.",
+  examples: ["what have you built", "how do I reach you", "python"],
 };
 
 // Phrases hidden in the rain.

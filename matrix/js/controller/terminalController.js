@@ -4,17 +4,15 @@
  * Manages terminal DOM elements, input, output, history, and related functionalities.
  */
 
-import {
-  getLevenshteinDistance,
-  getLongestCommonSubsequence,
-  isTouch,
-  own,
-} from "../utils.js";
+import { isTouch, own } from "../utils.js";
 import { recordEgg } from "../eggs.js";
 import { decodeReveal } from "../effects/decode.js";
-import { HIDDEN_COMMANDS } from "../commands/0_index.js";
+import { ALIASES, HIDDEN_COMMANDS } from "../commands/0_index.js";
+import { themes } from "../config/index.js";
+import { problem } from "../print.js";
 import { listedManPages } from "../commands/man.js";
 import { RAIN_SUBCOMMANDS, GRAVITY_LEVELS } from "../commands/rain.js";
+import { TERM_SUBCOMMANDS } from "../commands/term.js";
 
 const MAX_HISTORY = 100;
 
@@ -58,10 +56,9 @@ export function initializeTerminalController(
   state.commands = commands;
   state.getContext = commandContextFunc;
 
-  // Initialize available commands for autocomplete + did-you-mean. Hidden
-  // easter eggs are excluded from both — discoverable by lore only.
+  // Tab offers neither the hidden easter eggs nor the older names.
   state.autocomplete.commands = Object.keys(state.commands)
-    .filter((cmd) => !HIDDEN_COMMANDS.has(cmd))
+    .filter((cmd) => !HIDDEN_COMMANDS.has(cmd) && !Object.hasOwn(ALIASES, cmd))
     .sort();
 
   // Setup initial styles and welcome message
@@ -104,6 +101,12 @@ export function initializeTerminalController(
       }
     });
   }
+  // Names in the output that run when tapped (print.js).
+  state.elements.output?.addEventListener("click", (e) => {
+    const name = /** @type {HTMLElement} */ (e.target).closest("[data-run]");
+    if (!name || state.elements.input?.disabled) return;
+    runCommand(/** @type {HTMLElement} */ (name).dataset.run);
+  });
   if (state.elements.container) {
     state.elements.container.addEventListener("click", (e) => {
       if (!state.terminal.visible) return;
@@ -356,7 +359,7 @@ function handleAutocomplete() {
     const commandNamePart = currentFullInput.split(" ")[0].toLowerCase();
     if (
       currentFullInput.includes(" ") &&
-      state.autocomplete.commands.includes(commandNamePart)
+      Object.hasOwn(state.commands, commandNamePart)
     ) {
       // Argument completion — also mid-word ("rain preset c" + Tab), not only
       // after a trailing space. Pre-filtering by the partly-typed word keeps
@@ -421,63 +424,38 @@ export function getArgumentSuggestions(commandName, context, currentInput) {
   const completedParts = currentInput.endsWith(" ")
     ? inputParts.length
     : inputParts.length - 1;
-  // Copies before sorting: these lists are shared config arrays.
-  switch (commandName) {
+  switch (own(ALIASES, commandName) ?? commandName) {
     case "theme":
       // Single-argument commands: nothing to complete after the first arg.
-      if (completedParts >= 2) return [];
-      return [...(context.config?.help?.availableThemes || [])].sort();
+      return completedParts >= 2 ? [] : Object.keys(themes).sort();
     case "rain": {
-      if (completedParts <= 1) {
-        return [...RAIN_SUBCOMMANDS];
-      }
-      const rainSub = inputParts[1]?.toLowerCase();
-      if (rainSub === "preset") {
-        const presets = context.rainEngine?.presets ? Object.keys(context.rainEngine.presets) : [];
-        return presets.sort();
-      }
-      if (rainSub === "font") {
-        const fontSets = context.rainEngine?.fontSets ? Object.keys(context.rainEngine.fontSets) : [];
-        return fontSets.sort();
-      }
-      if (rainSub === "size") return ["reset"];
-      if (rainSub === "gravity") return ["off", ...Object.keys(GRAVITY_LEVELS)];
-      if (rainSub === "glyphspeed") return ["reset", "1", "3", "6", "10", "15", "20"];
-      if (rainSub === "torch") return ["on", "off"];
-      return [];
+      if (completedParts <= 1) return [...RAIN_SUBCOMMANDS];
+      const { presets = {}, fontSets = {} } = context.rainEngine ?? {};
+      const values = {
+        preset: Object.keys(presets).sort(),
+        font: Object.keys(fontSets).sort(),
+        size: ["reset"],
+        gravity: ["off", ...Object.keys(GRAVITY_LEVELS)],
+        glyphspeed: ["reset", "1", "3", "6", "10", "15", "20"],
+        torch: ["on", "off"],
+      };
+      return own(values, inputParts[1]?.toLowerCase()) ?? [];
     }
     case "term": {
-      if (completedParts <= 1) {
-        return ["opacity", "fontsize", "size"];
-      }
-      const termSub = inputParts[1]?.toLowerCase();
-      if (termSub === "opacity") return ["reset"];
-      if (termSub === "fontsize") return ["small", "default", "large"];
-      if (termSub === "size") return ["reset"];
-      return [];
+      if (completedParts <= 1) return [...TERM_SUBCOMMANDS];
+      const values = {
+        opacity: ["reset"],
+        fontsize: ["small", "default", "large"],
+        size: ["reset"],
+      };
+      return own(values, inputParts[1]?.toLowerCase()) ?? [];
     }
-    case "man":
-      if (completedParts >= 2) return [];
-      return listedManPages(context.manPages);
+    case "help":
+      return completedParts >= 2 ? [] : listedManPages(context.manPages);
     case "wallpaper":
-    case "screenshot":
-      if (completedParts >= 2) return [];
-      return Object.keys(context.config?.wallpaper?.sizes || {});
+      return completedParts >= 2 ? [] : Object.keys(context.config?.wallpaper?.sizes || {});
     case "download":
-      if (completedParts <= 1) return ["cv"];
-      return [];
-    case "date": {
-      if (completedParts >= 2) return [];
-      const timezoneAliases = context.dateCommandTimezoneAliases || [
-        "utc",
-        "est",
-        "pst",
-        "ist",
-        "jst",
-        "gmt",
-      ];
-      return [...timezoneAliases].sort();
-    }
+      return completedParts >= 2 ? [] : ["cv"];
     default:
       return [];
   }
@@ -500,98 +478,22 @@ async function processCommand(fullCommandText) {
   }
   if (currentPart) parts.push(currentPart);
 
-  const commandName = parts[0] ? parts[0].toLowerCase() : "";
-  const args = parts.slice(1);
+  if (!parts.length) return;
 
-  const commandFunc = Object.hasOwn(state.commands, commandName)
-    ? state.commands[commandName]
-    : undefined;
-  const commandContext = state.getContext();
-
-  if (typeof commandFunc === "function") {
-    try {
-      const result = commandFunc(args, commandContext);
-      if (result && typeof result.then === "function") {
-        await result;
-      }
+  const commandName = parts[0].toLowerCase();
+  const command = own(state.commands, commandName);
+  const context = state.getContext();
+  try {
+    if (command) {
+      await command(parts.slice(1), context);
       recordEgg(commandName); // no-op unless it's a tracked easter egg
-    } catch (err) {
-      console.error("Error executing command:", commandName, err);
-      appendToTerminal(
-        `<div class="output-error">Command Error: ${err.message || "Unknown error"}</div>`,
-      );
-    }
-  } else if (commandName) {
-    // Multi-word input that isn't a command reads like a question → route it
-    // through `ask` (local keyword matching) instead of a flat "not found".
-    // Same containment as the normal dispatch path: a throw here would
-    // otherwise reject processCommand's promise unhandled.
-    if (parts.length > 1 && typeof state.commands.ask === "function") {
-      try {
-        state.commands.ask(parts, commandContext);
-      } catch (err) {
-        console.error("Error executing command: ask", err);
-        appendToTerminal(
-          `<div class="output-error">Command Error: ${err.message || "Unknown error"}</div>`,
-        );
-      }
-      return;
-    }
-
-    const safeName = commandName.replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    appendToTerminal(
-      `<div class="output-error">Command not found: ${safeName}</div>`,
-    );
-
-    // Suggest closest match: prefix > normalized Levenshtein, LCS tiebreaker
-    let bestMatch = null;
-    let bestScore = Infinity;
-    let bestLcs = -1;
-    let bestDist = Infinity;
-    let closestRawMatch = null;
-    let closestRawDist = Infinity;
-    for (const cmd of state.autocomplete.commands) {
-      const dist = getLevenshteinDistance(commandName, cmd);
-      const lcs = getLongestCommonSubsequence(commandName, cmd);
-      let score;
-      if (cmd.startsWith(commandName) && commandName.length >= 2) {
-        score = (cmd.length - commandName.length) / cmd.length * 0.3;
-      } else if (commandName.startsWith(cmd)) {
-        score = 0.25;
-      } else {
-        const maxLen = Math.max(commandName.length, cmd.length);
-        score = maxLen > 0 ? dist / maxLen : 1;
-      }
-      // Primary: score. Tiebreak: higher LCS, then lower raw distance.
-      const better =
-        score < bestScore - 0.05 ||
-        (score <= bestScore + 0.05 &&
-          (lcs > bestLcs || (lcs === bestLcs && dist < bestDist)));
-      if (better) {
-        bestScore = Math.min(score, bestScore);
-        bestMatch = cmd;
-        bestLcs = lcs;
-        bestDist = dist;
-      }
-      if (dist < closestRawDist) {
-        closestRawDist = dist;
-        closestRawMatch = cmd;
-      }
-    }
-    // Short-string leniency: for inputs <=4 chars, accept raw distance <=2
-    if (commandName.length <= 4 && closestRawDist <= 2 && closestRawMatch) {
-      bestMatch = closestRawMatch;
-      bestScore = 0;
-    }
-    if (bestMatch && bestScore <= 0.5) {
-      appendToTerminal(
-        `<div>Did you mean '<span class="output-success">${bestMatch}</span>'? Type 'help' for all commands.</div>`,
-      );
     } else {
-      appendToTerminal(
-        `<div>Type 'help' for a list of available commands.</div>`,
-      );
+      // Anything that isn't a command is read as a question.
+      await state.commands.ask(parts, context);
     }
+  } catch (err) {
+    console.error("Error executing command:", commandName, err);
+    appendToTerminal(problem(`'${commandName}' went wrong: ${err.message || "unknown error"}`));
   }
 }
 
@@ -649,55 +551,40 @@ export function clearTerminalOutput() {
   }
 }
 
-/** The smallest window that can still be read and typed in, in px. */
-const MIN_SIZE = { width: 220, height: 160 };
-
-/** A CSS length in px, near enough to judge whether it is too small. */
-function toPx(length, along) {
-  const value = parseFloat(length);
-  if (/v?w$/i.test(length)) return (value * window.innerWidth) / 100;
-  if (/vh$/i.test(length)) return (value * window.innerHeight) / 100;
-  if (length.endsWith("%")) return (value * along) / 100;
-  return /em$/i.test(length) ? value * 16 : value;
-}
-
-export function resizeTerminalElement(width, height) {
-  if (
-    toPx(width, window.innerWidth) < MIN_SIZE.width ||
-    toPx(height, window.innerHeight) < MIN_SIZE.height
-  ) {
-    appendToTerminal(
-      `<div class='output-error'>Too small to use. The least is ${MIN_SIZE.width}px by ${MIN_SIZE.height}px.</div>`,
-    );
-    return;
-  }
-  Object.assign(state.elements.container.style, { width, height });
-  appendToTerminal(
-    `<div class='output-success'>Terminal resized to ${width} width, ${height} height.</div>`,
-  );
-}
-
-/** Back to the size the stylesheet gives this screen. */
-export function resetTerminalSize({ quiet = false } = {}) {
-  Object.assign(state.elements.container.style, { width: "", height: "" });
-  if (!quiet) {
-    appendToTerminal("<div class='output-success'>Terminal size reset.</div>");
-  }
-}
-
-/**
- * Restore terminal appearance (opacity, font size, window size) to startup
- * defaults — silently, with no per-setting output. Used by the `reset` command,
- * which otherwise left these CSS overrides in place despite claiming a full reset.
- */
+/** Back to the look the stylesheet and the settings give it. */
 export function resetTerminalAppearance() {
-  document.documentElement.style.setProperty(
-    "--terminal-opacity",
-    String(state.terminal.opacity),
-  );
-  // Drop the inline override so font size reverts to the CSS :root default.
-  document.documentElement.style.removeProperty("--terminal-font-size");
-  resetTerminalSize({ quiet: true });
+  setTerminalOpacity(state.terminal.opacity);
+  setTerminalFontSize("");
+  setTerminalSize("", "");
+}
+
+/** @param {string} width @param {string} height - CSS lengths; "" for the default. */
+export function setTerminalSize(width, height) {
+  Object.assign(state.elements.container.style, { width, height });
+}
+
+export function getTerminalSize() {
+  const { width, height } = state.elements.container.style;
+  return { width, height };
+}
+
+/** @param {number} share - 0 to 1 */
+export function setTerminalOpacity(share) {
+  document.documentElement.style.setProperty("--terminal-opacity", String(share));
+}
+
+export function getTerminalOpacity() {
+  const style = getComputedStyle(document.documentElement);
+  return parseFloat(style.getPropertyValue("--terminal-opacity"));
+}
+
+/** @param {string} size - A CSS size; "" for the default. */
+export function setTerminalFontSize(size) {
+  document.documentElement.style.setProperty("--terminal-font-size", size);
+}
+
+export function getTerminalFontSize() {
+  return document.documentElement.style.getPropertyValue("--terminal-font-size");
 }
 
 const TERMINAL_HIDDEN_MSG = "Terminal hidden. Restore: Ctrl + \\ or nav icon.";
@@ -780,135 +667,14 @@ export function toggleTerminalVisibility() {
   }
 }
 
-export function setTerminalOpacity(opacityValue) {
-  let newOpacity;
-  if (opacityValue === "reset") {
-    newOpacity = state.terminal.opacity;
-  } else {
-    let parsedInput = parseFloat(opacityValue);
-    if (isNaN(parsedInput)) {
-      appendToTerminal(
-        "<div class='output-error'>Invalid opacity value. Must be a number (e.g., 75 or 0.75) or 'reset'.</div>",
-      );
-      return;
-    }
-    if (parsedInput > 1 && parsedInput <= 100) {
-      newOpacity = parsedInput / 100;
-    } else if (parsedInput >= 0 && parsedInput <= 1) {
-      newOpacity = parsedInput;
-    } else {
-      appendToTerminal(
-        "<div class='output-error'>Opacity value out of range. Must be 0-100 or 0.0-1.0.</div>",
-      );
-      return;
-    }
+/** @param {string} name @returns {boolean} False if there is no such theme. */
+export function applyTheme(name) {
+  if (!own(themes, name)) return false;
+  for (const className of [...document.body.classList]) {
+    if (className.startsWith("theme-")) document.body.classList.remove(className);
   }
-  newOpacity = Math.max(0, Math.min(1, newOpacity));
-  document.documentElement.style.setProperty(
-    "--terminal-opacity",
-    String(newOpacity),
-  );
-  appendToTerminal(
-    `<div class='output-success'>Terminal opacity set to ${(newOpacity * 100).toFixed(0)}%.</div>`,
-  );
-}
-
-/**
- * Resolve a `term fontsize` argument to a CSS size — pure, so the contract
- * test can feed it hostile keys. Named sizes are own-property lookups.
- * @param {string} sizeInput
- * @param {Record<string, any>} fontSizesConfig
- * @returns {{ size: string } | { error: string }}
- */
-export function resolveTerminalFontSize(sizeInput, fontSizesConfig) {
-  const inputSize = sizeInput.toLowerCase();
-  const named = own(fontSizesConfig, inputSize);
-
-  if (typeof named === "string") {
-    return { size: named };
-  }
-  if (/^\d+(\.\d+)?(px|em|rem)$/i.test(inputSize)) {
-    const px = parseFloat(inputSize) * (inputSize.endsWith("px") ? 1 : 16);
-    if (px < fontSizesConfig.minPx || px > fontSizesConfig.maxPx) {
-      return {
-        error: `Size out of range. Use ${fontSizesConfig.minPx}px to ${fontSizesConfig.maxPx}px.`,
-      };
-    }
-    return { size: inputSize };
-  }
-  return {
-    error:
-      "Invalid size. Use 'small', 'default', 'large', or a value like '10px', '1.2em'.",
-  };
-}
-
-export function setTerminalFontSize(sizeInput) {
-  const context = state.getContext();
-  const result = resolveTerminalFontSize(
-    sizeInput,
-    context.config.terminal.fontSizes,
-  );
-
-  if ("error" in result) {
-    appendToTerminal(`<div class='output-error'>${result.error}</div>`);
-    return;
-  }
-  document.documentElement.style.setProperty("--terminal-font-size", result.size);
-  appendToTerminal(
-    `<div class='output-success'>Terminal font size set to ${result.size}.</div>`,
-  );
-}
-
-/**
- * @param {string} themeNameInput
- * @param {{ quiet?: boolean }} [opts] - `quiet` skips the success line.
- */
-export function applyTheme(themeNameInput, { quiet = false } = {}) {
-  const context = state.getContext();
-  const validSpecificThemes = context.config.help.availableThemes;
-
-  const showThemeUsage = () => {
-    const currentThemeClass =
-      Array.from(document.body.classList).find((cls) =>
-        cls.startsWith("theme-"),
-      ) || "theme-green";
-    appendToTerminal(
-      "<div class='output-error'>Usage: theme &lt;name&gt;</div>",
-    );
-    appendToTerminal(
-      `<div>Available themes: ${[...validSpecificThemes].sort().join(", ")}.</div>`,
-    );
-    appendToTerminal(
-      `<div>Current theme: ${currentThemeClass.replace("theme-", "")}</div>`,
-    );
-  };
-
-  if (!themeNameInput) {
-    showThemeUsage();
-    return false;
-  }
-
-  if (validSpecificThemes.includes(themeNameInput)) {
-    document.body.classList.forEach((className) => {
-      if (className.startsWith("theme-")) {
-        document.body.classList.remove(className);
-      }
-    });
-    const targetThemeClass = `theme-${themeNameInput}`;
-    document.body.classList.add(targetThemeClass);
-    if (!quiet) {
-      appendToTerminal(
-        `<div class='output-success'>Theme set to ${targetThemeClass.replace("theme-", "")}.</div>`,
-      );
-    }
-    return true;
-  } else {
-    appendToTerminal(
-      `<div class='output-error'>Error: Theme "${themeNameInput.replace(/</g, "&lt;").replace(/>/g, "&gt;")}" not found.</div>`,
-    );
-    showThemeUsage();
-    return false;
-  }
+  document.body.classList.add(`theme-${name}`);
+  return true;
 }
 
 export function getCurrentThemeName() {
