@@ -1,8 +1,8 @@
 /**
  * @file scripts/check-dist.mjs
  * Post-build check (npm postbuild): dist/ is a whole site. The home page and
- * every listed page exist, no page is orphaned, the feed is valid, and the
- * terminal is intact at /matrix/.
+ * every listed page exist, no page is orphaned, every internal link lands
+ * somewhere, the feed is valid, and the terminal is intact at /matrix/.
  */
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -34,6 +34,19 @@ for (const url of built) expect(pages.includes(url) || HIDDEN.includes(url), `or
 for (const url of HIDDEN) {
   expect(has(`.${url}index.html`) && read(`.${url}index.html`).includes('content="noindex"'), `hidden page missing, or indexed: ${url}`);
   if (has("sitemap.xml")) expect(!read("sitemap.xml").includes(url), `hidden page in the sitemap: ${url}`);
+}
+
+// Every link inside the site leads to a file, and every #anchor to an id.
+const fileOf = (path) => `.${path}${path.endsWith("/") ? "index.html" : ""}`;
+for (const page of ["/", "/404.html", ...built]) {
+  // Code samples quote HTML (`href="/css/…"`); only real links count.
+  const html = read(fileOf(page)).replace(/<pre>[\s\S]*?<\/pre>|<code>[\s\S]*?<\/code>/g, "");
+  for (const [, href] of html.matchAll(/href="([/#][^"]*)"/g)) {
+    const [path, anchor] = href.split("#");
+    const file = fileOf(path || page);
+    const lands = has(file) && (!anchor || read(file).includes(`id="${decodeURIComponent(anchor)}"`));
+    expect(lands, `dead link on ${page}: ${href}`);
+  }
 }
 
 expect(/^<\?xml[\s\S]*<rss version="2\.0">[\s\S]*<\/rss>\s*$/.test(read("feed.xml")), "feed.xml is not RSS");

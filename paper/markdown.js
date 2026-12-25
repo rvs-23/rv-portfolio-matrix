@@ -137,6 +137,25 @@ function paperDialect({ file, figuresDir, figureCounter, resolveLink }) {
   };
 }
 
+/**
+ * Remark plugin: gives each heading an id made from its words, as GitHub does,
+ * so `[see below](#how-it-works)` has somewhere to go.
+ */
+function headingIds() {
+  return (tree) => {
+    const used = new Set(["main"]); // the page's own id
+    visit(tree, "heading", (node) => {
+      let words = "";
+      visit(node, (part) => void (words += part.type === "text" || part.type === "inlineCode" ? part.value : ""));
+      const slug = words.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, "").trim().replace(/\s+/g, "-") || "section";
+      let id = slug;
+      for (let n = 1; used.has(id); n++) id = `${slug}-${n}`;
+      used.add(id);
+      node.data = { ...node.data, hProperties: { id } };
+    });
+  };
+}
+
 /** mdast node that renders as <figure> with the inline SVG and a caption. */
 function figureNode(svg, n, caption) {
   return {
@@ -159,11 +178,12 @@ function figureNode(svg, n, caption) {
 /**
  * Render Markdown to an HTML string.
  * @param {string} source
- * @param {{ file: string, figuresDir: string, figureStart?: number,
- *   resolveLink?: (url: string) => string }} opts
+ * @param {{ file: string, figuresDir: string, figureStart?: number, ownPage?: boolean,
+ *   resolveLink?: (url: string) => string }} opts `ownPage` gives headings ids;
+ *   on a page shared with other entries they could clash.
  * @returns {{ html: string, figures: number }}
  */
-export function renderMarkdown(source, { file, figuresDir, figureStart = 0, resolveLink }) {
+export function renderMarkdown(source, { file, figuresDir, figureStart = 0, ownPage = false, resolveLink }) {
   const figureCounter = { n: figureStart };
   const svgs = [];
   const processor = unified()
@@ -171,6 +191,7 @@ export function renderMarkdown(source, { file, figuresDir, figureStart = 0, reso
     .use(remarkGfm)
     .use(remarkDirective)
     .use(paperDialect, { file, figuresDir, figureCounter, resolveLink })
+    .use(ownPage ? [headingIds] : [])
     .use(remarkRehype, {
       // The one sanctioned raw-HTML path: our own inlined SVG figures, swapped
       // in after stringify via a placeholder comment.

@@ -55,7 +55,8 @@ export function generate({
   buildDate = new Date(),
   outDir = join(root, outName(dev)),
 }) {
-  // Validate before touching disk: a failed run leaves the last pages intact.
+  // Everything is checked and rendered before the disk is touched, so a failed
+  // run leaves the last pages intact.
   const content = loadContent(join(root, "content"));
   if (mode === "production") {
     // Draft notes are simply left out of production; anything else blocks it.
@@ -64,7 +65,6 @@ export function generate({
       throw new Error(`PAPER_PUBLISH=production but drafts remain: ${drafts.join(", ")}`);
     }
   }
-  rmSync(outDir, { recursive: true, force: true });
   const notes =
     mode === "production" ? content.notes.filter((n) => !n.draft) : content.notes;
   const ctx = {
@@ -91,6 +91,7 @@ export function generate({
   for (const project of content.projects) {
     pages.push([join(outDir, project.slug, "index.html"), projectPage(project, ctx)]);
   }
+  rmSync(outDir, { recursive: true, force: true });
   for (const [file, html] of pages) {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, html);
