@@ -36,21 +36,26 @@ flowchart LR
 
 ## Commands
 
-Type `help` for the list and `man <command>` for a command's manual. Those two are the full reference; this table is a starting point.
+Type `help` for the list and `help <command>` for a command's manual. Those two are the full reference; this table is a starting point. Underlined names in the output run when tapped.
 
 | Command | What it does |
 |---|---|
 | `whoami` | Print the profile: identity, brief, links. |
 | `skills`, `skilltree [path]` | List skills, or walk the tree. |
 | `about`, `notes` | Link to the timeline and list its notes. |
-| `theme <name>` | Switch the colour scheme. |
-| `rain <subcommand>` | Tune the rain: preset, font, size, gravity and more. |
-| `term <subcommand>` | Terminal opacity, font size and window size. |
-| `search [keyword]`, `ask <question>` | Find a command by keyword or plain English. |
-| `wallpaper [size]` | Make a wallpaper of the rain, 4K unless you name a size, with a button to save it. `screenshot` does the same. |
+| `theme [name]` | List the colour themes, or switch to one. |
+| `rain [part] [value]` | Show how the rain is set, or change its preset, font, size, gravity, torch. `rain reset` puts it back. |
+| `term [part] [value]` | The same for the terminal: opacity, text size, window size. |
+| `ask <question>` | Find the command, skill or hobby a question is about. Anything that is not a command is read as a question, so `ask` can be left out. |
+| `hide` | Leave only the rain. |
+| `wallpaper [size]` | Make a wallpaper of the rain, 4K unless you name a size, with a button to save it. |
 | `reset` | Put every preference back to default. |
 
-`/matrix/?cmd=<name>` runs one command on load. Only a registered command with no arguments is accepted, so a shared link cannot inject anything, and `reset` and `toggleterm` are refused. Theme and rain preset are remembered in `localStorage`.
+`/matrix/?cmd=<name>` runs one command on load. Only a registered command with no arguments is accepted, so a shared link cannot inject anything, and `reset` and `hide` are refused.
+
+Theme, rain preset, rain font, rain size, opacity, text size and window size are remembered in `localStorage`, all through [`settings.js`](../matrix/js/settings.js). `reset` forgets them.
+
+Older names still work but are not offered: `man`, `search`, `screenshot`, `toggleterm`. They are listed as `ALIASES` in `0_index.js`.
 
 A few commands are hidden: they work when typed in full but are left out of `help`, tab completion and "did you mean".
 
@@ -63,7 +68,7 @@ A few commands are hidden: they work when typed in full but are left out of `hel
 
 ## Add a command
 
-1. **Write it.** Create `matrix/js/commands/<name>.js` with a default export that takes `(args, context)` and prints with `context.appendToTerminal(html)`.
+1. **Write it.** Create `matrix/js/commands/<name>.js` with a default export that takes `(args, context)` and prints with `context.appendToTerminal(html)`. For titles, lists to tap, success and error lines, use the helpers in [`print.js`](../matrix/js/print.js), so every command looks and reads the same.
 
    ```js
    export default function pingCommand(_args, context) {
@@ -72,7 +77,7 @@ A few commands are hidden: they work when typed in full but are left out of `hel
    ```
 
 2. **Register it.** Import it in [`matrix/js/commands/0_index.js`](../matrix/js/commands/0_index.js) and add it to the object `getAllCommands` returns.
-3. **List it.** Add a line to `help.commandList` in [`matrix/js/config/index.js`](../matrix/js/config/index.js).
+3. **List it.** Add it to a group in `help` in [`matrix/js/config/index.js`](../matrix/js/config/index.js).
 4. **Document it.** Add a manual entry to [`public/config/content/manPages.json`](../public/config/content/manPages.json).
 
 `npm test` fails until steps 2 to 4 agree: every visible command needs a help line and a man page, and neither may name a command that does not exist. A command meant to stay secret goes in `HIDDEN_COMMANDS` instead of `help`.

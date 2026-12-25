@@ -277,7 +277,7 @@ Hints only. Each is small and lives in the files above.
 
 1. **Add a 12th theme.** Copy one `body.theme-*` block in `themes.css`, rename the
    class, and pick new colors. For the `theme` command to accept the name, it
-   must also be listed where the command validates themes (`availableThemes` in
+   must also be listed where the command validates themes (`themes` in
    `matrix/js/config/index.js`, revisited in part 2). Which variables must a theme set
    for the rain color to change too?
 

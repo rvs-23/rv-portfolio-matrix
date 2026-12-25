@@ -1,37 +1,22 @@
 /**
  * @file matrix/js/commands/reset.js
- * Resets all user preferences to factory defaults and clears session storage.
+ * Forgets everything the visitor chose, and puts the defaults back.
  */
 
-import { clearEggs } from "../eggs.js";
 import { setCrtMode } from "../controller/shortcuts.js";
+import { clearEggs } from "../eggs.js";
+import { done } from "../print.js";
+import { forgetAll } from "../settings.js";
 
 export default function resetCommand(_args, context) {
   const { appendToTerminal, terminalController, rainEngine } = context;
 
-  // Clear all persisted preferences
-  try {
-    localStorage.removeItem("rv_theme");
-    localStorage.removeItem("rv_preset");
-  } catch { /* storage unavailable */ }
+  forgetAll();
   clearEggs();
-
-  // Reset theme to green (quietly — the summary line below covers it)
-  terminalController.applyTheme("green", { quiet: true });
-  if (rainEngine) rainEngine.refreshColors();
-
-  // Reset rain preset to default (also restores the default rain font set)
-  if (rainEngine && rainEngine.applyPreset) {
-    rainEngine.applyPreset("default");
-  }
-
-  // Reset terminal appearance (opacity, font size, window size) to defaults
+  terminalController.applyTheme("green");
   terminalController.resetTerminalAppearance();
-
-  // Turn off CRT mode (Konami egg)
   setCrtMode(false);
+  rainEngine?.resetToDefaults(); // reads the theme's colours, so it comes after
 
-  appendToTerminal(
-    "<div class='output-success'>All preferences reset to defaults.</div>",
-  );
+  appendToTerminal(done("Everything is back to the defaults."));
 }

@@ -31,7 +31,7 @@ export function readWallpaperArgs(args, { sizes, minSide, maxSide }, byDefault =
     const found = typed ? { width: Number(typed[1]), height: Number(typed[2]) } : own(sizes, arg);
     if (!found || size) {
       return {
-        error: `Usage: wallpaper [${Object.keys(sizes).join(" | ")} | 3440x1440] [#seed]`,
+        error: `'${arg}' isn't a size. Use ${Object.keys(sizes).join(", ")}, or one like 3440x1440.`,
       };
     }
     size = found;

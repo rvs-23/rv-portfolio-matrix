@@ -4,7 +4,9 @@
     "synopsis": "whoami",
     "description": "Displays comprehensive information about the portfolio owner, including name, title, a detailed biography, main focus areas, and links to key online presences (GitHub, LinkedIn, Email).",
     "arguments": "None",
-    "examples": ["whoami              - Shows the full user profile."],
+    "examples": [
+      "whoami              - Shows the full user profile."
+    ],
     "notes": "Output is formatted into sections: IDENTIFICATION, PROFILE BRIEF, PRIMARY DIRECTIVES, NETWORK ACCESS."
   },
   "skills": {
@@ -12,7 +14,9 @@
     "synopsis": "skills",
     "description": "Displays a summarized list of the portfolio owner's key skills, categorized for overview. For detailed exploration, use the 'skilltree' command.",
     "arguments": "None",
-    "examples": ["skills             - Shows the summary of key skills."],
+    "examples": [
+      "skills             - Shows the summary of key skills."
+    ],
     "notes": "Data is sourced from 'public/config/content/skills.json'."
   },
   "skilltree": {
@@ -32,14 +36,18 @@
     "synopsis": "hobbies",
     "description": "Displays the portfolio owner's hobbies and interests, categorized for easy reading.",
     "arguments": "None",
-    "examples": ["hobbies            - Shows the list of hobbies and interests."]
+    "examples": [
+      "hobbies            - Shows the list of hobbies and interests."
+    ]
   },
   "contact": {
     "name": "contact - Display contact information.",
     "synopsis": "contact",
     "description": "Shows all channels to get in touch. Each contact method is presented as a labeled, clickable link.",
     "arguments": "None",
-    "examples": ["contact            - Displays all contact information."],
+    "examples": [
+      "contact            - Displays all contact information."
+    ],
     "notes": "Includes Email, LinkedIn, GitHub, and Medium (if configured)."
   },
   "about": {
@@ -47,14 +55,18 @@
     "synopsis": "about",
     "description": "Links to rvs23.dev: the home page, a timeline of work, study and projects with walkthroughs. It reads top to bottom and works without JavaScript.",
     "arguments": "None",
-    "examples": ["about              - Prints the link."]
+    "examples": [
+      "about              - Prints the link."
+    ]
   },
   "notes": {
     "name": "notes - List published notes.",
     "synopsis": "notes",
     "description": "Lists the notes and primers published on the home page, newest first, each with a link.",
     "arguments": "None",
-    "examples": ["notes              - Lists notes with links."],
+    "examples": [
+      "notes              - Lists notes with links."
+    ],
     "notes": "Also available as an RSS feed at /feed.xml."
   },
   "download": {
@@ -62,115 +74,74 @@
     "synopsis": "download cv",
     "description": "Initiates the download of a specified file. Currently supports downloading the CV.",
     "arguments": "cv: Downloads the Curriculum Vitae.",
-    "examples": ["download cv        - Attempts to download the CV."],
+    "examples": [
+      "download cv        - Attempts to download the CV."
+    ],
     "notes": "The CV link is configured in matrix/js/config/index.js. Browser pop-up blockers might interfere; the nav bar also contains a CV link."
   },
   "theme": {
     "name": "theme - Change the color theme.",
     "synopsis": "theme [theme_name]",
-    "description": "Switches the visual theme of the terminal and rain animation. Running without arguments lists available themes and shows the current one. Theme choice is saved and restored on reload.",
-    "arguments": "[theme_name]: Optional. Name of the theme to apply.",
+    "description": "Changes the colours of the terminal and the rain. On its own it lists the themes. Your choice is remembered.",
+    "arguments": "[theme_name]: Optional. The theme to switch to.",
     "examples": [
-      "theme              - Shows current theme and available options.",
-      "theme amber        - Switches to the amber theme.",
-      "theme neuralstorm  - Switches to the neural-storm theme."
+      "theme              - Lists the themes.",
+      "theme amber        - Switches to amber."
     ],
-    "available_themes": "amber, crimson, ember, ghost, green (default), inferno, midnight, neuralstorm, phantom, reloaded, sakura.",
-    "notes": "Theme changes also update the rain colors. Use 'reset' to revert to defaults. The theme list above mirrors the config theme registry. Press Tab after 'theme' to autocomplete the full set."
+    "notes": "Press Tab after 'theme' to go through the names."
   },
   "rain": {
     "name": "rain - Configure the Matrix rain animation.",
     "synopsis": "rain [subcommand] [value]",
-    "description": "Umbrella command for all rain customisation. Run 'rain' with no arguments to see current config. Each subcommand controls a different aspect of the rain.\n\nSubcommands:\n  preset      Apply a named visual preset\n  font        Switch the glyph set\n  size        Set glyph pixel size\n  gravity     Control fall acceleration\n  glyphspeed  Control glyph mutation rate\n  torch       Hide the rain except a spotlight around the cursor",
-    "arguments": "preset <name>              Apply a preset. Options: default, comet, storm, whisper, ancient, emberfall, rainfall, frozen.\nfont <name>                Switch font set: classic, resurrections, combined.\nsize <px> | reset          Set glyph size (8–40px), or reset to default.\ngravity <level> | off      Acceleration levels: moon, earth, jupiter.\nglyphspeed <1-30> | reset  Mutation rate. Lower = faster churn.\ntorch [on|off|<px>]        Toggle the spotlight, or set its radius (40–600px, turns it on).",
+    "description": "Changes how the rain looks and moves. On its own it shows how it is set now.\n\nSubcommands:\n  preset      Apply a named visual preset\n  font        Switch the glyph set\n  size        Set glyph pixel size\n  gravity     Control fall acceleration\n  glyphspeed  Control glyph mutation rate\n  torch       Hide the rain except a spotlight around the cursor\n  reset       Put everything back",
+    "arguments": "preset <name>              Apply a preset. Options: default, comet, storm, whisper, ancient, emberfall, rainfall, frozen.\nfont <name>                Switch font set: classic, resurrections, combined.\nsize <px> | reset          Set glyph size (8 to 40px), or go back to the preset's own.\ngravity <level> | off      Acceleration levels: moon, earth, jupiter.\nglyphspeed <1-30> | reset  Mutation rate. Lower = faster churn.\ntorch [on|off|<px>]        Toggle the spotlight, or set its radius (40 to 600px, turns it on).\nreset                      Default preset and font, torch off.",
     "examples": [
-      "rain                   - Shows current rain config.",
-      "rain preset storm      - Applies the 'storm' preset.",
-      "rain preset default    - Resets rain to default.",
-      "rain font classic      - Switches to the classic 1999 glyph set.",
-      "rain size 20           - Sets glyph size to 20px.",
-      "rain size reset        - Resets glyph size to default (16px).",
-      "rain gravity earth     - Natural gravitational pull.",
-      "rain gravity off       - Disables gravity.",
-      "rain glyphspeed 15     - Glyphs hold steady (deliberate pace).",
-      "rain glyphspeed 1      - Rapid character churn.",
-      "rain torch             - Toggles the cursor spotlight.",
-      "rain torch 250         - Spotlight on, 250px radius."
+      "rain                   - Shows how the rain is set.",
+      "rain preset storm      - Applies the storm preset.",
+      "rain font classic      - Switches to the 1999 characters.",
+      "rain size 20           - Makes the characters 20px.",
+      "rain size reset        - Goes back to the preset's own size.",
+      "rain gravity earth     - Streams speed up as they fall.",
+      "rain glyphspeed 15     - The characters change slowly.",
+      "rain torch             - Turns the torch on or off.",
+      "rain torch 250         - A torch 250px wide.",
+      "rain reset             - Puts everything back."
     ],
-    "notes": "Preset choice is saved to localStorage and restored on reload. Font set, gravity, glyphspeed and torch are session-only; gravity and glyphspeed also reset when the preset changes."
+    "notes": "Preset, font and size are remembered for your next visit. Gravity, glyph speed and the torch are not."
   },
   "term": {
     "name": "term - Configure the terminal appearance.",
     "synopsis": "term [subcommand] [value]",
-    "description": "Umbrella command for all terminal appearance settings. Run 'term' with no arguments to see current config.\n\nSubcommands:\n  opacity   Adjust background transparency\n  fontsize  Change text size\n  size      Resize the terminal window",
+    "description": "Changes how the terminal looks. On its own it shows how it is set now.\n\nSubcommands:\n  opacity   Adjust background transparency\n  fontsize  Change text size\n  size      Resize the terminal window",
     "arguments": "opacity <0-100 | reset>                    Set background opacity (e.g., 70 or 0.7).\nfontsize <size | small | default | large>  Set font size (e.g., 13px, large).\nsize <W> <H> | reset                       Resize terminal (e.g., 60vw 70vh), or reset.",
     "examples": [
-      "term                       - Shows current terminal config.",
-      "term opacity 80            - Sets terminal background to 80% opacity.",
-      "term opacity reset         - Resets opacity to default.",
-      "term fontsize large        - Sets font to large preset.",
-      "term fontsize 13px         - Sets font to 13 pixels.",
-      "term size 70vw 60vh        - Resizes terminal.",
-      "term size reset            - Resets terminal to default size."
+      "term                       - Shows how the terminal is set.",
+      "term opacity 80            - Makes the background 80% solid.",
+      "term fontsize large        - Makes the text larger.",
+      "term fontsize 13px         - Sets an exact text size.",
+      "term size 70vw 60vh        - Resizes the window.",
+      "term size reset            - Goes back to the usual size."
     ],
-    "notes": "Units for size: px, %, vw, vh, em, rem; at least 220px by 160px. Font size: 7px to 28px. PageUp and PageDown scroll the output."
-  },
-  "toggleterm": {
-    "name": "toggleterm - Hide or show the terminal.",
-    "synopsis": "toggleterm",
-    "description": "Toggles the visibility of the terminal window with a fade animation.",
-    "arguments": "None",
-    "examples": ["toggleterm         - Hides terminal if visible, shows if hidden."],
-    "notes": "Shortcut: Ctrl + \\ (Backslash)."
+    "notes": "All three are remembered for your next visit. Units for size: px, %, vw, vh, em, rem; at least 220px by 160px. Text size: 7px to 28px. PageUp and PageDown scroll the output."
   },
   "help": {
-    "name": "help - Display available commands.",
-    "synopsis": "help",
-    "description": "Lists all commands with short descriptions. For detailed documentation on any command, use 'man <command>'.",
-    "arguments": "None",
-    "examples": ["help               - Shows the command list."],
-    "notes": "Easter egg commands are intentionally hidden from this list. Type 'ee' to see them."
-  },
-  "man": {
-    "name": "man - Display manual pages for commands.",
-    "synopsis": "man <command_name>",
-    "description": "Shows the detailed manual page for a command: name, synopsis, description, arguments, examples, and notes. Run 'man' without arguments to list all available pages.",
-    "arguments": "<command_name>: The command to look up. For umbrella commands, 'man rain' covers all rain subcommands.",
+    "name": "help - List the commands, or explain one.",
+    "synopsis": "help [command]",
+    "description": "On its own, lists the commands. With a command, shows its manual. Tap any underlined name to run it.",
+    "arguments": "[command]: Optional. The command to explain.",
     "examples": [
-      "man rain           - Full documentation for all rain subcommands.",
-      "man term           - Full documentation for all term subcommands.",
-      "man theme          - Manual for the theme command.",
-      "man skilltree      - Manual for the skilltree command."
+      "help               - Lists the commands.",
+      "help rain          - Explains rain."
     ],
-    "notes": "Manual pages are defined in 'public/config/content/manPages.json'."
+    "notes": "'man' does the same."
   },
   "clear": {
     "name": "clear - Clear terminal output.",
     "synopsis": "clear",
     "description": "Clears all output from the terminal screen. The welcome message is redisplayed.",
     "arguments": "None",
-    "examples": ["clear              - Clears the terminal screen."]
-  },
-  "search": {
-    "name": "search - Fuzzy search across content.",
-    "synopsis": "search [keyword]",
-    "description": "Searches across skills, hobbies, and command names using Levenshtein distance for fuzzy matching. Useful for finding relevant commands or content without knowing exact names.",
-    "arguments": "[keyword]: Optional. The term to search for.",
     "examples": [
-      "search python      - Finds skills and commands related to 'python'.",
-      "search music       - Finds hobbies related to 'music'.",
-      "search rain        - Finds all rain-related commands."
-    ]
-  },
-  "date": {
-    "name": "date - Display current date and time.",
-    "synopsis": "date [timezone_alias]",
-    "description": "Shows the current local date and time. If a timezone alias is provided, it displays the time for that timezone.",
-    "arguments": "[timezone_alias]: Optional. A short alias: utc, gmt, est, pst, ist, jst, aest, bst, cet.",
-    "examples": [
-      "date               - Shows current local date and time.",
-      "date utc           - Shows Coordinated Universal Time.",
-      "date ist           - Shows Indian Standard Time."
+      "clear              - Clears the terminal screen."
     ]
   },
   "wallpaper": {
@@ -187,12 +158,11 @@
     "notes": "A seed gives the same picture only with the same size, theme, preset and font. 'screenshot' does the same."
   },
   "reset": {
-    "name": "reset - Reset all preferences to defaults.",
+    "name": "reset - Forget every setting.",
     "synopsis": "reset",
-    "description": "Clears all saved preferences from localStorage (theme, rain preset, discovered easter eggs) and restores: green theme, default rain preset and font, torch off, default terminal opacity / font size / window size. Session-only settings (gravity, glyphspeed) are also cleared.",
-    "arguments": "None",
+    "description": "Puts back the green theme, the default rain, and the terminal's usual size, opacity and text. Also forgets the secrets you have found.",
     "examples": [
-      "reset              - Restores everything to factory defaults."
+      "reset              - Puts everything back."
     ]
   },
   "decode": {
@@ -210,18 +180,30 @@
     "synopsis": "sudo <command>",
     "description": "A thematic command. Attempts to run a command with superuser privileges, which is always denied in this simulated terminal.",
     "arguments": "<command>: Any command string you wish to 'attempt' with sudo.",
-    "examples": ["sudo reboot        - Attempts to reboot (denied)."],
+    "examples": [
+      "sudo reboot        - Attempts to reboot (denied)."
+    ],
     "notes": "For thematic effect only. Listed under the 'ee' (easter eggs) command."
   },
   "ask": {
-    "name": "ask - Ask a plain-English question.",
+    "name": "ask - Ask in plain words.",
     "synopsis": "ask <question>",
-    "description": "Maps a natural-language question to the most relevant command using local keyword matching (no AI). Multi-word input that isn't a recognised command is routed here automatically.",
-    "arguments": "<question>: A plain-English question, e.g. 'what have you built'.",
+    "description": "Finds the command, skill or hobby your question is about. You can leave out 'ask': anything that isn't a command is read as a question.",
+    "arguments": "<question>: Any words, such as 'what have you built'.",
     "examples": [
-      "ask what have you built   - Routes to the projects/dossier.",
-      "ask how do I reach you    - Routes to contact."
+      "ask what have you built   - Shows where my projects are.",
+      "ask how do I reach you    - Shows my contacts.",
+      "ask python                - Finds it among my skills."
     ],
-    "notes": "Routing rules are defined in matrix/js/config/index.js (ask.routes)."
+    "notes": "It matches words. There is no AI behind it. 'search' does the same."
+  },
+  "hide": {
+    "name": "hide - Hide the terminal.",
+    "synopsis": "hide",
+    "description": "Leaves only the rain. Bring the terminal back with the first icon at the bottom, or Ctrl + \\.",
+    "examples": [
+      "hide               - Hides the terminal."
+    ],
+    "notes": "'toggleterm' does the same."
   }
 }

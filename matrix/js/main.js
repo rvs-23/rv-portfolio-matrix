@@ -18,7 +18,10 @@ import {
 } from "./controller/shortcuts.js";
 
 import { getAllCommands } from "./commands/0_index.js";
-import { own, renderTree } from "./utils.js";
+import { restoreRain } from "./commands/rain.js";
+import { chosenOpacity, restoreTerm } from "./commands/term.js";
+import { load, save } from "./settings.js";
+import { renderTree } from "./utils.js";
 import { sentientRainPhrases } from "./config/index.js";
 import { cleanLegacyUrl } from "./legacyLinks.js";
 
@@ -26,7 +29,7 @@ import { cleanLegacyUrl } from "./legacyLinks.js";
 const legacyTarget = cleanLegacyUrl(window.location.href);
 if (legacyTarget) window.history.replaceState(null, "", legacyTarget);
 
-function initTitleBarDots(tc) {
+function initTitleBarDots(tc, config) {
   const dots = document.querySelectorAll(".terminal-dot");
   if (dots.length < 3) return;
 
@@ -36,25 +39,20 @@ function initTitleBarDots(tc) {
     tc.toggleTerminalVisibility();
   });
 
-  // Yellow dot: toggle between reduced opacity (30%) and default. "Dimmed"
-  // is read from the live opacity, not a local flag, so `reset` and
-  // `term opacity` can't desync it.
+  // Yellow dot: see-through, and back. Read from the live opacity, not a
+  // local flag, so `reset` and `term opacity` can't put it out of step.
   const DIM_OPACITY = 0.3;
   dots[1].addEventListener("click", (e) => {
     e.stopPropagation();
-    const current = parseFloat(
-      getComputedStyle(document.documentElement).getPropertyValue(
-        "--terminal-opacity",
-      ),
-    );
-    const dimmed = Math.abs(current - DIM_OPACITY) < 0.005;
-    tc.setTerminalOpacity(dimmed ? "reset" : DIM_OPACITY);
+    const dimmed = Math.abs(tc.getTerminalOpacity() - DIM_OPACITY) < 0.005;
+    tc.setTerminalOpacity(dimmed ? chosenOpacity({ config }) : DIM_OPACITY);
   });
 
   // Green dot: reset terminal size to defaults
   dots[2].addEventListener("click", (e) => {
     e.stopPropagation();
-    tc.resetTerminalSize();
+    tc.setTerminalSize("", "");
+    save("window", null);
   });
 }
 
@@ -87,16 +85,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   const allData = await loadAllData();
   initializeLoaderScreen(allData.config.loader);
 
-  // Restore persisted theme before rain engine reads colors
-  const savedTheme = (() => {
-    try { return localStorage.getItem("rv_theme"); } catch { return null; }
-  })();
-  if (savedTheme && allData.config.help.availableThemes.includes(savedTheme)) {
-    document.body.classList.forEach((cls) => {
-      if (cls.startsWith("theme-")) document.body.classList.remove(cls);
-    });
-    document.body.classList.add(`theme-${savedTheme}`);
-  }
+  // The theme first: the rain reads its colours when it starts.
+  terminalController.applyTheme(load("theme") ?? "");
 
   // Rain is non-essential: if rain.json failed to load, disable it and keep
   // the terminal fully usable instead of crashing the whole app on the loader.
@@ -111,24 +101,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     console.error("Rain engine disabled:", err.message);
   }
 
-  // Restore persisted preset
-  const savedPreset = (() => {
-    try { return localStorage.getItem("rv_preset"); } catch { return null; }
-  })();
-  if (rainEngine && savedPreset && rainEngine.presets) {
-    if (own(rainEngine.presets, savedPreset)) {
-      rainEngine.applyPreset(savedPreset);
-    } else {
-      // Saved preset no longer exists (e.g. removed in an update) — clear the
-      // stale value so it doesn't linger in localStorage.
-      try {
-        localStorage.removeItem("rv_preset");
-      } catch {
-        /* storage unavailable */
-      }
-    }
-  }
+  if (rainEngine) restoreRain(rainEngine);
 
+  const registeredCommands = getAllCommands();
   const commandContext = {
     config: allData.config,
     userConfig: allData.config.user,
@@ -140,18 +115,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     rainEngine: rainEngine,
     renderTree: renderTree,
     mainContentContainer: document.getElementById("contentContainer"),
-    dateCommandTimezoneAliases: Object.keys(allData.config.date.aliases),
     isCrtActive: isCrtModeActive,
     getCurrentTheme: terminalController.getCurrentThemeName,
     paper: allData.paperIndex,
+    commandNames: Object.keys(registeredCommands),
   };
 
-  const registeredCommands = getAllCommands();
   terminalController.initializeTerminalController(
     allData,
     registeredCommands,
     () => commandContext,
   );
+  restoreTerm(commandContext);
 
   initializeShortcuts(allData, (isCrtActive) => {
     terminalController.appendToTerminal(
@@ -177,7 +152,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     )
       .toLowerCase()
       .replace(/[^a-z]/g, "");
-    const notByLink = ["reset", "toggleterm"];
+    const notByLink = ["reset", "hide", "toggleterm"];
     if (Object.hasOwn(registeredCommands, deepLinkCmd) && !notByLink.includes(deepLinkCmd)) {
       setTimeout(() => terminalController.runCommand(deepLinkCmd), 500);
     }
@@ -195,7 +170,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   // Title bar dot actions: close, minimize opacity, maximize size
-  initTitleBarDots(terminalController);
+  initTitleBarDots(terminalController, allData.config);
 
   // The rain starts behind the loader, already mid-stream, so the fade reveals
   // rain that is falling. It is non-essential: whatever goes wrong with it, the

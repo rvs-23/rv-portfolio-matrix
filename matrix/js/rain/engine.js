@@ -532,6 +532,12 @@ export default class RainEngine {
     };
   }
 
+  /** The preset in use as it comes, before any `rain size` or `rain gravity`. */
+  get presetConfig() {
+    const preset = own(this.presets, this.activePresetName);
+    return !preset || preset.isReset ? this.defaultConfig : preset.config;
+  }
+
   updateParameter(param, value) {
     const rule = this.validationRules[param];
     if (!rule) return false;

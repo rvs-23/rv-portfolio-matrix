@@ -1,0 +1,247 @@
+/** What the terminal's commands print and change, without a browser. */
+
+import { readFileSync } from "node:fs";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { closestName } from "../matrix/js/closest.js";
+import askCommand, { findInTrees } from "../matrix/js/commands/ask.js";
+import { getAllCommands } from "../matrix/js/commands/0_index.js";
+import rainCommand, { restoreRain } from "../matrix/js/commands/rain.js";
+import termCommand, { restoreTerm } from "../matrix/js/commands/term.js";
+import themeCommand from "../matrix/js/commands/theme.js";
+import * as config from "../matrix/js/config/index.js";
+import { forgetAll, load, save } from "../matrix/js/settings.js";
+
+const json = (path) => JSON.parse(readFileSync(new URL(`../public/config/${path}`, import.meta.url), "utf8"));
+const rainJson = json("rain.json");
+const skillsData = json("content/skills.json");
+const hobbiesData = json("content/hobbies.json");
+
+const store = new Map();
+beforeEach(() => {
+  store.clear();
+  vi.stubGlobal("localStorage", {
+    getItem: (key) => store.get(key) ?? null,
+    setItem: (key, value) => store.set(key, value),
+    removeItem: (key) => store.delete(key),
+  });
+  vi.stubGlobal("window", { innerWidth: 1000, innerHeight: 800 });
+});
+
+/** The parts of the engine the commands touch. */
+function fakeRain() {
+  return {
+    presets: rainJson.presets,
+    fontSets: rainJson.fontSets,
+    activePresetName: "default",
+    activeFontSet: "classic",
+    activeConfig: { ...rainJson.defaultConfig },
+    torch: false,
+    get presetConfig() {
+      return this.presets[this.activePresetName].config ?? rainJson.defaultConfig;
+    },
+    applyPreset(name) {
+      this.activePresetName = name;
+      this.activeConfig = { ...this.presetConfig };
+    },
+    resetToDefaults() {
+      this.applyPreset("default");
+      this.activeFontSet = "classic";
+      this.torch = false;
+    },
+    setFontSet(name) { this.activeFontSet = name; },
+    setTorch(on) { this.torch = on; },
+    setTorchRadius(px) { this.torchRadius = px; },
+    updateParameter(key, value) { this.activeConfig[key] = value; },
+    start: async () => true,
+  };
+}
+
+function run(command, line, extra = {}) {
+  const out = [];
+  command(line ? line.split(" ") : [], { appendToTerminal: (html) => out.push(html), config, ...extra });
+  return out.join("\n");
+}
+
+describe("rain", () => {
+  it("lists without an error, and marks the one in use", () => {
+    const rainEngine = fakeRain();
+    for (const line of ["", "preset", "font", "size", "gravity", "glyphspeed"]) {
+      expect(run(rainCommand, line, { rainEngine }), line).not.toMatch(/output-error/);
+    }
+    expect(run(rainCommand, "font", { rainEngine })).toMatch(/data-run="rain font classic" aria-current/);
+  });
+
+  it("refuses loose input and changes nothing", () => {
+    const rainEngine = fakeRain();
+    const before = JSON.stringify(rainEngine);
+    for (const line of ["torch banana", "torch 20", "size 20abc", "size 7", "size 41", "glyphspeed 0", "glyphspeed 3x", "gravity mars", "nonsense"]) {
+      expect(run(rainCommand, line, { rainEngine }), line).toMatch(/output-error/);
+    }
+    expect(JSON.stringify(rainEngine)).toBe(before);
+    expect(store.size).toBe(0);
+  });
+
+  it("size reset goes back to the preset's own size", () => {
+    const rainEngine = fakeRain();
+    run(rainCommand, "preset comet", { rainEngine });
+    run(rainCommand, "size 30", { rainEngine });
+    expect(load("size")).toBe("30");
+    run(rainCommand, "size reset", { rainEngine });
+    expect(rainEngine.activeConfig.font).toBe(rainJson.presets.comet.config.font);
+    expect(load("size")).toBeNull();
+  });
+
+  it("comes back as it was left", () => {
+    const left = fakeRain();
+    for (const line of ["preset storm", "font combined", "size 22"]) run(rainCommand, line, { rainEngine: left });
+    const back = fakeRain();
+    restoreRain(back);
+    expect([back.activePresetName, back.activeFontSet, back.activeConfig.font]).toEqual(["storm", "combined", 22]);
+  });
+
+  it("ignores saved values that no longer make sense", () => {
+    save("preset", "constructor");
+    save("font", "gone");
+    save("size", "999");
+    const rainEngine = fakeRain();
+    restoreRain(rainEngine);
+    expect(rainEngine).toMatchObject({ activePresetName: "default", activeFontSet: "classic" });
+    expect(rainEngine.activeConfig.font).toBe(rainJson.defaultConfig.font);
+  });
+
+  it("offers the preset when its name is typed alone", () => {
+    expect(run(rainCommand, "storm", { rainEngine: fakeRain() })).toMatch(/data-run="rain preset storm"/);
+  });
+});
+
+describe("term", () => {
+  const fakeTerminal = () => {
+    const now = { opacity: 0.55, fontsize: "", width: "", height: "" };
+    return {
+      now,
+      getTerminalOpacity: () => now.opacity,
+      setTerminalOpacity: (v) => { now.opacity = v; },
+      getTerminalFontSize: () => now.fontsize,
+      setTerminalFontSize: (v) => { now.fontsize = v; },
+      getTerminalSize: () => now,
+      setTerminalSize: (width, height) => Object.assign(now, { width, height }),
+    };
+  };
+
+  it("reads 75, 75% and 0.75 as the same opacity, and refuses the rest", () => {
+    for (const typed of ["75", "75%", "0.75"]) {
+      const terminalController = fakeTerminal();
+      run(termCommand, `opacity ${typed}`, { terminalController });
+      expect(terminalController.now.opacity, typed).toBe(0.75);
+    }
+    for (const line of ["opacity 101", "opacity 5x", "opacity -1", "fontsize 0em", "fontsize huge", "size 10px 400px", "size 60vw", "size 60 40", "nonsense"]) {
+      const terminalController = fakeTerminal();
+      expect(run(termCommand, line, { terminalController }), line).toMatch(/output-error/);
+      expect(terminalController.now, line).toEqual(fakeTerminal().now);
+    }
+  });
+
+  it("comes back as it was left, unless it no longer fits", () => {
+    const left = fakeTerminal();
+    for (const line of ["opacity 80", "fontsize 14px", "size 60vw 50vh"]) run(termCommand, line, { terminalController: left });
+    const back = fakeTerminal();
+    restoreTerm({ config, terminalController: back });
+    expect(back.now).toEqual({ opacity: 0.8, fontsize: "14px", width: "60vw", height: "50vh" });
+
+    vi.stubGlobal("window", { innerWidth: 300, innerHeight: 600 });
+    const phone = fakeTerminal();
+    restoreTerm({ config, terminalController: phone });
+    expect(phone.now.width).toBe("");
+  });
+});
+
+describe("theme", () => {
+  const context = { getCurrentTheme: () => "green", terminalController: { applyTheme: (n) => n in config.themes } };
+
+  it("lists the themes, and points a typo at the right one", () => {
+    const list = run(themeCommand, "", context);
+    expect(list).not.toMatch(/output-error/);
+    for (const name of Object.keys(config.themes)) expect(list).toContain(`data-run="theme ${name}"`);
+    expect(run(themeCommand, "ambr", context)).toMatch(/data-run="theme amber"/);
+    expect(load("theme")).toBeNull();
+  });
+});
+
+describe("settings", () => {
+  it("forgetAll leaves nothing behind", () => {
+    for (const name of ["theme", "preset", "font", "size", "opacity", "fontsize", "window"]) save(name, "x");
+    expect(store.size).toBe(7);
+    forgetAll();
+    expect(store.size).toBe(0);
+  });
+
+  it("works when storage is blocked", () => {
+    vi.stubGlobal("localStorage", { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } });
+    expect(() => save("theme", "amber")).not.toThrow();
+    expect(load("theme")).toBeNull();
+  });
+});
+
+describe("ask", () => {
+  const ask = (line) => {
+    const ran = [];
+    const html = run(askCommand, line, {
+      skillsData,
+      hobbiesData,
+      commandNames: Object.keys(getAllCommands()),
+      terminalController: { runCommand: (command) => ran.push(command) },
+    });
+    return ran[0] ?? html;
+  };
+
+  it("sends plain questions to a command", () => {
+    expect(ask("what have you built")).toBe("about");
+    expect(ask("projects")).toBe("about");
+    expect(ask("email")).toBe("contact");
+    expect(ask("how do I reach you")).toBe("contact");
+    expect(ask("work experience")).toBe("about");
+  });
+
+  it("finds a skill or hobby by every word of its name", () => {
+    expect(ask("do you know python")).toMatch(/Python.*skill, in Languages/);
+    expect(ask("machine learning")).toMatch(/Machine Learning/);
+    expect(ask("machine learning")).not.toMatch(/Online Course/);
+    expect(ask("guitar")).toMatch(/data-run="hobbies"/);
+  });
+
+  it("every skill it points to can be opened", () => {
+    const { skilltree } = getAllCommands();
+    for (const word of ["python", "numpy", "learning", "docker", "git", "stanford"]) {
+      for (const { command } of findInTrees(word, { skillsData })) {
+        const out = run(skilltree, command.replace(/^skilltree ?/, ""), { skillsData, renderTree: (n, _p, _l, lines) => lines.push(n.name) });
+        expect(out, command).not.toMatch(/output-error/);
+      }
+    }
+  });
+
+  it("corrects a typo and keeps the rest of the line", () => {
+    expect(ask("thme amber")).toMatch(/data-run="theme amber"/);
+    expect(ask("rian")).toMatch(/data-run="rain"/);
+    expect(ask("can you fly")).not.toMatch(/Did you mean/);
+  });
+
+  it("never suggests a secret or an older name", () => {
+    for (const typo of ["wak", "redpil", "decod", "nospon", "serch", "toggletrm", "screnshot"]) {
+      expect(ask(typo), typo).not.toMatch(/data-run="(wake|redpill|decode|nospoon|search|toggleterm|screenshot)"/);
+    }
+  });
+
+  it("escapes what was typed", () => {
+    expect(ask("<img src=x>")).not.toContain("<img");
+  });
+});
+
+describe("closestName", () => {
+  it("prefers the start of a word, then the fewest slips", () => {
+    const names = ["help", "hide", "hobbies", "rain", "theme", "term"];
+    expect(closestName("hob", names)).toBe("hobbies");
+    expect(closestName("tehme", names)).toBe("theme");
+    expect(closestName("xylophone", names)).toBeNull();
+    expect(closestName("rain", [])).toBeNull();
+  });
+});

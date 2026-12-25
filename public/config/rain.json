@@ -54,7 +54,7 @@
   },
   "presets": {
     "default": {
-      "description": "Resets rain to its original default configuration.",
+      "description": "The usual rain.",
       "isReset": true
     },
     "comet": {

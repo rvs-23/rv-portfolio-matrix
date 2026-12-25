@@ -9,11 +9,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { getAllCommands, HIDDEN_COMMANDS } from "../matrix/js/commands/0_index.js";
+import { ALIASES, getAllCommands, HIDDEN_COMMANDS } from "../matrix/js/commands/0_index.js";
 import { matchAskRoute } from "../matrix/js/commands/ask.js";
-import dateCommand from "../matrix/js/commands/date.js";
 import downloadCommand from "../matrix/js/commands/download.js";
-import manCommand, { listedManPages, MAN_ALIASES } from "../matrix/js/commands/man.js";
+import helpCommand from "../matrix/js/commands/help.js";
+import { listedManPages } from "../matrix/js/commands/man.js";
 import rainCommand, {
   GRAVITY_LEVELS,
   RAIN_SUBCOMMANDS,
@@ -21,10 +21,8 @@ import rainCommand, {
 import wallpaperCommand from "../matrix/js/commands/wallpaper.js";
 import * as config from "../matrix/js/config/index.js";
 import { help, themes } from "../matrix/js/config/index.js";
-import {
-  getArgumentSuggestions,
-  resolveTerminalFontSize,
-} from "../matrix/js/controller/terminalController.js";
+import { resolveTerminalFontSize } from "../matrix/js/commands/term.js";
+import { getArgumentSuggestions } from "../matrix/js/controller/terminalController.js";
 import RainEngine from "../matrix/js/rain/engine.js";
 import { own } from "../matrix/js/utils.js";
 
@@ -32,7 +30,6 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const rainJson = JSON.parse(read("../public/config/rain.json"));
 const manPages = JSON.parse(read("../public/config/content/manPages.json"));
 const themesCss = read("../matrix/css/themes.css");
-const rainJsSource = read("../matrix/js/commands/rain.js");
 
 const commands = getAllCommands();
 const commandNames = Object.keys(commands);
@@ -41,13 +38,13 @@ const visibleCommands = commandNames.filter((c) => !HIDDEN_COMMANDS.has(c));
 describe("command registry ↔ man pages", () => {
   it("every visible command has a man page (directly or via alias)", () => {
     const missing = visibleCommands.filter(
-      (cmd) => !(cmd in manPages) && !(MAN_ALIASES[cmd] in manPages),
+      (cmd) => !(cmd in manPages) && !(ALIASES[cmd] in manPages),
     );
     expect(missing).toEqual([]);
   });
 
   it("every man alias points at a registered command with a man page", () => {
-    for (const [alias, target] of Object.entries(MAN_ALIASES)) {
+    for (const [alias, target] of Object.entries(ALIASES)) {
       expect(commandNames).toContain(alias);
       expect(manPages).toHaveProperty(target);
     }
@@ -60,7 +57,11 @@ describe("command registry ↔ man pages", () => {
 });
 
 describe("command registry ↔ help", () => {
-  const helpBaseCmds = help.commandList.map((e) => e.cmd.split(" ")[0]);
+  const listed = help.groups.flatMap((group) => group.commands);
+  // What a tap runs, and what the visitor reads: "help reset" shows as "reset".
+  const helpBaseCmds = listed.flatMap(({ command, label = command }) =>
+    [command, label].map((text) => text.split(" ")[0]),
+  );
 
   it("every help entry maps to a registered command", () => {
     const unknown = helpBaseCmds.filter((cmd) => !(cmd in commands));
@@ -68,7 +69,7 @@ describe("command registry ↔ help", () => {
   });
 
   it("every visible command appears in help (aliases exempt)", () => {
-    const aliasKeys = Object.keys(MAN_ALIASES);
+    const aliasKeys = Object.keys(ALIASES);
     const missing = visibleCommands.filter(
       (cmd) => !helpBaseCmds.includes(cmd) && !aliasKeys.includes(cmd),
     );
@@ -173,23 +174,14 @@ describe("theme registry ↔ themes.css", () => {
     );
     expect(missing).toEqual([]);
   });
-
-  it("help.availableThemes derives from the registry", () => {
-    expect([...help.availableThemes].sort()).toEqual(Object.keys(themes).sort());
-  });
 });
 
 describe("tab-completion contracts", () => {
   const context = {
-    config: { help },
+    config,
     rainEngine: { presets: rainJson.presets, fontSets: rainJson.fontSets },
     manPages,
   };
-
-  it("RAIN_SUBCOMMANDS matches the switch cases in rain.js", () => {
-    const cases = [...rainJsSource.matchAll(/case "(\w+)":/g)].map((m) => m[1]);
-    expect(new Set(cases)).toEqual(new Set(RAIN_SUBCOMMANDS));
-  });
 
   it("'rain ' completes subcommands; 'rain preset ' completes preset names", () => {
     expect(getArgumentSuggestions("rain", context, "rain ")).toEqual(
@@ -208,23 +200,14 @@ describe("tab-completion contracts", () => {
   });
 
   it("single-argument commands stop completing after their argument", () => {
-    const ctx = { ...context, dateCommandTimezoneAliases: ["utc", "ist"] };
-    for (const input of ["theme green ", "man rain ", "date utc "]) {
-      expect(getArgumentSuggestions(input.split(" ")[0], ctx, input), input).toEqual([]);
+    for (const input of ["theme green ", "help rain ", "download cv "]) {
+      expect(getArgumentSuggestions(input.split(" ")[0], context, input), input).toEqual([]);
     }
   });
 
-  it("completion never reorders the shared config arrays", () => {
-    const themesList = ["green", "amber"];
-    const aliases = ["utc", "ist"];
-    const ctx = {
-      config: { help: { availableThemes: themesList } },
-      dateCommandTimezoneAliases: aliases,
-    };
-    expect(getArgumentSuggestions("theme", ctx, "theme ")).toEqual(["amber", "green"]);
-    expect(getArgumentSuggestions("date", ctx, "date ")).toEqual(["ist", "utc"]);
-    expect(themesList).toEqual(["green", "amber"]);
-    expect(aliases).toEqual(["utc", "ist"]);
+  it("an older name completes like the new one", () => {
+    expect(getArgumentSuggestions("man", context, "man ")).toEqual(listedManPages(manPages));
+    expect(getArgumentSuggestions("theme", context, "theme ")).toEqual(Object.keys(themes).sort());
   });
 
   it("mid-word arg input still yields the full candidate list (filtering happens at apply)", () => {
@@ -269,11 +252,10 @@ describe("typed keys never resolve through the prototype chain", () => {
     };
     for (const key of HOSTILE) {
       const outputs = [
-        run(manCommand, [key]),
+        run(helpCommand, [key]),
         run(rainCommand, ["font", key], { rainEngine }),
         run(rainCommand, ["preset", key], { rainEngine }),
         run(rainCommand, ["gravity", key], { rainEngine }),
-        run(dateCommand, [key]),
         run(downloadCommand, [key]),
         run(wallpaperCommand, [key], { rainEngine }),
       ];
@@ -322,7 +304,7 @@ describe("man never advertises hidden eggs", () => {
   const hiddenWithPages = [...HIDDEN_COMMANDS].filter((c) => c in manPages);
   const run = (args) => {
     const out = [];
-    manCommand(args, { appendToTerminal: (h) => out.push(h), manPages });
+    helpCommand(args, { appendToTerminal: (h) => out.push(h), manPages, config });
     return out.join("\n");
   };
   const words = (html) => new Set(html.match(/[a-z]+/g));
@@ -333,7 +315,7 @@ describe("man never advertises hidden eggs", () => {
 
   it("the no-arg listing, completion and did-you-mean exclude them", () => {
     const listing = words(run([]));
-    const completion = getArgumentSuggestions("man", { manPages }, "man ");
+    const completion = getArgumentSuggestions("help", { manPages }, "help ");
     for (const egg of hiddenWithPages) {
       expect(listing.has(egg), `listing leaks ${egg}`).toBe(false);
       expect(completion, "completion").not.toContain(egg);

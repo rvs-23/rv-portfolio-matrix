@@ -606,16 +606,65 @@ body {
   opacity: 0.8;
 }
 
-/* Search results: highlighted term + dimmed description */
-.highlight {
+/* A name that runs when tapped (print.js) */
+.run {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
   color: var(--secondary-color);
-  font-weight: bold;
+  text-shadow: inherit;
+  text-decoration: underline dotted 1px;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+.run:hover,
+.run:focus-visible {
+  text-decoration-style: solid;
   text-shadow: 0 0 6px var(--secondary-color);
 }
 
-.comment {
-  opacity: 0.7;
-  font-style: italic;
+.run:focus-visible {
+  outline: 1px solid var(--secondary-color);
+  outline-offset: 2px;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15em 1.4em;
+  white-space: normal;
+}
+
+.choices-noted {
+  display: grid;
+  grid-template-columns: fit-content(60%) 1fr;
+  align-items: baseline;
+}
+
+.choices-noted > div {
+  display: contents;
+}
+
+.help {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.6em 1.4em;
+  margin-bottom: 0.6em;
+  white-space: normal;
+}
+
+/* One width for every group, so the notes line up. */
+.help .choices-noted {
+  grid-template-columns: 9ch 1fr;
+}
+
+.help > .output-section-title {
+  align-self: start;
+  margin: 0;
 }
 
 /* Utility classes for command output */
@@ -904,6 +953,17 @@ body.crt-mode #matrix-canvas {
     inset: -7px -3px;
   }
 
+  .choices,
+  .help {
+    row-gap: 14px;
+  }
+
+  .run::after {
+    content: "";
+    position: absolute;
+    inset: -7px -6px;
+  }
+
   /* Below 16px, an iPhone zooms the page when the input is tapped. */
   #command-input {
     font-size: 16px;
@@ -943,14 +1003,6 @@ body.crt-mode #matrix-canvas {
   .output-manpage-header[data-section="synopsis"]
   + .output-manpage-section-body {
   padding-left: 0.5em; /* Less indent for these */
-}
-
-.output-manpage-example {
-  padding-left: 1.5em; /* More indent for examples */
-  margin-bottom: 0.4em;
-  white-space: pre-wrap;
-  font-style: italic;
-  color: var(--secondary-color); /* Make examples stand out a bit */
 }
 
 /* Noscript fallback */
