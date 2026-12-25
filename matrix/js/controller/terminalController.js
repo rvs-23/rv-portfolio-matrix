@@ -88,6 +88,7 @@ export function initializeTerminalController(
   if (state.elements.input) {
     state.elements.input.addEventListener("keydown", handleCommandInputKeydown);
     state.elements.input.addEventListener("input", () => {
+      state.getContext().rainEngine?.hush(state.elements.container.getBoundingClientRect());
       if (
         state.elements.input.value !== state.autocomplete.prefix &&
         !state.elements.input.value.startsWith(
@@ -175,6 +176,7 @@ function submitCommand(fullCommandText) {
     `<div><span class="prompt-arrow">&gt;</span> <span class="output-command">${sanitizedCommandDisplay}</span></div>`,
   );
 
+  state.getContext().rainEngine?.ripple(state.elements.container.getBoundingClientRect());
   void processCommand(fullCommandText);
 }
 

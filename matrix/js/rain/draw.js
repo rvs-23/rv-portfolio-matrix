@@ -5,6 +5,12 @@
  * wallpaper.
  */
 
+/** The ring a command sends out: its thickness in CSS pixels, and its light on lit and on dark cells. */
+const RING = { width: 20, lit: 0.2, dark: 0.11 };
+
+/** How far from the terminal the rain is quieter, in CSS pixels, and by how much. */
+const QUIET = { reach: 260, most: 0.6 };
+
 /**
  * @param {CanvasRenderingContext2D} ctx
  * @param {import("./field.js").RainField} field
@@ -17,9 +23,12 @@
  * @param {number} look.scale Device pixels per CSS pixel.
  * @param {number} [look.glowScale] How much wider the glow is than on screen.
  * @param {boolean} [look.live] Shimmer from frame to frame.
+ * @param {import("./sprites.js").GlyphSprites | null} [look.before] The last theme's glyphs, while they fade.
+ * @param {import("./reaction.js").Near | null} [look.near] What the rain near the terminal does.
+ * @returns {boolean} Whether any of the last theme's glyphs are still lit.
  */
 export function drawField(ctx, field, look) {
-  const { sprites, bloom, lut, colors, cell: size, scale, glowScale = 1, live = false } = look;
+  const { sprites, bloom, lut, colors, cell: size, scale, glowScale = 1, live = false, before = null, near = null } = look;
   const CFG = field.config;
 
   // Whole device pixels throughout, so copied glyphs stay sharp.
@@ -30,16 +39,23 @@ export function drawField(ctx, field, look) {
 
   sprites.prepare(CFG, lut, scale, glowScale);
 
+  let fading = false;
   for (let c = 0; c < field.cols; c++) {
     const x = Math.round(c * size.width);
+    const aside = near ? outside(((c + 0.5) * size.width) / scale, near.box.left, near.box.right) : 0;
     const col = field.grid[c];
 
     for (let r = 0; r < field.rows; r++) {
       const cell = col[r];
       let b = cell.brightness;
+      let strength = 1;
+      if (near) {
+        const distance = Math.hypot(aside, outside(((r + 0.5) * size.height) / scale, near.box.top, near.box.bottom));
+        if (near.ring) b = Math.min(1, b + ringLight(near.ring, distance, b));
+        strength -= QUIET.most * near.quiet * Math.max(0, 1 - distance / QUIET.reach);
+      }
       if (b <= 0.01) continue;
 
-      let strength = 1;
       if (live) {
         // Ghost flicker: dim cells occasionally spike brighter for one frame
         if (b > 0.05 && b < 0.25 && Math.random() < 0.006) {
@@ -50,17 +66,32 @@ export function drawField(ctx, field, look) {
       }
 
       const y = Math.round(r * size.height);
+      const old = before !== null && cell.era !== field.era && cell.brightness > 0.01;
+      const glyphs = old ? before : sprites;
+      fading ||= old;
       if (cell.prevChar) {
         strength *= 0.5; // cross-fade to the new glyph
-        sprites.draw(ctx, cell.prevChar, b, x, y, strength);
+        glyphs.draw(ctx, cell.prevChar, b, x, y, strength);
       }
-      sprites.draw(ctx, cell.char, b, x, y, strength);
+      glyphs.draw(ctx, cell.char, b, x, y, strength);
     }
   }
 
   bloom.add(ctx, (CFG.bloomRadius ?? 8) * glowScale, CFG.bloomIntensity ?? 0.15);
   if (CFG.landingGlow > 0) drawLandings(ctx, field, look);
   ctx.globalAlpha = 1;
+  return fading;
+}
+
+/** How far `at` is outside the span from `from` to `to`. */
+const outside = (/** @type {number} */ at, /** @type {number} */ from, /** @type {number} */ to) =>
+  Math.max(from - at, 0, at - to);
+
+/** What the ring adds to a cell this far from the terminal. */
+function ringLight(/** @type {{ radius: number, strength: number }} */ { radius, strength }, /** @type {number} */ distance, /** @type {number} */ brightness) {
+  const off = (distance - radius) / RING.width;
+  if (distance === 0 || Math.abs(off) > 3) return 0;
+  return strength * Math.exp(-(off ** 2)) * (brightness > 0.05 ? RING.lit : RING.dark);
 }
 
 /** The burst's layers: tight core (fast decay), mid bloom, wide halo. */

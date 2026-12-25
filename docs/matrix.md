@@ -101,11 +101,18 @@ A theme is a set of CSS variables. To add one, add it to the `themes` registry i
 
 ## The rain
 
-The code in [`matrix/js/rain/`](../matrix/js/rain/) knows nothing about the terminal. [`engine.js`](../matrix/js/rain/engine.js) puts the rain on screen; the falling itself is in [`field.js`](../matrix/js/rain/field.js), so a wallpaper can compose its own. It does not move letters down the screen. It keeps a fixed grid of glyphs, each with a brightness, and moves *light* down the columns: a stream sets the cell under it to full brightness, and every cell fades a little each tick, which leaves the trail. A few cells change their glyph on the same tick, which gives the shimmer. [Primer part 2](primer/02-the-terminal-and-the-rain.md) explains this step by step.
+The code in [`matrix/js/rain/`](../matrix/js/rain/) knows nothing about the terminal. [`engine.js`](../matrix/js/rain/engine.js) puts the rain on screen; the falling itself is in [`field.js`](../matrix/js/rain/field.js), so a wallpaper can compose its own. It does not move letters down the screen. It keeps a fixed grid of glyphs, each with a brightness, and moves *light* down the columns: a stream sets the cell under it to full brightness, and every cell fades a little each tick, which leaves the trail. The white tip cools to the theme's colour within three or four glyphs, as in the film. A few cells change their glyph on the same tick, which gives the shimmer. [Primer part 2](primer/02-the-terminal-and-the-rain.md) explains this step by step.
 
 Time runs in ticks, 60 a second on any screen ([`clock.js`](../matrix/js/rain/clock.js)). Each glyph and its glow are drawn once and then copied ([`sprites.js`](../matrix/js/rain/sprites.js)), which keeps a full 4K screen at 60 frames a second.
 
 With the browser's "reduce motion" setting on, the rain paints one still frame instead of animating, and makes no sound.
+
+### What it reacts to
+
+- **A new theme falls in.** Rain that is already lit keeps its colours until it fades, and each stream brings the new ones down. `field.js` numbers the eras; `draw.js` draws the last one from the old set of glyphs.
+- **Typing.** The rain near the terminal steps back, then returns ([`reaction.js`](../matrix/js/rain/reaction.js)).
+- **A command.** A thin ring of light leaves the terminal.
+- **`rain torch`.** Everything goes dark except a warm light that follows the pointer and lingers where it was ([`torch.js`](../matrix/js/rain/torch.js)).
 
 ### Its sound
 

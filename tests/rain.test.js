@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 import { readWallpaperArgs } from "../matrix/js/commands/wallpaper.js";
 import { wallpaper } from "../matrix/js/config/index.js";
 import { RainClock, TICK_MS } from "../matrix/js/rain/clock.js";
-import { composeField } from "../matrix/js/rain/wallpaper.js";
+import { RainField } from "../matrix/js/rain/field.js";
+import { Reaction } from "../matrix/js/rain/reaction.js";
+import { composeField, seededRandom } from "../matrix/js/rain/wallpaper.js";
 
 const rainJson = JSON.parse(readFileSync("public/config/rain.json", "utf8"));
 
@@ -45,6 +47,64 @@ describe("rain clock", () => {
     clock.due(0);
     expect(clock.due(60_000)).toBe(1);
     expect(clock.due(60_000 + TICK_MS)).toBe(1);
+  });
+});
+
+describe("the rain itself", () => {
+  const fall = (seconds, more = {}) => {
+    const field = new RainField({ config: { ...rainJson.defaultConfig, sentientChance: 0, ...more }, glyphs: "ab", random: seededRandom("fall") });
+    field.resize(60, 50);
+    for (let i = 1; i <= seconds * 60; i++) field.tick(i * TICK_MS);
+    return field;
+  };
+
+  it("cools from white within four characters of the head", () => {
+    const field = fall(5);
+    const heads = field.streams.filter((s) => !s.del && s.head > 10 && s.head < field.rows);
+    expect(heads.length).toBeGreaterThan(5);
+    for (const { col, head, opacity } of heads) {
+      const behind = field.streams.some((s) => s.col === col && s.head !== head && Math.abs(s.head - head) < 12);
+      if (behind) continue;
+      expect(field.grid[col][head].brightness).toBeCloseTo(opacity);
+      expect(field.grid[col][head - 4].brightness).toBeLessThan(0.45);
+    }
+  });
+
+  it("lights only what falls after a theme change in the new colours", () => {
+    const field = fall(3);
+    const lit = () => field.grid.flat().filter((c) => c.brightness > 0.05);
+    const start = 3 * 60;
+    field.era++;
+    field.tick((start + 1) * TICK_MS);
+    expect(lit().filter((c) => c.era === 0).length).toBeGreaterThan(lit().length * 0.9);
+    for (let i = 2; i <= 6 * 60; i++) field.tick((start + i) * TICK_MS);
+    expect(lit().every((c) => c.era === 1)).toBe(true);
+  });
+});
+
+describe("the rain near the terminal", () => {
+  const box = /** @type {any} */ ({ left: 0, right: 10, top: 0, bottom: 10 });
+  const wait = (reaction, from, to) => {
+    for (let t = from; t <= to; t += TICK_MS) reaction.tick(t);
+  };
+
+  it("steps back while someone types, and returns", () => {
+    const reaction = new Reaction();
+    expect(reaction.now(0)).toBeNull();
+    reaction.hush(box, 0);
+    wait(reaction, 0, 1000);
+    expect(reaction.now(1000)?.quiet).toBeGreaterThan(0.9);
+    wait(reaction, 1000, 6000);
+    expect(reaction.now(6000)).toBeNull();
+  });
+
+  it("sends out one ring for a command, which fades as it grows", () => {
+    const reaction = new Reaction();
+    reaction.ripple(box, 0);
+    const [early, late] = [reaction.now(100)?.ring, reaction.now(900)?.ring];
+    expect(late.radius).toBeGreaterThan(early.radius);
+    expect(late.strength).toBeLessThan(early.strength);
+    expect(reaction.now(2000)).toBeNull();
   });
 });
 

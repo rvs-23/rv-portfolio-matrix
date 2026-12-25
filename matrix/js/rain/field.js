@@ -32,6 +32,9 @@
 /** Brightness decay runs at this interval (~30fps). */
 const DECAY_INTERVAL_MS = 33;
 
+/** How much of its light a glyph keeps `i` rows behind the head: white cools within 3 or 4. */
+const cooled = (/** @type {number} */ i) => 0.32 + 0.68 * Math.exp(-0.6 * i);
+
 class Stream {
   constructor(colIndex, rows, config, glyphs, sentientPhrases, random) {
     this.random = random;
@@ -40,6 +43,7 @@ class Stream {
     this.glyphs = glyphs;
     this.sentientPhrases = sentientPhrases;
     this.isExtra = false;
+    this.era = 0;
     this.reset(config);
   }
 
@@ -165,29 +169,25 @@ class Stream {
   }
 
   /**
-   * Illuminate the head and a halo of cells behind it every frame.
-   * The halo creates a visible cascade of diminishing brightness behind
-   * the leading edge — the "neon glow trail" effect from the film.
-   * Also handles throttled head character flicker.
+   * Keep the head and the cells just behind it lit, on every tick, and
+   * change the head's character now and then.
    */
   updateHead(grid, tick) {
     if (this.head < 0 || this.head >= this.rows || this.del) return;
 
+    grid[this.col][this.head].era = this.era;
     const peak = this.isSentient ? this.opacity * 0.6 : this.opacity;
 
-    // Illuminate halo: headGlow cells behind the head with diminishing brightness.
-    // Square-root falloff keeps cells bright much longer before tapering —
-    // creates the wide, luminous cascade seen in the film where many cells
-    // behind the head stay near-white/glow before gradually fading.
+    // White at the head, the theme's colour a few cells behind it, as in the film.
     for (let i = 0; i <= this.headGlow; i++) {
       const r = this.head - i;
       if (r < 0 || r >= this.rows) continue;
       const t = i / (this.headGlow + 1);
-      const brightness = peak * Math.sqrt(1 - t);
-      grid[this.col][r].brightness = Math.max(
-        grid[this.col][r].brightness,
-        brightness,
-      );
+      const cell = grid[this.col][r];
+      // A phrase stays even, so it can be read.
+      const most = this.isSentient ? 1 : peak * cooled(i);
+      const least = Math.min(most, peak * Math.sqrt(1 - t));
+      cell.brightness = Math.max(least, Math.min(most, cell.brightness));
     }
 
     // Throttled head character flicker
@@ -214,7 +214,9 @@ export class RainField {
     this.cols = 0;
     this.rows = 0;
     this.time = 0;
-    /** @type {{ char: string, prevChar: string | null, brightness: number, sentient: boolean }[][]} */
+    /** Goes up when the theme changes. A cell keeps the era it was lit in, and its colours. */
+    this.era = 0;
+    /** @type {{ char: string, prevChar: string | null, brightness: number, sentient: boolean, era: number }[][]} */
     this.grid = [];
     /** @type {Stream[]} */
     this.streams = [];
@@ -240,6 +242,7 @@ export class RainField {
       // Set while a sentient stream owns this cell (spelling a phrase); the
       // glyph mutation pass skips these so the words stay readable.
       sentient: false,
+      era: this.era,
     };
   }
 
@@ -333,6 +336,7 @@ export class RainField {
     // Step streams (advance cursors, set brightness in grid)
     // Then update heads (counteract decay, apply flicker)
     for (const s of this.streams) {
+      s.era = this.era;
       const before = s.head;
       s.step(CFG, this.grid, time, stammer);
       s.updateHead(this.grid, this.ticks);

@@ -12,8 +12,10 @@ import { RainClock, TICK_MS } from "./clock.js";
 import { drawField } from "./draw.js";
 import { RainField } from "./field.js";
 import { parseColorRGB, rainPalette, rgbToHex } from "./palette.js";
+import { Reaction } from "./reaction.js";
 import { RainSound } from "./sound/player.js";
 import { GlyphSprites } from "./sprites.js";
+import { Torch } from "./torch.js";
 import { composeWallpaper } from "./wallpaper.js";
 
 /** A slow or missing font delays the rain by this much at most. */
@@ -88,18 +90,17 @@ export default class RainEngine {
     /** Active transient colour pulse (redpill/bluepill/wake/theme swell) or null. */
     this.pulseState = null;
 
-    /**
-     * Torch/spotlight mode: when on, the rain is veiled black except a soft
-     * radius that follows the pointer. The canvas is `pointer-events: none`, so
-     * we track the pointer on `window`; `torchX/Y` eases toward it for a trail.
-     */
+    /** The last theme's glyphs, until the rain lit in them has faded. @type {GlyphSprites | null} */
+    this.before = null;
+    this.reaction = new Reaction();
+
+    /** The canvas takes no pointer events, so the torch tracks it on `window`. */
+    this.light = new Torch();
     this.torch = false;
     this.torchRadius = 160;
     this.torchRadiusUser = null; // px override, or null = auto (scales w/ viewport)
     this.pointerX = window.innerWidth / 2;
     this.pointerY = window.innerHeight / 2;
-    this.torchX = this.pointerX;
-    this.torchY = this.pointerY;
     this.pointerInside = true; // false when the pointer leaves the window → dark
     this._onPointer = (e) => {
       this.pointerX = e.clientX;
@@ -282,6 +283,7 @@ export default class RainEngine {
     });
     this.field.time = this.clock.time;
     this.field.onFall = (stream) => this.sound.fall(stream, this.field);
+    this._dropBefore(); // the font may differ now
     this._measure();
   }
 
@@ -291,7 +293,8 @@ export default class RainEngine {
     const { dpr } = this;
     const { font, lineH, colW } = this.activeConfig;
     if (!this.colorLUT) this.colorLUT = rainPalette(themeColors);
-    drawField(this.ctx, this.field, {
+    const still = !this.falling;
+    const fading = drawField(this.ctx, this.field, {
       sprites: this.sprites,
       bloom: this.bloom,
       lut: this.colorLUT,
@@ -299,61 +302,30 @@ export default class RainEngine {
       cell: { width: colW * dpr, height: font * lineH * dpr },
       scale: dpr,
       live: true,
+      before: this.before,
+      near: still ? null : this.reaction.now(this.clock.time),
     });
+    if (!fading) this._dropBefore();
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (this.torch) this._renderTorch(themeColors);
+    if (!this.torch) return;
+    this.light.draw(this.ctx, {
+      pointer: this.pointerInside ? { x: this.pointerX, y: this.pointerY } : null,
+      radius: this.torchRadius,
+      time: this.clock.time,
+      still,
+      background: themeColors.background,
+      scale: dpr,
+    });
   }
 
-  /**
-   * Composite a background-coloured veil over the finished frame with a soft
-   * transparent hole that eases toward the pointer, so only the rain around the
-   * cursor shows. Cheap: one radial gradient + one fillRect per frame.
-   */
-  _renderTorch(themeColors) {
-    const ctx = this.ctx;
-    const w = this.canvas.width / this.dpr;
-    const h = this.canvas.height / this.dpr;
-    const c = parseColorRGB(themeColors.background || "#000", {
-      r: 0,
-      g: 0,
-      b: 0,
-    });
-    const solid = `rgba(${c.r},${c.g},${c.b},1)`;
+  /** Someone is typing in the terminal, which is at `box`. */
+  hush(/** @type {DOMRect} */ box) {
+    this.reaction.hush(box, this.clock.time);
+  }
 
-    ctx.save();
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = "source-over";
-
-    // Pointer left the window (or the app lost focus) → no light, full veil.
-    if (!this.pointerInside) {
-      ctx.fillStyle = solid;
-      ctx.fillRect(0, 0, w, h);
-      ctx.restore();
-      return;
-    }
-
-    // Ease the light toward the pointer for a trailing feel. On a still picture
-    // (reduced motion) there is no next frame to ease in, so go straight there.
-    const ease = this.animationId ? 0.18 : 1;
-    this.torchX += (this.pointerX - this.torchX) * ease;
-    this.torchY += (this.pointerY - this.torchY) * ease;
-
-    const R = this.torchRadius;
-    const clear = `rgba(${c.r},${c.g},${c.b},0)`;
-    const grad = ctx.createRadialGradient(
-      this.torchX,
-      this.torchY,
-      R * 0.12,
-      this.torchX,
-      this.torchY,
-      R,
-    );
-    grad.addColorStop(0, clear);
-    grad.addColorStop(0.6, clear);
-    grad.addColorStop(1, solid); // fully veiled by the outer radius (and beyond)
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-    ctx.restore();
+  /** Someone ran a command in the terminal, which is at `box`. */
+  ripple(/** @type {DOMRect} */ box) {
+    this.reaction.ripple(box, this.clock.time);
   }
 
   /** Toggle torch/spotlight mode. Repaints once if the loop is stopped. */
@@ -408,7 +380,10 @@ export default class RainEngine {
 
   loop = (now) => {
     const ticks = this.clock.due(now);
-    for (let i = 0; i < ticks; i++) this.field.tick(this.clock.tick());
+    for (let i = 0; i < ticks; i++) {
+      this.field.tick(this.clock.tick());
+      this.reaction.tick(this.clock.time);
+    }
 
     if (ticks) {
       // Theme colours are cached (refreshColors on every theme change) so the
@@ -629,6 +604,7 @@ export default class RainEngine {
    */
   refreshColors({ repaint = true } = {}) {
     const themeColors = getCurrentThemeColors();
+    if (repaint && this.animationId && this.field) this._keepBefore();
     // Cache the resolved colours so the render path (loop/renderGrid) never
     // re-reads getComputedStyle; this is the only place they're refreshed.
     this.themeColors = themeColors;
@@ -638,6 +614,19 @@ export default class RainEngine {
     // No loop running (reduced motion / paused): repaint the static frame so a
     // theme switch recolours the visible rain instead of leaving stale colours.
     if (repaint && !this.animationId) this._repaint();
+  }
+
+  /** Rain that is lit now keeps its colours until it fades. The new ones come down with the streams. */
+  _keepBefore() {
+    this._dropBefore();
+    this.before = this.sprites;
+    this.sprites = new GlyphSprites();
+    this.field.era++;
+  }
+
+  _dropBefore() {
+    this.before?.clear();
+    this.before = null;
   }
 
   /**
