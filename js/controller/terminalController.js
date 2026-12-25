@@ -627,9 +627,12 @@ function displayInitialWelcomeMessage(animate = false) {
     // calls playWelcomeDecode() once the loader fades and the terminal shows.
     // Until then the line keeps its place, so nothing below it moves later.
     taglineEl.style.visibility = "hidden";
-    pendingWelcomeDecode = () => {
+    pendingWelcomeDecode = async () => {
       taglineEl.style.visibility = "";
-      return decodeReveal(taglineEl, tagline, { duration: 900 });
+      // The scrambled characters are wider, and could wrap onto another line.
+      taglineEl.style.height = `${taglineEl.offsetHeight}px`;
+      await decodeReveal(taglineEl, tagline, { duration: 900 });
+      taglineEl.style.height = "";
     };
   }
 }
