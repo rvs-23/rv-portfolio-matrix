@@ -107,10 +107,12 @@ export default function askCommand(args, context) {
   if (route) return terminalController.runCommand(route.command);
 
   const corrected = correctTypo(args, commandNames);
+  // As in `help`: one tap must not wipe someone's settings.
+  const safe = corrected?.startsWith("reset") ? "help reset" : corrected;
   appendToTerminal(
     problem(
       `I don't know '${question}'.`,
-      corrected ? `Did you mean ${runLink(corrected)}?` : `Try ${runLink("help")} or ${runLink("whoami")}.`,
+      corrected ? `Did you mean ${runLink(safe, corrected)}?` : `Try ${runLink("help")} or ${runLink("whoami")}.`,
     ),
   );
 }

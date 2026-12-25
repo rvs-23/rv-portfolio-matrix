@@ -225,6 +225,12 @@ describe("ask", () => {
     expect(ask("can you fly")).not.toMatch(/Did you mean/);
   });
 
+  it("one tap on a suggestion never resets everything", () => {
+    for (const typo of ["rset", "reste", "resett now"]) {
+      expect(ask(typo), typo).toMatch(/data-run="help reset"/);
+    }
+  });
+
   it("never suggests a secret or an older name", () => {
     for (const typo of ["wak", "redpil", "decod", "nospon", "serch", "toggletrm", "screnshot"]) {
       expect(ask(typo), typo).not.toMatch(/data-run="(wake|redpill|decode|nospoon|search|toggleterm|screenshot)"/);

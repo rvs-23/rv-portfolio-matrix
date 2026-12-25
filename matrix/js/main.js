@@ -42,10 +42,12 @@ function initTitleBarDots(tc, config) {
   // Yellow dot: see-through, and back. Read from the live opacity, not a
   // local flag, so `reset` and `term opacity` can't put it out of step.
   const DIM_OPACITY = 0.3;
+  const isDim = (opacity) => Math.abs(opacity - DIM_OPACITY) < 0.005;
   dots[1].addEventListener("click", (e) => {
     e.stopPropagation();
-    const dimmed = Math.abs(tc.getTerminalOpacity() - DIM_OPACITY) < 0.005;
-    tc.setTerminalOpacity(dimmed ? chosenOpacity({ config }) : DIM_OPACITY);
+    const chosen = chosenOpacity({ config });
+    const solid = isDim(chosen) ? config.terminal.initialOpacity : chosen;
+    tc.setTerminalOpacity(isDim(tc.getTerminalOpacity()) ? solid : DIM_OPACITY);
   });
 
   // Green dot: reset terminal size to defaults
