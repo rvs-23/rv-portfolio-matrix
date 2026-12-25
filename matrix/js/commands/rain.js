@@ -152,8 +152,24 @@ const PARTS = {
     return done(on ? "Torch on. Move across the rain to light it up." : "Torch off.");
   },
 
+  sound(typed, rain) {
+    if (typed !== undefined && typed !== "on" && typed !== "off") {
+      return problem(`'${typed}' isn't a sound setting.`, `Use ${runLink("rain sound on")} or ${runLink("rain sound off")}.`);
+    }
+    if (typed === "off" || (typed === undefined && rain.sound.on)) {
+      rain.sound.stop();
+      return done("Sound off.");
+    }
+    if (!rain.falling) {
+      return problem("The rain is standing still, so there is nothing to hear.", "Your device asks for less motion.");
+    }
+    rain.sound.play(rain.activePresetName);
+    return done("Sound on.", `Each preset has its own: ${runLink("rain preset")}`);
+  },
+
   reset(_typed, rain) {
     rain.resetToDefaults();
+    rain.sound.stop();
     remember(rain);
     return done("The rain is back to its defaults.");
   },
@@ -179,6 +195,7 @@ function overview(rain) {
     size: `${rain.activeConfig.font}px`,
     gravity: gravityName(rain),
     torch: rain.torch ? "on" : "off",
+    sound: rain.sound.on ? "on" : "off",
     reset: "put everything back",
   };
   return (

@@ -19,8 +19,13 @@ export const runLink = (command, label = command, current = false) =>
 export const title = (text) =>
   `<div class="output-section-title">${escapeHtml(text)}</div>`;
 
-/** @param {string} text */
-export const done = (text) => `<div class="output-success">${escapeHtml(text)}</div>`;
+/**
+ * What changed, and what to try next.
+ * @param {string} what
+ * @param {string} [next] - HTML, so it can hold a runLink.
+ */
+export const done = (what, next = "") =>
+  `<div class="output-success">${escapeHtml(what)}</div>${next ? `<div>${next}</div>` : ""}`;
 
 /**
  * What was wrong, then what works.

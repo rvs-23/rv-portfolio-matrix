@@ -438,6 +438,7 @@ export function getArgumentSuggestions(commandName, context, currentInput) {
         gravity: ["off", ...Object.keys(GRAVITY_LEVELS)],
         glyphspeed: ["reset", "1", "3", "6", "10", "15", "20"],
         torch: ["on", "off"],
+        sound: ["on", "off"],
       };
       return own(values, inputParts[1]?.toLowerCase()) ?? [];
     }
