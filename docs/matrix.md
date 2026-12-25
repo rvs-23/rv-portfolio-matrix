@@ -109,7 +109,7 @@ With the browser's "reduce motion" setting on, the rain paints one still frame i
 
 ### Its sound
 
-`rain sound` lets you hear the rain. The falling streams play it: [`conductor.js`](../matrix/js/rain/sound/conductor.js) picks a few as they enter at the top, and each plays a note every few rows until it lands. A note comes from the side of the screen its stream is on. Every preset has its own voice in [`voices.js`](../matrix/js/rain/sound/voices.js), made of the same glassy notes ([`glass.js`](../matrix/js/rain/sound/glass.js)). There are no audio files. It is off until someone asks, on every visit, and pauses while the tab is hidden.
+`rain sound` lets you hear the rain. The falling streams play it: [`conductor.js`](../matrix/js/rain/sound/conductor.js) picks a few as they enter at the top, and each plays a note every few rows until it lands. A note comes from the side of the screen its stream is on. They all play the same glassy notes ([`glass.js`](../matrix/js/rain/sound/glass.js)); a preset only sets how fast, how high, how long and how loud ([`voices.js`](../matrix/js/rain/sound/voices.js)). There are no audio files. It is off until someone asks, on every visit, and pauses while the tab is hidden.
 
 ## Rain parameters
 

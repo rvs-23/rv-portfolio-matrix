@@ -18,7 +18,7 @@ function rain(conductor, { streams, apart }) {
     for (let row = 0; row <= ROWS; row++) moves.push([s * apart + row * PACE, stream, row]);
   }
   moves.sort((a, b) => a[0] - b[0]);
-  for (const [at, stream, row] of moves) conductor.move(stream, { row, rows: ROWS, x: 0.5, near: 1, pace: PACE }, at);
+  for (const [at, stream, row] of moves) conductor.move(stream, { row, rows: ROWS, x: 0.5, near: 1, quick: 0.5, pace: PACE }, at);
 }
 
 describe("the conductor", () => {
@@ -49,7 +49,7 @@ describe("the conductor", () => {
   it("forgets a stream that vanished halfway", () => {
     const starts = [];
     const conductor = new Conductor({ singers: 1, rest: [0, 0], every: 4 }, { start: ({ at }) => starts.push(at) });
-    const place = { row: 0, rows: ROWS, x: 0, near: 1, pace: PACE };
+    const place = { row: 0, rows: ROWS, x: 0, near: 1, quick: 0.5, pace: PACE };
     conductor.move({}, place, 0);
     conductor.move({}, place, 1);
     conductor.move({}, place, 5);
@@ -61,7 +61,7 @@ describe("the conductor", () => {
 function fakeAudio() {
   const played = [];
   const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {} });
-  const node = () => ({ context: ctx, gain: param(), pan: param(), frequency: param(), Q: param(), connect: (to) => to });
+  const node = () => ({ context: ctx, gain: param(), pan: param(), connect: (to) => to });
   const ctx = {
     sampleRate: 8000,
     createBuffer(channels, length, sampleRate) {
@@ -70,7 +70,6 @@ function fakeAudio() {
     },
     createGain: node,
     createStereoPanner: node,
-    createBiquadFilter: node,
     createBufferSource() {
       const source = { ...node(), playbackRate: param(), start: (at, skip) => played.push({ at, skip, rate: source.playbackRate.value, buffer: source.buffer }) };
       return source;

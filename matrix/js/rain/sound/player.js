@@ -57,7 +57,7 @@ export class RainSound {
   /** A lit stream moved down a row. */
   fall(/** @type {any} */ stream, /** @type {import("../field.js").RainField} */ field) {
     if (!this.#playing || this.#ctx?.state !== "running") return;
-    const layers = field.config.layers;
+    const { layers, speed } = field.config;
     this.#playing.conductor.move(
       stream,
       {
@@ -65,6 +65,7 @@ export class RainSound {
         rows: stream.rows,
         x: field.cols > 1 ? stream.col / (field.cols - 1) : 0.5,
         near: layers > 1 ? 1 - stream.layer / (layers - 1) : 1,
+        quick: Math.max(0, Math.min(1, 1.5 - stream.baseSpeed / speed)), // each falls within half of `speed`
         pace: stream.baseSpeed / 1000,
       },
       this.#ctx.currentTime + AHEAD,

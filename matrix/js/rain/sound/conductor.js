@@ -11,6 +11,7 @@
  * @property {number} x - Across the screen, 0 to 1.
  * @property {number} y - Down the screen, 0 to 1.
  * @property {number} near - 1 for the brightest streams, 0 for the faintest.
+ * @property {number} quick - 1 for the fastest streams of this rain, 0 for the slowest.
  * @property {number} k - Which note of the song: 0, 1, 2...
  * @property {number} gap - Seconds until the next one, about.
  * @property {number} left - Seconds until the stream lands, about.
@@ -48,11 +49,11 @@ export class Conductor {
   /**
    * A stream's head reached `row`: 0 is the top, `rows` is just past the bottom.
    * @param {object} stream - Only used to tell one from another.
-   * @param {{ row: number, rows: number, x: number, near: number, pace: number }} place
+   * @param {{ row: number, rows: number, x: number, near: number, quick: number, pace: number }} place
    *   `pace` is a first guess at the seconds per row.
    * @param {number} at
    */
-  move(stream, { row, rows, x, near, pace }, at) {
+  move(stream, { row, rows, x, near, quick, pace }, at) {
     const { every } = this.voice;
     if (row === 0 && this.#mayStart(at)) {
       this.songs.set(stream, { notes: 0, row, at, pace, memory: {} });
@@ -71,6 +72,7 @@ export class Conductor {
       x,
       y: row / rows,
       near,
+      quick,
       k: song.notes++,
       gap: every * song.pace,
       left: (rows - row) * song.pace,
