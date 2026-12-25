@@ -53,7 +53,7 @@ Type `help` for the list and `help <command>` for a command's manual. Those two 
 
 `/matrix/?cmd=<name>` runs one command on load. Only a registered command with no arguments is accepted, so a shared link cannot inject anything, and `reset` and `hide` are refused.
 
-Theme, rain preset, rain font, rain size, four of the rain's [extras](#extras), opacity, text size and window size are remembered in `localStorage`, all through [`settings.js`](../matrix/js/settings.js). `reset` forgets them.
+Theme, rain preset, rain font, rain size, three of the rain's [extras](#extras), opacity, text size and window size are remembered in `localStorage`, all through [`settings.js`](../matrix/js/settings.js). `reset` forgets them.
 
 Older names still work but are not offered: `man`, `search`, `screenshot`, `toggleterm`. They are listed as `ALIASES` in `0_index.js`.
 
@@ -115,12 +115,11 @@ Small touches, all off until someone turns them on. `rain` lists them.
 |---|---|
 | `rain torch` | Everything goes dark except a warm light that follows the pointer and lingers where it was ([`torch.js`](../matrix/js/rain/torch.js)) |
 | `rain sound` | See [below](#its-sound) |
-| `rain cooling` | Only the tip of a stream is white. It cools to the theme's colour within three or four glyphs, as in the film. Wallpapers follow it too |
 | `rain themefall` | A new theme comes down with the streams. What is already lit keeps its colours until it fades: `field.js` numbers the eras, and `draw.js` draws the last one from the old set of glyphs |
 | `rain focus` | The rain dims around the terminal while you type ([`reaction.js`](../matrix/js/rain/reaction.js)) |
-| `rain ripple` | Enter sends out a thin ring of light from the prompt ([`reaction.js`](../matrix/js/rain/reaction.js)) |
+| `rain ripple` | Enter lets a drop fall somewhere in the rain: a few faint rings spread, a little darker in between ([`reaction.js`](../matrix/js/rain/reaction.js)) |
 
-The last four are remembered for the next visit. The torch and the sound are not.
+The last three are remembered for the next visit. The torch and the sound are not.
 
 ### Its sound
 

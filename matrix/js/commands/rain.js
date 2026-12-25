@@ -23,10 +23,9 @@ const GLYPH_SPEED = { min: 1, max: 30 };
 
 /** Small touches the rain draws, and keeps for the next visit. All off until someone asks. */
 const EXTRAS = {
-  cooling: "Only the tip of a stream is white.",
   themefall: "A new theme comes down with the rain.",
   focus: "The rain dims around the terminal while you type.",
-  ripple: "Enter sends out a ring of light.",
+  ripple: "Enter lets a drop fall somewhere in the rain.",
 };
 
 /** Everything that is only on or off. */
@@ -201,7 +200,6 @@ const PARTS = {
     return done("Sound on.", `Each preset has its own: ${runLink("rain preset")}`);
   },
 
-  cooling: extra("cooling"),
   themefall: extra("themefall"),
   focus: extra("focus"),
   ripple: extra("ripple"),

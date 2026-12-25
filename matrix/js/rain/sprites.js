@@ -48,6 +48,11 @@ export class GlyphSprites {
     this.clear();
   }
 
+  /** Nothing has been drawn with these yet. */
+  get unused() {
+    return this.#slots.size === 0;
+  }
+
   clear() {
     // Give the memory back now: phones have little of it for canvases.
     for (const { page } of this.#slots.values()) page.width = 0;

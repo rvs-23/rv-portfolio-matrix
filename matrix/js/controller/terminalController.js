@@ -176,11 +176,9 @@ function submitCommand(fullCommandText) {
     `<div><span class="prompt-arrow">&gt;</span> <span class="output-command">${sanitizedCommandDisplay}</span></div>`,
   );
 
-  // Measured first, since `hide` takes the prompt away; sent after, so that
-  // `rain ripple` answers with one.
-  const prompt = state.elements.input.getBoundingClientRect();
   void processCommand(fullCommandText);
-  state.getContext().rainEngine?.ripple({ x: prompt.left, y: prompt.top + prompt.height / 2 });
+  // After the command, so that `rain ripple` answers with one.
+  state.getContext().rainEngine?.ripple(state.elements.container);
 }
 
 /** Run a command programmatically — used by click-to-run chips and deep links. */

@@ -112,10 +112,10 @@ describe("rain", () => {
     expect(run(rainCommand, "", { rainEngine })).not.toMatch(/>on\. /);
     expect(load("extras")).toBeNull();
 
-    for (const line of ["ripple", "cooling on", "focus", "focus"]) run(rainCommand, line, { rainEngine });
+    for (const line of ["ripple", "themefall on", "focus", "focus"]) run(rainCommand, line, { rainEngine });
     const back = fakeRain();
     restoreRain(back);
-    expect([...back.extras].sort()).toEqual(["cooling", "ripple"]);
+    expect([...back.extras].sort()).toEqual(["ripple", "themefall"]);
 
     run(rainCommand, "reset", { rainEngine });
     expect(rainEngine.extras.size).toBe(0);
@@ -124,7 +124,7 @@ describe("rain", () => {
 
   it("says why an extra can't be seen when the rain stands still", () => {
     const rainEngine = { ...fakeRain(), falling: false };
-    for (const name of ["cooling", "themefall", "focus", "ripple"]) {
+    for (const name of ["themefall", "focus", "ripple"]) {
       expect(run(rainCommand, name, { rainEngine }), name).toMatch(/standing still/);
       expect(run(rainCommand, `${name} off`, { rainEngine }), name).not.toMatch(/output-error/);
     }

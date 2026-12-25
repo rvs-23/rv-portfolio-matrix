@@ -34,9 +34,9 @@ export function seededRandom(seed) {
 }
 
 /** The rain for a picture: settled, and with nothing caught halfway. */
-export function composeField({ cols, rows, seed, config, glyphs, phrases, cooling = false }) {
+export function composeField({ cols, rows, seed, config, glyphs, phrases }) {
   const random = seededRandom(seed);
-  const field = new RainField({ config: { ...config, sentientChance: 0 }, glyphs, random, cooling });
+  const field = new RainField({ config: { ...config, sentientChance: 0 }, glyphs, random });
   field.resize(cols, rows);
   for (let i = 1; i <= TICKS; i++) field.tick(i * TICK_MS);
 
@@ -62,7 +62,7 @@ function writePhrase(field, phrase, random) {
 }
 
 /** @returns {HTMLCanvasElement} */
-export function composeWallpaper({ width, height, scale, seed, config, glyphs, phrases, colors, cooling }) {
+export function composeWallpaper({ width, height, scale, seed, config, glyphs, phrases, colors }) {
   // Whole columns and rows, stretched by a hair to end exactly at the edges.
   const cols = Math.max(1, Math.round(width / (config.colW * scale)));
   const rows = Math.max(1, Math.round(height / (config.font * config.lineH * scale)));
@@ -74,7 +74,7 @@ export function composeWallpaper({ width, height, scale, seed, config, glyphs, p
   if (!ctx) throw new Error("This browser can't draw a picture that large.");
 
   const sprites = new GlyphSprites();
-  drawField(ctx, composeField({ cols, rows, seed, config, glyphs, phrases, cooling }), {
+  drawField(ctx, composeField({ cols, rows, seed, config, glyphs, phrases }), {
     sprites,
     bloom: new Bloom(),
     lut: rainPalette(colors),

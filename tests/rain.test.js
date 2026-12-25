@@ -5,7 +5,7 @@ import { readWallpaperArgs } from "../matrix/js/commands/wallpaper.js";
 import { wallpaper } from "../matrix/js/config/index.js";
 import { RainClock, TICK_MS } from "../matrix/js/rain/clock.js";
 import { RainField } from "../matrix/js/rain/field.js";
-import { Reaction } from "../matrix/js/rain/reaction.js";
+import { Reaction, somewhere } from "../matrix/js/rain/reaction.js";
 import { composeField, seededRandom } from "../matrix/js/rain/wallpaper.js";
 
 const rainJson = JSON.parse(readFileSync("public/config/rain.json", "utf8"));
@@ -51,26 +51,12 @@ describe("rain clock", () => {
 });
 
 describe("the rain itself", () => {
-  const fall = (seconds, cooling = false) => {
-    const field = new RainField({ config: { ...rainJson.defaultConfig, sentientChance: 0 }, glyphs: "ab", random: seededRandom("fall"), cooling });
+  const fall = (seconds) => {
+    const field = new RainField({ config: { ...rainJson.defaultConfig, sentientChance: 0 }, glyphs: "ab", random: seededRandom("fall") });
     field.resize(60, 50);
     for (let i = 1; i <= seconds * 60; i++) field.tick(i * TICK_MS);
     return field;
   };
-
-  it("cools from white within four characters of the head, when asked", () => {
-    const white = (field) => field.grid.flat().filter((c) => c.brightness > 0.85).length;
-    expect(white(fall(5))).toBeGreaterThan(white(fall(5, true)) * 1.5);
-    const field = fall(5, true);
-    const heads = field.streams.filter((s) => !s.del && s.head > 10 && s.head < field.rows);
-    expect(heads.length).toBeGreaterThan(5);
-    for (const { col, head, opacity } of heads) {
-      const behind = field.streams.some((s) => s.col === col && s.head !== head && Math.abs(s.head - head) < 12);
-      if (behind) continue;
-      expect(field.grid[col][head].brightness).toBeCloseTo(opacity);
-      expect(field.grid[col][head - 4].brightness).toBeLessThan(0.45);
-    }
-  });
 
   it("lights only what falls after a theme change in the new colours", () => {
     const field = fall(3);
@@ -100,14 +86,31 @@ describe("the rain near the terminal", () => {
     expect(reaction.now(6000)).toBeNull();
   });
 
-  it("sends out one ring from where Enter was pressed, which fades as it grows", () => {
+  it("lets drops spread and fade, a few at a time", () => {
     const reaction = new Reaction();
     reaction.ripple({ x: 40, y: 60 }, 0);
-    const [early, late] = [reaction.now(100)?.ring, reaction.now(900)?.ring];
+    const [early, late] = [reaction.now(100)?.drops[0], reaction.now(1500)?.drops[0]];
     expect(late).toMatchObject({ x: 40, y: 60 });
     expect(late.radius).toBeGreaterThan(early.radius);
     expect(late.strength).toBeLessThan(early.strength);
     expect(reaction.now(2000)).toBeNull();
+
+    for (let i = 0; i < 50; i++) reaction.ripple({ x: i, y: i }, 3000);
+    expect(reaction.now(3100)?.drops.length).toBeLessThan(10);
+  });
+
+  it("finds a new place for each drop, never behind the terminal", () => {
+    const random = seededRandom("drops");
+    const screen = { width: 1440, height: 900 };
+    const terminal = /** @type {any} */ ({ left: 220, right: 1220, top: 190, bottom: 650 });
+    const places = Array.from({ length: 200 }, () => somewhere(terminal, screen, random));
+    for (const { x, y } of places) {
+      expect(x > 0 && x < 1440 && y > 0 && y < 900).toBe(true);
+      expect(x < 220 || x > 1220 || y < 190 || y > 650).toBe(true);
+    }
+    expect(new Set(places.map(({ x }) => Math.round(x / 100))).size).toBeGreaterThan(10);
+    const full = /** @type {any} */ ({ left: 0, right: 1440, top: 0, bottom: 900 });
+    expect(somewhere(full, screen, random).x).toBeGreaterThan(0);
   });
 });
 
