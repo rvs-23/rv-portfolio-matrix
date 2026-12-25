@@ -15,7 +15,7 @@ export default async function nospoonCommand(args, context) {
   const line1 = appendToTerminal("");
   await decodeReveal(
     line1,
-    "Do not try and bend the spoon — that's impossible.",
+    "Do not try and bend the spoon. That's impossible.",
     { duration: 1000 },
   );
   await sleep(500);

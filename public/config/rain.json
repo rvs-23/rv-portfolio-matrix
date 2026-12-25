@@ -37,12 +37,12 @@
   "glyphs": "\"*+012345789:<>z|¦©╌▪アウエオカキケコサシスセソタツテナニヌネハヒホマミムメモヤヨラリワー꞊",
   "fontSets": {
     "classic": {
-      "description": "Original Matrix trilogy (1999) — mirrored katakana, digits, symbols. 57 glyphs from Matrix-Code.ttf.",
+      "description": "Original Matrix trilogy (1999): mirrored katakana, digits, symbols. 57 glyphs from Matrix-Code.ttf.",
       "fontFamily": "MatrixA, 'Fira Code', monospace",
       "glyphs": "\"*+012345789:<>z|¦©╌▪アウエオカキケコサシスセソタツテナニヌネハヒホマミムメモヤヨラリワー꞊"
     },
     "resurrections": {
-      "description": "Matrix Resurrections (2021) — expanded glyph set. 138 glyphs from Matrix-Resurrected.ttf.",
+      "description": "Matrix Resurrections (2021): expanded glyph set. 138 glyphs from Matrix-Resurrected.ttf.",
       "fontFamily": "MatrixB, 'Fira Code', monospace",
       "glyphs": ""
     },
@@ -233,7 +233,7 @@
       }
     },
     "rainfall": {
-      "description": "Streams bloom when they hit the floor — landing glow enabled.",
+      "description": "Streams glow where they hit the floor.",
       "config": {
         "speed": 50,
         "font": 16,
@@ -268,7 +268,7 @@
       }
     },
     "frozen": {
-      "description": "Near-static crystalline — extremely slow, minimal mutation.",
+      "description": "Almost still: very slow, and few characters change.",
       "config": {
         "speed": 300,
         "font": 16,

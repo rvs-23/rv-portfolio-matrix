@@ -61,15 +61,15 @@ describe("icons", () => {
 });
 
 describe("wallpaper", () => {
-  const screen = { width: 3840, height: 2160, scale: 2 };
-  const read = (...args) => readWallpaperArgs(args, wallpaper, () => screen);
+  const read = (...args) => readWallpaperArgs(args, wallpaper);
 
-  it("fits the screen unless a size is named", () => {
-    expect(read()).toEqual({ ...screen, seed: undefined });
-    expect(read("4K")).toMatchObject({ width: 3840, height: 2160, scale: 2 });
+  it("is 4K unless a size is named", () => {
+    expect(read()).toEqual({ width: 3840, height: 2160, scale: 2, seed: undefined });
+    expect(read("--4K")).toMatchObject({ width: 3840, height: 2160, scale: 2 });
     expect(read("3440x1440", "#k3f9q2")).toMatchObject({ width: 3440, height: 1440, seed: "k3f9q2" });
     expect(read("#abc")).toMatchObject({ width: 3840, seed: "abc" });
-    expect(read("phone").scale).toBeCloseTo(3.6);
+    expect(read("--phone")).toMatchObject({ width: 1440, height: 3200 });
+    expect(readWallpaperArgs([], wallpaper, "phone")).toEqual(read("phone"));
   });
 
   it("refuses what it can't make", () => {

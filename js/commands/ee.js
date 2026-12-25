@@ -15,7 +15,7 @@ const EGGS = [
   {
     id: "konami",
     label: "Konami code",
-    desc: "<span class='output-text-small'>&uarr;&uarr;&darr;&darr;&larr;&rarr;&larr;&rarr;BA</span> — Toggles CRT mode.",
+    desc: "<span class='output-text-small'>&uarr;&uarr;&darr;&darr;&larr;&rarr;&larr;&rarr;BA</span> Toggles CRT mode.",
   },
 ];
 
@@ -38,7 +38,7 @@ export default function eeCommand(_args, context) {
     const name = found
       ? `<span class="output-success">${egg.label}</span>`
       : `<span class="output-text-small">${egg.label}</span>`;
-    output += `<div>${marker} ${name} — ${egg.desc}</div>`;
+    output += `<div>${marker} ${name}: ${egg.desc}</div>`;
   }
 
   output += `</div>`;

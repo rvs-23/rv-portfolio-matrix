@@ -229,9 +229,9 @@ export const help = {
     { cmd: "man <command>", display: "man <command>", desc: "Show detailed manual for a command." },
     { cmd: "clear", display: "clear", desc: "Clear terminal (keeps welcome)." },
     { cmd: "search [keyword]", display: "search [keyword]", desc: "Fuzzy search across hobbies, skills, and commands." },
-    { cmd: "ask <question>", display: "ask <question>", desc: "Plain-English question — routes to the best matching command." },
+    { cmd: "ask <question>", display: "ask <question>", desc: "Ask in plain English. Runs the command that fits best." },
     { cmd: "date [timezone]", display: "date [timezone]", desc: "Display date/time. Optional: utc, est, etc." },
-    { cmd: "wallpaper [size]", display: "wallpaper [size]", desc: "Make a wallpaper of the rain, for this screen or any size." },
+    { cmd: "wallpaper [size]", display: "wallpaper [size]", desc: "Make a 4K wallpaper of the rain, with a button to save it." },
     { cmd: "reset", display: "reset", desc: "Reset all preferences to defaults." },
   ],
   // Derived from the theme registry — the single source for theme names.
@@ -299,7 +299,7 @@ export const whoami = {
 };
 
 // The `wallpaper` command.
-// Without a size, a wallpaper fits the visitor's own screen.
+// 4k is the default, phone on a phone.
 export const wallpaper = {
   sizes: {
     phone: { width: 1440, height: 3200 },

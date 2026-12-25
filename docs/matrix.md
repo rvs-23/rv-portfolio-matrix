@@ -47,7 +47,7 @@ Type `help` for the list and `man <command>` for a command's manual. Those two a
 | `rain <subcommand>` | Tune the rain: preset, font, size, gravity and more. |
 | `term <subcommand>` | Terminal opacity, font size and window size. |
 | `search [keyword]`, `ask <question>` | Find a command by keyword or plain English. |
-| `wallpaper [size]` | Make a wallpaper of the rain, for this screen or any size. `screenshot` does the same. |
+| `wallpaper [size]` | Make a wallpaper of the rain, 4K unless you name a size, with a button to save it. `screenshot` does the same. |
 | `reset` | Put every preference back to default. |
 
 `/matrix/?cmd=<name>` runs one command on load. Only a registered command with no arguments is accepted, so a shared link cannot inject anything, and `reset` and `toggleterm` are refused. Theme and rain preset are remembered in `localStorage`.
