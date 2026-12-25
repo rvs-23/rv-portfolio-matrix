@@ -33,7 +33,7 @@ export function somewhere(box, { width, height }, random = Math.random) {
   let x = 0;
   let y = 0;
   // A terminal that fills the screen leaves no such place, so it stops looking.
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 100; i++) {
     x = width * (0.06 + 0.88 * random());
     y = height * (0.06 + 0.88 * random());
     if (x < box.left || x > box.right || y < box.top || y > box.bottom) break;

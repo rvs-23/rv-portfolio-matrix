@@ -101,16 +101,16 @@ describe("the rain near the terminal", () => {
 
   it("finds a new place for each drop, never behind the terminal", () => {
     const random = seededRandom("drops");
-    const screen = { width: 1440, height: 900 };
-    const terminal = /** @type {any} */ ({ left: 220, right: 1220, top: 190, bottom: 650 });
-    const places = Array.from({ length: 200 }, () => somewhere(terminal, screen, random));
-    for (const { x, y } of places) {
-      expect(x > 0 && x < 1440 && y > 0 && y < 900).toBe(true);
-      expect(x < 220 || x > 1220 || y < 190 || y > 650).toBe(true);
+    const desktop = { screen: { width: 1440, height: 900 }, box: { left: 220, right: 1220, top: 190, bottom: 650 } };
+    const phone = { screen: { width: 390, height: 780 }, box: { left: 20, right: 370, top: 108, bottom: 616 } };
+    for (const { screen, box } of [desktop, phone]) {
+      const places = Array.from({ length: 5000 }, () => somewhere(/** @type {any} */ (box), screen, random));
+      expect(places.every(({ x, y }) => x > 0 && x < screen.width && y > 0 && y < screen.height)).toBe(true);
+      expect(places.some(({ x, y }) => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom)).toBe(false);
+      expect(new Set(places.map(({ x }) => Math.round((10 * x) / screen.width))).size).toBeGreaterThan(8);
     }
-    expect(new Set(places.map(({ x }) => Math.round(x / 100))).size).toBeGreaterThan(10);
     const full = /** @type {any} */ ({ left: 0, right: 1440, top: 0, bottom: 900 });
-    expect(somewhere(full, screen, random).x).toBeGreaterThan(0);
+    expect(somewhere(full, desktop.screen, random).x).toBeGreaterThan(0);
   });
 });
 
