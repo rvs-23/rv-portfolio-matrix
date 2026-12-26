@@ -35,7 +35,17 @@ const SWITCHES = {
   ...EXTRAS,
 };
 
-const STILL = "Your device asks for less motion.";
+const LESS_MOTION = "Your device asks for less motion.";
+
+/** Why something has no effect now, and the way out. */
+const standingStill = (/** @type {string} */ so, /** @type {RainEngine} */ rain) =>
+  problem(`The rain is standing still, so there is ${so}.`, `${rain.calm ? `${LESS_MOTION} ` : ""}${runLink("rain motion on", "Start the rain")}`);
+
+/** For a visitor who never asked for a still picture here. Empty if the rain falls. */
+export function whyStill(/** @type {RainEngine} */ rain) {
+  if (rain.falling || rain.motion !== null) return "";
+  return `<div>The rain is standing still. ${LESS_MOTION} ${runLink("rain motion on", "Start the rain")}</div>`;
+}
 
 /** A whole number in range, as `20` or `20px`. Anything else is null. */
 function wholeNumber(/** @type {string} */ text, { min, max }) {
@@ -50,6 +60,7 @@ function remember(rain) {
   save("font", rain.activeFontSet);
   save("size", size === rain.presetConfig.font ? null : size);
   save("extras", [...rain.extras].join(" ") || null);
+  save("motion", rain.motion === null ? null : rain.motion ? "on" : "off");
 }
 
 /** The look of the last visit, if it still exists. @param {RainEngine} rain */
@@ -63,6 +74,8 @@ export function restoreRain(rain) {
   for (const name of (load("extras") ?? "").split(" ")) {
     if (own(EXTRAS, name)) rain.setExtra(name, true);
   }
+  const motion = load("motion");
+  if (motion === "on" || motion === "off") rain.setMotion(motion === "on");
 }
 
 function gravityName(/** @type {RainEngine} */ rain) {
@@ -75,7 +88,7 @@ function gravityName(/** @type {RainEngine} */ rain) {
 const extra = (/** @type {keyof typeof EXTRAS} */ name) => (/** @type {string | undefined} */ typed, /** @type {RainEngine} */ rain) => {
   if (typed !== undefined && typed !== "on" && typed !== "off") return notOnOff(name, typed);
   const on = typed === undefined ? !rain.extras.has(name) : typed === "on";
-  if (on && !rain.falling) return problem(`The rain is standing still, so there is no ${name} to see.`, STILL);
+  if (on && !rain.falling) return standingStill(`no ${name} to see`, rain);
   rain.setExtra(name, on);
   remember(rain);
   const next = name === "themefall" ? `Pick a ${runLink("theme")} to see it.` : "";
@@ -176,6 +189,14 @@ const PARTS = {
     return done(`The characters change every ${cfg.glyphSyncInterval} frames.`);
   },
 
+  motion(typed, rain) {
+    if (typed !== undefined && typed !== "on" && typed !== "off") return notOnOff("motion", typed);
+    const on = typed === undefined ? !rain.falling : typed === "on";
+    rain.setMotion(on);
+    remember(rain);
+    return done(on ? "Motion on. The rain falls." : "Motion off. The rain stands still.");
+  },
+
   torch(typed, rain) {
     const radius = wholeNumber(typed ?? "", TORCH);
     if (typed !== undefined && !radius && typed !== "on" && typed !== "off") {
@@ -194,7 +215,7 @@ const PARTS = {
       return done("Sound off.");
     }
     if (!rain.falling) {
-      return problem("The rain is standing still, so there is nothing to hear.", STILL);
+      return standingStill("nothing to hear", rain);
     }
     rain.sound.play(rain.activePresetName);
     return done("Sound on.", `Each preset has its own: ${runLink("rain preset")}`);
@@ -232,6 +253,7 @@ function overview(rain) {
     font: rain.activeFontSet,
     size: `${rain.activeConfig.font}px`,
     gravity: gravityName(rain),
+    motion: rain.falling ? "on" : `off${rain.motion === null ? `. ${LESS_MOTION}` : ""}`,
     reset: "put everything back",
   };
   /** @type {Record<string, boolean>} */

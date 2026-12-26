@@ -156,6 +156,11 @@ export default class RainEngine {
       }
     };
     document.addEventListener("visibilitychange", this._onVisibility);
+
+    /** Whether the rain falls, once the visitor has said so. Null leaves it to the device. @type {boolean | null} */
+    this.motion = null;
+    this._calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    this._calm.addEventListener("change", () => this._followMotion());
   }
 
   /**
@@ -468,6 +473,7 @@ export default class RainEngine {
     this.torch = false; // reset clears torch/spotlight mode
     this.torchRadiusUser = null; // and its custom radius
     this.extras.clear();
+    this.motion = null;
     this.pulseState = null; // an in-flight colour pulse must not survive reset
     // Factory reset also restores the default (classic) font set so glyphs and
     // fontFamily can't be left desynced by an earlier `rain font` switch.
@@ -522,9 +528,35 @@ export default class RainEngine {
     };
   }
 
-  /** False when the rain stands still, as it does for people who ask for less motion. */
+  /** The device asks for less motion. */
+  get calm() {
+    return this._calm.matches;
+  }
+
+  /** False when the rain stands still. */
   get falling() {
-    return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    return this.motion ?? !this.calm;
+  }
+
+  /** Let the rain fall, or hold it still. Null does what the device asks. */
+  setMotion(/** @type {boolean | null} */ on) {
+    this.motion = on;
+    this._followMotion();
+  }
+
+  /** The same rain carries on, or stops where it is. */
+  _followMotion() {
+    if (!this.field) return; // start() will look
+    if (!this.falling) {
+      this._pausedByVisibility = false;
+      this.stop();
+      this.sound.stop();
+      this._repaint();
+    } else if (document.hidden) {
+      this._pausedByVisibility = true;
+    } else if (!this.animationId) {
+      this._run();
+    }
   }
 
   /** The preset in use as it comes, before any `rain size` or `rain gravity`. */

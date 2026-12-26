@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { closestName } from "../matrix/js/closest.js";
 import askCommand, { findInTrees } from "../matrix/js/commands/ask.js";
 import { getAllCommands } from "../matrix/js/commands/0_index.js";
-import rainCommand, { restoreRain } from "../matrix/js/commands/rain.js";
+import rainCommand, { restoreRain, whyStill } from "../matrix/js/commands/rain.js";
 import termCommand, { restoreTerm } from "../matrix/js/commands/term.js";
 import themeCommand from "../matrix/js/commands/theme.js";
 import * as config from "../matrix/js/config/index.js";
@@ -36,7 +36,10 @@ function fakeRain() {
     activeFontSet: "classic",
     activeConfig: { ...rainJson.defaultConfig },
     torch: false,
-    falling: true,
+    calm: false,
+    motion: null,
+    get falling() { return this.motion ?? !this.calm; },
+    setMotion(on) { this.motion = on; },
     extras: new Set(),
     setExtra(name, on) { this.extras[on ? "add" : "delete"](name); },
     sound: {
@@ -56,6 +59,7 @@ function fakeRain() {
       this.activeFontSet = "classic";
       this.torch = false;
       this.extras.clear();
+      this.motion = null;
     },
     setFontSet(name) { this.activeFontSet = name; },
     setTorch(on) { this.torch = on; },
@@ -64,6 +68,9 @@ function fakeRain() {
     start: async () => true,
   };
 }
+
+/** On a device that asks for less motion. */
+const calmRain = () => Object.assign(fakeRain(), { calm: true });
 
 function run(command, line, extra = {}) {
   const out = [];
@@ -103,7 +110,7 @@ describe("rain", () => {
     run(rainCommand, "reset", { rainEngine });
     expect(rainEngine.sound.on).toBe(false);
     expect([...store.keys()]).not.toContain("rv_sound");
-    expect(run(rainCommand, "sound", { rainEngine: { ...fakeRain(), falling: false } })).toMatch(/output-error/);
+    expect(run(rainCommand, "sound", { rainEngine: calmRain() })).toMatch(/output-error/);
   });
 
   it("has every extra off until asked, and keeps the ones turned on", () => {
@@ -123,11 +130,39 @@ describe("rain", () => {
   });
 
   it("says why an extra can't be seen when the rain stands still", () => {
-    const rainEngine = { ...fakeRain(), falling: false };
+    const rainEngine = calmRain();
     for (const name of ["themefall", "focus", "ripple"]) {
       expect(run(rainCommand, name, { rainEngine }), name).toMatch(/standing still/);
       expect(run(rainCommand, `${name} off`, { rainEngine }), name).not.toMatch(/output-error/);
     }
+  });
+
+  it("stands still when the device asks, says why, and starts when told", () => {
+    const rainEngine = calmRain();
+    expect(whyStill(fakeRain())).toBe("");
+    expect(whyStill(rainEngine)).toMatch(/less motion.*data-run="rain motion on"/);
+    expect(run(rainCommand, "ripple", { rainEngine })).toMatch(/data-run="rain motion on"/);
+
+    run(rainCommand, "motion on", { rainEngine });
+    expect(rainEngine.falling).toBe(true);
+    expect(run(rainCommand, "ripple", { rainEngine })).not.toMatch(/output-error/);
+
+    const back = calmRain();
+    restoreRain(back);
+    expect(back.falling).toBe(true);
+    expect(whyStill(back)).toBe("");
+
+    run(rainCommand, "reset", { rainEngine });
+    expect(rainEngine.falling).toBe(false);
+    expect(load("motion")).toBeNull();
+  });
+
+  it("can be held still by anyone, who is then not told why", () => {
+    const rainEngine = fakeRain();
+    run(rainCommand, "motion", { rainEngine });
+    expect(rainEngine.falling).toBe(false);
+    expect(load("motion")).toBe("off");
+    expect(whyStill(rainEngine)).toBe("");
   });
 
   it("size reset goes back to the preset's own size", () => {

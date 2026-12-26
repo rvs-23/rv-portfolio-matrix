@@ -44,7 +44,7 @@ Type `help` for the list and `help <command>` for a command's manual. Those two 
 | `skills`, `skilltree [path]` | List skills, or walk the tree. |
 | `about`, `notes` | Link to the timeline and list its notes. |
 | `theme [name]` | List the colour themes, or switch to one. |
-| `rain [part] [value]` | Show how the rain is set, or change its preset, font, size, gravity, or turn on an extra. `rain reset` puts it back. |
+| `rain [part] [value]` | Show how the rain is set, or change its preset, font, size, gravity or motion, or turn on an extra. `rain reset` puts it back. |
 | `term [part] [value]` | The same for the terminal: opacity, text size, window size. |
 | `ask <question>` | Find the command, skill or hobby a question is about. Anything that is not a command is read as a question, so `ask` can be left out. |
 | `hide` | Leave only the rain. |
@@ -53,7 +53,7 @@ Type `help` for the list and `help <command>` for a command's manual. Those two 
 
 `/matrix/?cmd=<name>` runs one command on load. Only a registered command with no arguments is accepted, so a shared link cannot inject anything, and `reset` and `hide` are refused.
 
-Theme, rain preset, rain font, rain size, three of the rain's [extras](#extras), opacity, text size and window size are remembered in `localStorage`, all through [`settings.js`](../matrix/js/settings.js). `reset` forgets them.
+Theme, rain preset, rain font, rain size, rain motion, three of the rain's [extras](#extras), opacity, text size and window size are remembered in `localStorage`, all through [`settings.js`](../matrix/js/settings.js). `reset` forgets them.
 
 Older names still work but are not offered: `man`, `search`, `screenshot`, `toggleterm`. They are listed as `ALIASES` in `0_index.js`.
 
@@ -105,7 +105,7 @@ The code in [`matrix/js/rain/`](../matrix/js/rain/) knows nothing about the term
 
 Time runs in ticks, 60 a second on any screen ([`clock.js`](../matrix/js/rain/clock.js)). Each glyph and its glow are drawn once and then copied ([`sprites.js`](../matrix/js/rain/sprites.js)), which keeps a full 4K screen at 60 frames a second.
 
-With the browser's "reduce motion" setting on, the rain paints one still frame instead of animating, and makes no sound.
+When a visitor's device asks for less motion, the rain is one still picture and makes no sound. The terminal says so, with a button that starts it. `rain motion` lets the rain fall or holds it still, for anyone, and the choice is remembered. Without one, the rain follows the device, even if the setting changes while the page is open.
 
 ### Extras
 
