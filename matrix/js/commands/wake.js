@@ -23,7 +23,7 @@ export default async function wakeCommand(args, context) {
     // Clear terminal for cinematic feel
     terminalController.clearTerminalOutput();
     // The system stirs — a bright surge through the rain as it wakes.
-    rainEngine?.pulse?.({ primary: "#dfffdf", glow: "#ffffff" }, 1800);
+    rainEngine?.swell({ ms: 1800, tint: "#dfffdf" });
     await sleep(600);
 
     for (const step of SEQUENCE) {

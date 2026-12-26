@@ -90,7 +90,7 @@ export default class RainEngine {
     this.themeColors = null;
     this.colorLUT = null;
 
-    this._swellStart = -Infinity;
+    this._swell = { start: -Infinity, ms: SWELL_MS, tint: "" };
 
     /**
      * What the visitor turned on. Everything is off to begin with.
@@ -318,7 +318,7 @@ export default class RainEngine {
       cell: { width: colW * dpr, height: font * lineH * dpr },
       scale: dpr,
       live: !still,
-      swell: still ? 0 : this._swellNow(),
+      swell: still ? null : this._swellNow(),
       before: this.before,
       answer: still ? null : this.reaction.now(this.clock.time),
     });
@@ -581,16 +581,17 @@ export default class RainEngine {
     return true;
   }
 
-  /** The rain brightens for a moment, as it does for a new theme. */
-  swell() {
-    this._swellStart = this.clock.time;
+  /** The rain brightens for a moment, as it does for a new theme, and may lean toward a colour. */
+  swell({ ms = SWELL_MS, tint = "" } = {}) {
+    this._swell = { start: this.clock.time, ms, tint };
   }
 
-  /** How high the swell is now, 0 to 1: up quickly, then slowly down. */
+  /** How high the swell is now: up quickly, then slowly down. */
   _swellNow() {
-    const age = (this.clock.time - this._swellStart) / SWELL_MS;
-    if (age >= 1) return 0;
-    return age < 0.12 ? age / 0.12 : (1 - age) / 0.88;
+    const { start, ms, tint } = this._swell;
+    const age = (this.clock.time - start) / ms;
+    if (age >= 1) return null;
+    return { height: age < 0.12 ? age / 0.12 : (1 - age) / 0.88, tint };
   }
 
   /**

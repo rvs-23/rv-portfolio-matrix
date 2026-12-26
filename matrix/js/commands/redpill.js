@@ -22,10 +22,7 @@ export default async function redpillCommand(args, context) {
   if (rainEngine?.refreshColors) rainEngine.refreshColors();
   if (rainEngine?.applyPreset) rainEngine.applyPreset("storm");
   // Reality tears red — bleed the rain crimson for a few seconds.
-  rainEngine?.pulse?.(
-    { background: "#1a0000", primary: "#ff2a2a", glow: "#ff9a9a" },
-    3000,
-  );
+  rainEngine?.swell({ ms: 3000, tint: "#ff2a2a" });
 
   await sleep(400);
 

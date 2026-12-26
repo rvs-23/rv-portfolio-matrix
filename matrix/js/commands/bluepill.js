@@ -17,7 +17,7 @@ export default async function bluepillCommand(args, context) {
   if (rainEngine?.refreshColors) rainEngine.refreshColors();
   if (rainEngine?.applyPreset) rainEngine.applyPreset("whisper");
   // A calm blue wash as the story ends.
-  rainEngine?.pulse?.({ primary: "#88b4ff", glow: "#d0e4ff" }, 3000);
+  rainEngine?.swell({ ms: 3000, tint: "#88b4ff" });
 
   await sleep(400);
 
