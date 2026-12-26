@@ -103,7 +103,7 @@ A theme is a set of CSS variables. To add one, add it to the `themes` registry i
 
 The code in [`matrix/js/rain/`](../matrix/js/rain/) knows nothing about the terminal. [`engine.js`](../matrix/js/rain/engine.js) puts the rain on screen; the falling itself is in [`field.js`](../matrix/js/rain/field.js), so a wallpaper can compose its own. It does not move letters down the screen. It keeps a fixed grid of glyphs, each with a brightness, and moves *light* down the columns: a stream sets the cell under it to full brightness, and every cell fades a little each tick, which leaves the trail. A few cells change their glyph on the same tick, which gives the shimmer. [Primer part 2](primer/02-the-terminal-and-the-rain.md) explains this step by step.
 
-Time runs in ticks, 60 a second on any screen ([`clock.js`](../matrix/js/rain/clock.js)). Each glyph and its glow are drawn once and then copied ([`sprites.js`](../matrix/js/rain/sprites.js)), which keeps a full 4K screen at 60 frames a second.
+Time runs in ticks, 60 a second on any screen ([`clock.js`](../matrix/js/rain/clock.js)). Each glyph and its glow are drawn once and then copied ([`sprites.js`](../matrix/js/rain/sprites.js)), which keeps a full 4K screen at 60 frames a second. Those pictures stay within 150 MB, because an iPhone refuses more canvas memory at some point; very large glyphs are drawn smaller and stretched to fit.
 
 When a visitor's device asks for less motion, the rain is one still picture and makes no sound. The terminal says so, with a button that starts it. `rain motion` lets the rain fall or holds it still, for anyone, and the choice is remembered. Without one, the rain follows the device, even if the setting changes while the page is open.
 
@@ -147,7 +147,7 @@ The rain reads its defaults from [`public/config/rain.json`](../public/config/ra
 | `layerOp`           | float[] 0–1           | Opacity per layer (≥0.85 = white heads); length = `layers`. |
 | `delChance`         | float 0–1             | Fraction of streams that erase instead of draw.        |
 | `multiStream`       | float 0–0.8           | Chance a column runs a second stream.                  |
-| `highlightChance`   | float 0–1             | Fraction of heads that stammer (pause in unison).      |
+| `highlightChance`   | float 0–1             | Fraction of heads that can stammer (wait one step).      |
 | `glyphSyncInterval` | int 1–60 (ticks)      | Ticks between globally synced glyph changes.          |
 | `mutationChance`    | float 0–1             | Per-cell chance to change glyph on a sync frame.       |
 | `stammerInterval`   | int 10–500 (ticks)    | Ticks between head-stammer pauses.                    |

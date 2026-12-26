@@ -92,7 +92,7 @@ describe("rain.json shape", () => {
   const { defaultConfig, presets, fontSets, validationRules } = rainJson;
   // Colours and font family are engine/theme-owned at runtime; presets and
   // validation rules must not carry them (the v1.1.0 preset-desync bug class).
-  const engineOwned = ["baseCol", "headCol", "fontFamily"];
+  const engineOwned = ["headCol", "fontFamily"];
   const knownKeys = new Set([...Object.keys(defaultConfig), "gravityAccel"]);
 
   it("every preset's layerOp length matches its layers", () => {

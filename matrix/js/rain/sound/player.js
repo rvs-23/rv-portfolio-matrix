@@ -25,6 +25,7 @@ export class RainSound {
 
   /** Call it from a key press or a tap: browsers allow no sound before one. */
   play(/** @type {string} */ preset) {
+    void this.#ctx?.resume(); // a phone call may have silenced it
     if (this.#playing?.preset === preset) return;
     this.stop();
     const voice = VOICES[preset];
@@ -50,7 +51,10 @@ export class RainSound {
     out.gain.cancelScheduledValues(currentTime);
     out.gain.setValueAtTime(out.gain.value, currentTime);
     out.gain.linearRampToValueAtTime(0, currentTime + FADE);
-    setTimeout(() => out.disconnect(), FADE * 1000 + 100);
+    setTimeout(() => {
+      out.disconnect();
+      if (!this.#playing) void this.#ctx?.suspend();
+    }, FADE * 1000 + 100);
     this.#playing = null;
   }
 

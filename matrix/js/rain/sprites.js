@@ -22,6 +22,20 @@ const GLOW_CAP = 0.65;
 
 const PAGE_WIDTH = 2048;
 
+/** An iPhone gives all canvases together about 384 MB, and a new theme needs two sets for a while. */
+const BUDGET = 150e6;
+
+/** Phrases bring letters of their own. */
+const LETTERS = 60;
+
+/**
+ * How much smaller than asked to draw the pictures, so that all of them fit.
+ * 1 is full size, which every preset gets. Only very large glyphs go below it.
+ */
+export function shrinkToFit(/** @type {number} */ size, /** @type {number} */ glyphs) {
+  return Math.min(1, Math.sqrt(BUDGET / ((glyphs + LETTERS) * LEVELS * size ** 2 * 4)));
+}
+
 /** How solid a glyph is: the trail fades in, the lit part is nearly opaque. */
 const opacity = (b) => (b >= HEAD ? 1 : b >= 0.2 ? 0.7 + ((b - 0.2) / 0.65) * 0.3 : b * 4);
 
@@ -34,17 +48,22 @@ export class GlyphSprites {
   #slots = new Map();
   /** @type {CanvasRenderingContext2D | null} */
   #page = null;
-  #look = { font: 0, fontFamily: "", blur: 0, glow: "", lut: /** @type {string[]} */ ([]), scale: 0 };
+  /** No memory left for more pictures. The rain goes on with the ones it has. */
+  #full = false;
+  #look = { font: 0, fontFamily: "", blur: 0, glow: "", lut: /** @type {string[]} */ ([]), scale: 0, glyphs: 0 };
+  #shrink = 1;
   #pad = 0;
   #size = 0;
 
-  /** Say what the glyphs look like now. Any change throws the pictures away. */
-  prepare({ font, fontFamily, blur, headCol }, lut, scale, glowScale = 1) {
-    const look = { font, fontFamily, blur: blur * glowScale, glow: headCol, lut, scale };
+  /** Say what the glyphs look like now, and how many there are. Any change throws the pictures away. */
+  prepare({ font, fontFamily, blur, headCol }, lut, scale, glowScale = 1, glyphs = 0) {
+    const look = { font, fontFamily, blur: blur * glowScale, glow: headCol, lut, scale, glyphs };
     if (Object.keys(look).every((key) => look[key] === this.#look[key])) return;
     this.#look = look;
-    this.#pad = Math.ceil(look.blur * GLOW_CAP * 1.6 + font * scale * 0.15);
-    this.#size = Math.ceil(font * scale) + 2 * this.#pad;
+    const pad = (/** @type {number} */ shrink) => Math.ceil(shrink * (look.blur * GLOW_CAP * 1.6 + font * scale * 0.15));
+    this.#shrink = shrinkToFit(Math.ceil(font * scale) + 2 * pad(1), glyphs);
+    this.#pad = pad(this.#shrink);
+    this.#size = Math.ceil(font * scale * this.#shrink) + 2 * this.#pad;
     this.clear();
   }
 
@@ -58,19 +77,28 @@ export class GlyphSprites {
     for (const { page } of this.#slots.values()) page.width = 0;
     this.#slots.clear();
     this.#page = null;
+    this.#full = false;
   }
 
   /** Copy a glyph to `x`, `y`, in device pixels. */
   draw(ctx, char, brightness, x, y, strength = 1) {
-    const { page, x: from } = this.#slots.get(char) ?? this.#add(char);
+    const slot = this.#slots.get(char) ?? this.#add(char);
+    if (!slot) return;
+    const { page, x: from } = slot;
     const level = brightness >= HEAD ? TOP : Math.floor((brightness / HEAD) * TOP);
     const size = this.#size;
     ctx.globalAlpha = Math.min(1, (strength * opacity(brightness)) / BAKED[level]);
-    ctx.drawImage(page, from, level * size, size, size, x - this.#pad, y - this.#pad, size, size);
+    const pad = this.#pad / this.#shrink;
+    const wide = size / this.#shrink;
+    ctx.drawImage(page, from, level * size, size, size, x - pad, y - pad, wide, wide);
   }
 
+  /** Null if the browser has no memory left for it. */
   #add(char) {
-    const { font, fontFamily, blur, glow, lut, scale } = this.#look;
+    if (this.#full) return null;
+    const { font, fontFamily, lut } = this.#look;
+    const scale = this.#look.scale * this.#shrink;
+    const blur = this.#look.blur * this.#shrink;
     const size = this.#size;
     const perPage = Math.max(1, Math.floor(PAGE_WIDTH / size));
     const place = this.#slots.size % perPage;
@@ -79,10 +107,15 @@ export class GlyphSprites {
       const canvas = document.createElement("canvas");
       canvas.width = perPage * size;
       canvas.height = LEVELS * size;
-      this.#page = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
+      const page = canvas.getContext("2d");
+      if (!page) {
+        this.#full = true;
+        return null;
+      }
+      this.#page = page;
       this.#page.font = `${font * scale}px ${fontFamily}`;
       this.#page.textBaseline = "top";
-      this.#page.shadowColor = glow;
+      this.#page.shadowColor = this.#look.glow;
     }
 
     const page = this.#page;

@@ -65,9 +65,13 @@ export class Torch {
     const width = ctx.canvas.width / scale;
     const height = ctx.canvas.height / scale;
     const veil = (this.#veil ??= document.createElement("canvas"));
-    veil.width = Math.ceil(width / SHRINK);
-    veil.height = Math.ceil(height / SHRINK);
-    const dark = /** @type {CanvasRenderingContext2D} */ (veil.getContext("2d"));
+    const wide = Math.ceil(width / SHRINK);
+    const high = Math.ceil(height / SHRINK);
+    if (veil.width !== wide || veil.height !== high) Object.assign(veil, { width: wide, height: high });
+    const dark = veil.getContext("2d");
+    if (!dark) return;
+    dark.setTransform(1, 0, 0, 1, 0, 0);
+    dark.globalCompositeOperation = "source-over";
     dark.fillStyle = background;
     dark.fillRect(0, 0, veil.width, veil.height);
     dark.globalCompositeOperation = "destination-out";
