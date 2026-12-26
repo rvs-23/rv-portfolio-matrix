@@ -43,6 +43,20 @@ describe("markdown dialect", () => {
     expect(md("a ratio of a:b and 10:30")).toContain("a ratio of a:b and 10:30");
   });
 
+  it.each([
+    ["a script link", "[x][1]\n\n[1]: javascript:alert(1)"],
+    ["a protocol-relative link", "[x]\n\n[x]: //evil.example"],
+    ["a remote image", "![x][1]\n\n[1]: https://example.com/a.svg"],
+    ["an inline image", "text ![x][1] text\n\n[1]: figures/boundary.svg"],
+  ])("holds %s written by reference to the same rules", (_what, src) => {
+    expect(() => md(src)).toThrow(/^t\.md:1 — /);
+  });
+
+  it("follows a good reference, to a link or a figure", () => {
+    expect(md('[x][A]\n\n[a]: /thing/ "T"')).toContain('<a href="/thing/" title="T">x</a>');
+    expect(md("![C.][f]\n\n[f]: figures/boundary.svg")).toContain('<span class="fig-no">Fig. 1</span> — C.');
+  });
+
   it("gives headings ids to link to, on a page of their own only", () => {
     const src = "## How it's `made`\n\n## Übersicht\n\n## How its made\n\n## Main";
     const page = renderMarkdown(src, { file: "t.md", figuresDir, ownPage: true }).html;

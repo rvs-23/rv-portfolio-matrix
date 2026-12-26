@@ -50,9 +50,23 @@ export function loadFigureSvg(figuresDir, src, file, node) {
   return svg.replace(/<\?xml[^>]*>\s*/, "").replace(/<!--[\s\S]*?-->/g, "").trim();
 }
 
+/** Turns `[x][1]` into the link or image it stands for, so the same rules apply. */
+function inlineReferences(tree) {
+  const definitions = new Map();
+  // The first definition of a name wins, as in CommonMark.
+  visit(tree, "definition", (node) => {
+    if (!definitions.has(node.identifier)) definitions.set(node.identifier, node);
+  });
+  visit(tree, ["linkReference", "imageReference"], (node) => {
+    const { url, title } = definitions.get(node.identifier);
+    Object.assign(node, { type: node.type.replace("Reference", ""), url, title });
+  });
+}
+
 /** Remark plugin: validate and map the dialect onto plain mdast/hast. */
 function paperDialect({ file, figuresDir, figureCounter, resolveLink }) {
   return (tree, source) => {
+    inlineReferences(tree);
     visit(tree, (node, index, parent) => {
       if (node.type === "html") fail(file, node, "raw HTML is not allowed");
 
