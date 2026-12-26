@@ -25,6 +25,30 @@ function check(errors, cond, msg) {
 }
 
 const isStr = (v) => typeof v === "string" && v.trim().length > 0;
+const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+const kindOf = (v) => (v === null ? "null" : Array.isArray(v) ? "a list" : typeof v === "object" ? "an object" : `a ${typeof v}`);
+
+/** The keys that hold text, wherever text is all they may hold. */
+const TEXT = {
+  site: ["name", "motto", "dek", "intro", "description"],
+  link: ["label", "href", "icon"],
+  entry: ["id", "kind", "start", "end", "label", "org", "title", "summary", "body", "logo", "icon", "tag", "walkthrough", "repo"],
+  step: ["label", "note"],
+  page: ["title", "summary"],
+};
+
+/**
+ * Reports each key holding something other than text, and drops it: the checks
+ * that follow can then expect text, and `need` says nothing twice.
+ */
+function checkText(errors, prefix, value, keys) {
+  const wrong = keys.filter((k) => value[k] !== undefined && typeof value[k] !== "string");
+  for (const k of wrong) errors.push(`${prefix}${k} must be text in quotes, not ${kindOf(value[k])}`);
+  return {
+    rest: Object.fromEntries(Object.entries(value).filter(([k]) => !wrong.includes(k))),
+    need: (key, cond, msg) => wrong.includes(key) || check(errors, cond, msg),
+  };
+}
 
 /** Every key the site knows. Any other is a typo: "draf" would ship a draft as finished. */
 const KEYS = {
@@ -54,15 +78,18 @@ function checkIcon(errors, where, icon, contentDir) {
 function checkLinks(errors, where, links, contentDir) {
   if (links === undefined) return;
   check(errors, Array.isArray(links), `${where}.links must be an array`);
-  (links || []).forEach((l, i) => {
-    checkKeys(errors, `${where}.links[${i}]`, l, KEYS.link);
-    check(errors, isStr(l?.label), `${where}.links[${i}].label is required`);
-    check(
-      errors,
-      isStr(l?.href) && /^(https?:\/\/|mailto:|\/(?!\/))/.test(l.href),
-      `${where}.links[${i}].href must be http(s), mailto: or root-relative`,
+  (Array.isArray(links) ? links : []).forEach((link, i) => {
+    const at = `${where}.links[${i}]`;
+    if (!isObject(link)) return errors.push(`${at} must be an object, not ${kindOf(link)}`);
+    checkKeys(errors, at, link, KEYS.link);
+    const { rest: l, need } = checkText(errors, `${at}.`, link, TEXT.link);
+    need("label", isStr(l.label), `${at}.label is required`);
+    need(
+      "href",
+      isStr(l.href) && /^(https?:\/\/|mailto:|\/(?!\/))/.test(l.href),
+      `${at}.href must be http(s), mailto: or root-relative`,
     );
-    checkIcon(errors, `${where}.links[${i}]`, l?.icon, contentDir);
+    checkIcon(errors, at, l.icon, contentDir);
   });
 }
 
@@ -71,53 +98,55 @@ const ENTRY_KINDS = ["work", "study", "project", "writing"];
 const RESERVED_SLUGS = ["matrix", "fretboard", "assets", "config", "content", "paper", "favicon", "recruiter"];
 const PROJECT_FILE = /^([a-z0-9]+(?:-[a-z0-9]+)*)\.md$/;
 
-function checkEntry(errors, where, e, contentDir) {
+function checkEntry(errors, where, entry, contentDir) {
   const logosDir = join(contentDir, "logos");
-  checkKeys(errors, where, e, KEYS.entry);
-  check(errors, isStr(e?.id) && /^[a-z0-9-]+$/.test(e.id), `${where}.id must be kebab-case`);
-  check(errors, !RESERVED_IDS.includes(e?.id) && !e?.id?.startsWith("note-"), `${where}.id '${e?.id}' is used by the page itself`);
-  check(errors, ENTRY_KINDS.includes(e?.kind), `${where}.kind must be one of ${ENTRY_KINDS.join(", ")}`);
-  check(errors, MONTH.test(e?.start ?? ""), `${where}.start must be YYYY or YYYY-MM`);
+  if (!isObject(entry)) return errors.push(`${where} must be an object, not ${kindOf(entry)}`);
+  checkKeys(errors, where, entry, KEYS.entry);
+  const { rest: e, need } = checkText(errors, `${where}.`, entry, TEXT.entry);
+  need("id", isStr(e.id) && /^[a-z0-9-]+$/.test(e.id), `${where}.id must be kebab-case`);
+  check(errors, !RESERVED_IDS.includes(e.id) && !e.id?.startsWith("note-"), `${where}.id '${e.id}' is used by the page itself`);
+  need("kind", ENTRY_KINDS.includes(e.kind), `${where}.kind must be one of ${ENTRY_KINDS.join(", ")}`);
+  need("start", MONTH.test(e.start ?? ""), `${where}.start must be YYYY or YYYY-MM`);
   check(
     errors,
-    e?.end === undefined || e.end === "present" || MONTH.test(e.end),
+    e.end === undefined || e.end === "present" || MONTH.test(e.end),
     `${where}.end must be YYYY, YYYY-MM or "present"`,
   );
-  if (MONTH.test(e?.start ?? "") && MONTH.test(e?.end ?? "")) {
+  if (MONTH.test(e.start ?? "") && MONTH.test(e.end ?? "")) {
     // Compared at the precision both share: "2024" may end a "2024-02" start.
     const n = Math.min(e.start.length, e.end.length);
     check(errors, e.end.slice(0, n) >= e.start.slice(0, n), `${where}.end is before its start`);
   }
   for (const key of ["label", "title", "summary"]) {
-    check(errors, isStr(e?.[key]), `${where}.${key} is required`);
+    need(key, isStr(e[key]), `${where}.${key} is required`);
   }
   // The organisation an entry belongs to, when its label says more than that.
-  check(errors, e?.org === undefined || isStr(e.org), `${where}.org must be a non-empty string`);
+  check(errors, e.org === undefined || isStr(e.org), `${where}.org must be a non-empty string`);
   // A short tag set before the label, e.g. "Explainer".
-  check(errors, e?.tag === undefined || isStr(e.tag), `${where}.tag must be a non-empty string`);
-  check(errors, e?.body === undefined || isStr(e.body), `${where}.body must be a non-empty string`);
+  check(errors, e.tag === undefined || isStr(e.tag), `${where}.tag must be a non-empty string`);
+  check(errors, e.body === undefined || isStr(e.body), `${where}.body must be a non-empty string`);
   check(
     errors,
-    e?.skills === undefined || (Array.isArray(e.skills) && e.skills.every(isStr)),
+    e.skills === undefined || (Array.isArray(e.skills) && e.skills.every(isStr)),
     `${where}.skills must be a list of strings`,
   );
-  if (e?.logo !== undefined) {
+  if (e.logo !== undefined) {
     check(
       errors,
       /^[a-z0-9-]+\.(svg|png)$/.test(e.logo) && existsSync(join(logosDir, e.logo)),
       `${where}.logo '${e.logo}' must be a file in content/logos`,
     );
   }
-  checkIcon(errors, where, e?.icon, contentDir);
+  checkIcon(errors, where, e.icon, contentDir);
   // A walkthrough is either one of our pages (/<slug>/) or an article elsewhere.
   check(
     errors,
-    e?.walkthrough === undefined || /^(\/[a-z0-9-]+\/$|https:\/\/)/.test(e.walkthrough),
+    e.walkthrough === undefined || /^(\/[a-z0-9-]+\/$|https:\/\/)/.test(e.walkthrough),
     `${where}.walkthrough must be /<slug>/ or an https URL`,
   );
-  check(errors, e?.repo === undefined || /^https:\/\//.test(e.repo), `${where}.repo must be an https URL`);
+  check(errors, e.repo === undefined || /^https:\/\//.test(e.repo), `${where}.repo must be an https URL`);
   // A small inline figure: a file in content/figures, or a pipeline drawn from data.
-  if (e?.thumb !== undefined) {
+  if (e.thumb !== undefined) {
     const t = e.thumb;
     check(
       errors,
@@ -127,28 +156,39 @@ function checkEntry(errors, where, e, contentDir) {
     );
     if (Array.isArray(t?.steps)) {
       checkKeys(errors, `${where}.thumb`, t, KEYS.thumb);
-      t.steps.filter((step) => !isStr(step)).forEach((step) => {
-        checkKeys(errors, `${where}.thumb.steps`, step, KEYS.step);
-        check(errors, isStr(step?.label), `${where}.thumb.steps: each is a string, or has a label`);
+      t.steps.forEach((step, i) => {
+        if (isStr(step)) return;
+        const at = `${where}.thumb.steps[${i}]`;
+        if (!isObject(step)) return errors.push(`${at} must be a string, or have a label`);
+        checkKeys(errors, at, step, KEYS.step);
+        const { rest, need: needStep } = checkText(errors, `${at}.`, step, TEXT.step);
+        needStep("label", isStr(rest.label), `${at}.label is required`);
       });
     }
   }
-  check(errors, e?.draft === undefined || typeof e.draft === "boolean", `${where}.draft must be boolean`);
+  check(errors, e.draft === undefined || typeof e.draft === "boolean", `${where}.draft must be boolean`);
 }
 /** Validate the parsed timeline.json; returns it unchanged or throws. */
 export function validateTimeline(data, contentDir = "") {
   const errors = [];
-  const site = data?.site;
-  checkKeys(errors, "site", site, KEYS.site);
-  check(errors, isStr(site?.name), "site.name is required");
-  check(errors, site?.motto === undefined || isStr(site.motto), "site.motto must be a non-empty string");
-  check(errors, site?.intro === undefined || isStr(site.intro), "site.intro must be a non-empty string");
-  checkLinks(errors, "site", site?.links, contentDir);
+  if (isObject(data?.site)) {
+    checkKeys(errors, "site", data.site, KEYS.site);
+    const { rest: site, need } = checkText(errors, "site.", data.site, TEXT.site);
+    need("name", isStr(site.name), "site.name is required");
+    for (const key of ["motto", "intro"]) {
+      check(errors, site[key] === undefined || isStr(site[key]), `site.${key} must be a non-empty string`);
+    }
+    check(errors, site.draft === undefined || typeof site.draft === "boolean", "site.draft must be boolean");
+    checkLinks(errors, "site", site.links, contentDir);
+  } else {
+    errors.push("site must be an object");
+  }
 
   check(errors, Array.isArray(data?.entries), "entries must be an array");
-  (data?.entries || []).forEach((e, i) => checkEntry(errors, `entries[${i}]`, e, contentDir));
+  const entries = Array.isArray(data?.entries) ? data.entries : [];
+  entries.forEach((e, i) => checkEntry(errors, `entries[${i}]`, e, contentDir));
 
-  const ids = (data?.entries || []).map((e) => e?.id);
+  const ids = entries.map((e) => e?.id).filter(isStr);
   const dupes = ids.filter((id, i) => ids.indexOf(id) !== i);
   check(errors, dupes.length === 0, `duplicate ids: ${dupes.join(", ")}`);
 
@@ -166,13 +206,14 @@ export function parseNote(file, raw, repoRoot) {
   check(errors, m, `${file}: name must be YYYY-MM-DD-kebab-slug.md`);
   const { data, content } = matter(raw);
   checkKeys(errors, file, data, KEYS.note);
+  const { rest: text, need } = checkText(errors, `${file}: `, data, TEXT.page);
   // gray-matter turns bare YAML dates into Date objects; normalise to string.
   const date =
     data.date instanceof Date ? data.date.toISOString().slice(0, 10) : data.date;
-  check(errors, isStr(data.title), `${file}: title is required`);
+  need("title", isStr(text.title), `${file}: title is required`);
   check(errors, isDay(date), `${file}: date must be a real YYYY-MM-DD day`);
   check(errors, !m || date === m[1], `${file}: date must match the filename`);
-  check(errors, isStr(data.summary), `${file}: summary is required`);
+  need("summary", isStr(text.summary), `${file}: summary is required`);
   check(errors, data.draft === undefined || typeof data.draft === "boolean", `${file}: draft must be boolean`);
   check(errors, data.inline === undefined || typeof data.inline === "boolean", `${file}: inline must be boolean`);
   let body = content;
@@ -205,8 +246,9 @@ export function parseProject(file, raw) {
   check(errors, m, `${file}: name must be kebab-slug.md`);
   const { data, content } = matter(raw);
   checkKeys(errors, file, data, KEYS.project);
-  check(errors, isStr(data.title), `${file}: title is required`);
-  check(errors, isStr(data.summary), `${file}: summary is required`);
+  const { rest: text, need } = checkText(errors, `${file}: `, data, TEXT.page);
+  need("title", isStr(text.title), `${file}: title is required`);
+  need("summary", isStr(text.summary), `${file}: summary is required`);
   check(errors, isStr(content), `${file}: the walkthrough has no body`);
   check(errors, data.draft === undefined || typeof data.draft === "boolean", `${file}: draft must be boolean`);
   if (errors.length) throw new ContentError(errors.join("\n"));
@@ -220,18 +262,42 @@ function readMarkdownDir(dir, parse, errors) {
     try {
       out.push(parse(f, readFileSync(join(dir, f), "utf8")));
     } catch (err) {
-      errors.push(err.message);
+      // Our own errors name the file already; a front matter syntax error doesn't.
+      errors.push(err instanceof ContentError ? err.message : `${f}: ${err.message}`);
     }
   }
   return out;
 }
 
+/** JSON.parse, but a typo names the file and, where it can be found, the line. */
+function readJson(path, name) {
+  const raw = readFileSync(path, "utf8");
+  try {
+    return JSON.parse(raw);
+  } catch (err) {
+    const line = /\(line (\d+)/.exec(err.message)?.[1] ?? badTokenLine(raw, err.message);
+    throw new ContentError(`${name}${line ? `:${line}` : ""}: not valid JSON. ${err.message}`);
+  }
+}
+
+/** "Unexpected token" comes without a position: find the first line that brings it on. */
+function badTokenLine(raw, message) {
+  if (!message.startsWith("Unexpected token")) return undefined;
+  const lines = raw.split("\n");
+  const bad = lines.findIndex((_, i) => {
+    try {
+      JSON.parse(`${lines.slice(0, i + 1).join("\n")}\n`);
+    } catch (err) {
+      return err.message.startsWith("Unexpected token");
+    }
+    return false;
+  });
+  return bad < 0 ? undefined : bad + 1;
+}
+
 /** Load everything under `contentDir`. Notes are sorted newest first. */
 export function loadContent(contentDir) {
-  const timeline = validateTimeline(
-    JSON.parse(readFileSync(join(contentDir, "timeline.json"), "utf8")),
-    contentDir,
-  );
+  const timeline = validateTimeline(readJson(join(contentDir, "timeline.json"), "timeline.json"), contentDir);
   const errors = [];
   const repoRoot = join(contentDir, "..");
   const notes = readMarkdownDir(join(contentDir, "notes"), (f, raw) => parseNote(f, raw, repoRoot), errors);

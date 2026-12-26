@@ -187,6 +187,68 @@ describe("content rules added after review", () => {
   });
 });
 
+describe("wrong types and typos in content", () => {
+  const entry = { id: "a", kind: "work", start: "2024", label: "L", title: "T", summary: "S" };
+  const message = (data) => {
+    try {
+      validateTimeline(data, contentDir);
+    } catch (err) {
+      expect(err.constructor.name).toBe("ContentError");
+      return err.message;
+    }
+    return "";
+  };
+
+  it("names the file and every field, all at once", () => {
+    const got = message({
+      site: { name: 1, dek: 2, links: [null, { label: 3, href: ["/x/"] }] },
+      entries: [
+        null,
+        { ...entry, id: 5, start: 2024, end: 2025, repo: ["https://a.example"] },
+        { ...entry, id: "b", thumb: { type: "pipeline", steps: [null, { label: "x", note: 4 }] } },
+      ],
+    });
+    expect(got).toMatch(/^timeline\.json:/);
+    const fields = ["site.name", "site.dek", "site.links[0]", "site.links[1].label", "site.links[1].href", "entries[0]", "entries[1].id", "entries[1].start", "entries[1].end", "entries[1].repo", "entries[2].thumb.steps[0]", "entries[2].thumb.steps[1].note"];
+    for (const field of fields) expect(got).toContain(`- ${field} must`);
+    expect(got.match(/\n {2}- /g)).toHaveLength(fields.length);
+    expect(got).toContain("entries[1].start must be text in quotes, not a number");
+  });
+
+  it("copes with lists that aren't lists", () => {
+    expect(message({ site: { name: "N", links: "x" }, entries: {} })).toMatch(/site\.links must be an array[\s\S]*entries must be an array/);
+  });
+
+  it("says which front matter field isn't text", () => {
+    expect(() => parseProject("t.md", "---\ntitle: 2024\nsummary: S\n---\nHi.\n")).toThrow("t.md: title must be text in quotes, not a number");
+    expect(() => parseNote("2026-01-02-t.md", "---\ntitle: T\nsummary: [a]\ndate: 2026-01-02\n---\nHi.\n", root)).toThrow("summary must be text in quotes, not a list");
+  });
+
+  const load = (json, project) => {
+    const dir = mkdtempSync(join(tmpdir(), "content-"));
+    writeFileSync(join(dir, "timeline.json"), json);
+    if (project) {
+      mkdirSync(join(dir, "projects"));
+      writeFileSync(join(dir, "projects", "t.md"), project);
+    }
+    return () => loadContent(dir);
+  };
+
+  it.each([
+    ["a trailing comma", '{\n  "a": 1,\n}', 3],
+    ["a comma ending a list", '{\n  "a": [\n    1,\n  ]\n}', 4],
+    ["a bare word", '{\n  "a": tru\n}', 2],
+    ["a missing comma", '{\n  "a": 1\n  "b": 2\n}', 3],
+  ])("gives the file and line for %s", (_what, json, line) => {
+    expect(load(json)).toThrow(new RegExp(`^timeline\\.json:${line}: not valid JSON`));
+  });
+
+  it("names the file of front matter that isn't YAML", () => {
+    const json = JSON.stringify({ site: { name: "N" }, entries: [] });
+    expect(load(json, "---\ntitle: a: b\n---\nHi.\n")).toThrow(/^t\.md: /);
+  });
+});
+
 describe("release mode", () => {
   it("is review unless told preview or production", () => {
     expect(resolveMode(undefined)).toBe("review");
