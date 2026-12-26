@@ -3,7 +3,7 @@
  * Hidden easter egg — recreates the Matrix opening screen sequence.
  */
 
-import { decodeReveal, sleep } from "../effects/decode.js";
+import { playScene } from "../effects/scene.js";
 
 const SEQUENCE = [
   { text: (name) => `Wake up, ${name}...`, delay: 1000, duration: 1000 },
@@ -17,22 +17,17 @@ export default async function wakeCommand(args, context) {
   // Plain text: decodeReveal writes textContent, so no HTML escaping.
   const name = config.user.name?.split(" ")[0] || "Neo";
 
-  // Lock input (and the command chips) during the cinematic sequence
-  terminalController.setInputLocked(true);
-  try {
+  await playScene(terminalController, async ({ reveal, pause }) => {
     // Clear terminal for cinematic feel
     terminalController.clearTerminalOutput();
     // The system stirs — a bright surge through the rain as it wakes.
     rainEngine?.swell({ ms: 1800, tint: "#dfffdf" });
-    await sleep(600);
+    await pause(600);
 
     for (const step of SEQUENCE) {
       const el = appendToTerminal("");
-      await decodeReveal(el, step.text(name), { duration: step.duration });
-      await sleep(step.delay);
+      await reveal(el, step.text(name), { duration: step.duration });
+      await pause(step.delay);
     }
-  } finally {
-    // Always re-enable, even if a step throws
-    terminalController.setInputLocked(false);
-  }
+  });
 }

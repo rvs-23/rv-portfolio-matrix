@@ -63,6 +63,7 @@ describe("commands ↔ what they call", () => {
   const files = [
     "main.js",
     "controller/terminalController.js",
+    "effects/scene.js",
     ...readdirSync(new URL("../matrix/js/commands/", import.meta.url)).map((file) => `commands/${file}`),
   ];
   const engineSource = read("../matrix/js/rain/engine.js");
