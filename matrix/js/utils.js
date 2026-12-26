@@ -69,22 +69,15 @@ export function getLevenshteinDistance(s1, s2) {
  * @param {string} prefix - The visual prefix for the current line.
  * @param {boolean} isLast - Whether this node is the last sibling.
  * @param {string[]} outputLines - Array to push formatted lines into.
- * @param {boolean} _isRoot - Whether this is the root node (unused, kept for call-site compat).
  */
-export function renderTree(node, prefix, isLast, outputLines, _isRoot) {
+export function renderTree(node, prefix, isLast, outputLines) {
   const connector = isLast ? "└── " : "├── ";
   const name = node.name ? escapeHtml(node.name) : "Unnamed";
   outputLines.push(`${prefix}${connector}${name}`);
   if (node.children && node.children.length > 0) {
     const newPrefix = prefix + (isLast ? "    " : "│   ");
     node.children.forEach((child, index) => {
-      renderTree(
-        child,
-        newPrefix,
-        index === node.children.length - 1,
-        outputLines,
-        false,
-      );
+      renderTree(child, newPrefix, index === node.children.length - 1, outputLines);
     });
   }
 }
@@ -102,7 +95,7 @@ export const isTouch = () =>
  * @returns {any} The own property value, or undefined.
  */
 export function own(obj, key) {
-  return obj != null && key != null && Object.hasOwn(obj, key)
+  return obj != null && key != null && Object.prototype.hasOwnProperty.call(obj, key)
     ? obj[key]
     : undefined;
 }

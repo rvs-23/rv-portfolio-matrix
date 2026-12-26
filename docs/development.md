@@ -94,7 +94,7 @@ npm test
 | [`tests/contract.test.js`](../tests/contract.test.js) | The terminal's contracts: commands against help and man pages, `rain.json`'s shape, themes against their CSS, tab completion |
 | [`tests/rain.test.js`](../tests/rain.test.js) | The rain: its clock, the extras that change how it is drawn, and wallpapers |
 | [`tests/sound.test.js`](../tests/sound.test.js) | The sound of the rain: which streams sing, when, and that every preset has a voice |
-| [`tests/legacy-links.test.js`](../tests/legacy-links.test.js) | Cleaning retired recruiter-mode links |
+| [`tests/commands.test.js`](../tests/commands.test.js) | What the commands answer to good and bad input, and what they keep for the next visit |
 
 The tests render the real `content/` folder, so an invalid entry fails `npm test` as well as the build. A dead internal link fails the build.
 

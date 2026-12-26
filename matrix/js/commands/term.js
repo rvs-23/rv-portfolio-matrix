@@ -12,11 +12,12 @@ import { own } from "../utils.js";
 /** The smallest window that can still be read and typed in, in px. */
 const MIN_WINDOW = { width: 220, height: 160 };
 
-/** @param {string} text - `75`, `75%` or `0.75` @returns {number | null} 0 to 1 */
+/** @param {string} text - `75`, `75%` or `0.75`, but `1` is 1% @returns {number | null} 0 to 1 */
 function parseOpacity(text) {
   if (!/^\d+(\.\d+)?%?$/.test(text)) return null;
   const value = parseFloat(text);
-  const share = value > 1 || text.endsWith("%") ? value / 100 : value;
+  const isShare = value <= 1 && text.includes(".") && !text.endsWith("%");
+  const share = isShare ? value : value / 100;
   return share <= 1 ? share : null;
 }
 
@@ -56,9 +57,11 @@ function windowError(/** @type {string} */ width, height = "") {
   return tooSmall ? `Too small to use. The least is ${MIN_WINDOW.width}px by ${MIN_WINDOW.height}px.` : null;
 }
 
-/** The opacity the visitor asked for, or the default. */
-export const chosenOpacity = ({ config }) =>
-  parseOpacity(load("opacity") ?? "") ?? config.terminal.initialOpacity;
+/** The opacity the visitor asked for (kept as 0 to 1), or the default. */
+export function chosenOpacity({ config }) {
+  const saved = parseFloat(load("opacity") ?? "");
+  return saved >= 0 && saved <= 1 ? saved : config.terminal.initialOpacity;
+}
 
 /** The look of the last visit, if it still fits this screen. */
 export function restoreTerm({ config, terminalController }) {

@@ -123,19 +123,19 @@ export const matrixQuotes = [
 
 // The theme names. Their colours are in matrix/css/themes.css, as `body.theme-<name>`.
 // Lists, Tab completion and `theme <name>` all read this.
-export const themes = {
-  amber: { label: "Amber" },
-  crimson: { label: "Crimson" },
-  ember: { label: "Ember" },
-  ghost: { label: "Ghost" },
-  green: { label: "Matrix Green" },
-  inferno: { label: "Inferno" },
-  midnight: { label: "Midnight" },
-  neuralstorm: { label: "Neural Storm" },
-  phantom: { label: "Phantom" },
-  reloaded: { label: "Reloaded" },
-  sakura: { label: "Sakura" },
-};
+export const themes = [
+  "amber",
+  "crimson",
+  "ember",
+  "ghost",
+  "green",
+  "inferno",
+  "midnight",
+  "neuralstorm",
+  "phantom",
+  "reloaded",
+  "sakura",
+];
 
 // The `help` command. `command` runs on a tap; `label` is what shows, if not the same.
 export const help = {
@@ -226,7 +226,7 @@ export const wallpaper = {
 // What `ask` listens for. Keywords only, no LLM.
 export const ask = {
   routes: [
-    { keywords: ["who", "about", "yourself", "name", "rishav"], command: "whoami" },
+    { keywords: ["who", "yourself", "name", "rishav"], command: "whoami" },
     { keywords: ["skill", "tech", "stack", "python", "ml", "language", "tool", "framework"], command: "skills" },
     { keywords: ["project", "built", "build", "made", "work", "experience", "done"], command: "about" },
     { keywords: ["contact", "reach", "email", "touch", "connect", "linkedin"], command: "contact" },

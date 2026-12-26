@@ -118,8 +118,12 @@ export default function wallpaperCommand(args, context) {
 async function save(blob, name) {
   const file = new File([blob], name, { type: blob.type });
   if (isTouch() && navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file] });
-    return;
+    try {
+      return await navigator.share({ files: [file] });
+    } catch (error) {
+      if (error.name === "AbortError") throw error;
+      console.warn("Sharing failed, downloading instead:", error);
+    }
   }
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);

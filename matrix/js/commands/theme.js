@@ -9,7 +9,7 @@ import { save } from "../settings.js";
 
 export default function themeCommand(args, context) {
   const { appendToTerminal, terminalController, rainEngine, config, getCurrentTheme } = context;
-  const names = Object.keys(config.themes).sort();
+  const names = config.themes;
   const wanted = args[0]?.toLowerCase();
 
   if (!wanted) {

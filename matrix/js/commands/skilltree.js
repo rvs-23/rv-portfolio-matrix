@@ -8,7 +8,7 @@ import { escapeHtml } from "../utils.js";
 export default function skillTreeCommand(args, context) {
   const { appendToTerminal, skillsData, renderTree } = context;
 
-  if (!skillsData) {
+  if (!skillsData?.children?.length) {
     appendToTerminal(
       "<div class='output-error'>Skills data not loaded. Please check 'public/config/content/skills.json'.</div>",
       "output-error-wrapper",
@@ -76,46 +76,16 @@ export default function skillTreeCommand(args, context) {
   }
 
   const titleHtml = `<div class="output-section-title section-title-plain"><i class="fas fa-sitemap"></i> Skill Pathway: ${escapeHtml(displayPath)}</div>`;
-  let treeHtmlLines = [];
-
-  if (targetNode === skillsData) {
-    // Root call or empty path argument
-    if (targetNode.children && targetNode.children.length > 0) {
-      targetNode.children.forEach((child, index) =>
-        renderTree(
-          child,
-          "  ",
-          index === targetNode.children.length - 1,
-          treeHtmlLines,
-          false,
-        ),
-      );
-    } else {
-      treeHtmlLines.push("  (No skill categories defined under root)");
-    }
-  } else if (targetNode.children && targetNode.children.length > 0) {
-    // Navigated to a category with children
-    targetNode.children.forEach((child, index) =>
-      renderTree(
-        child,
-        "  ",
-        index === targetNode.children.length - 1,
-        treeHtmlLines,
-        false,
-      ),
-    );
+  const rows = [];
+  if (targetNode.children?.length) {
+    targetNode.children.forEach((child, i, all) => renderTree(child, "  ", i === all.length - 1, rows));
   } else {
-    // Navigated to a leaf node or an empty category
-    treeHtmlLines.push(
-      "    └── (End of this skill branch or no further sub-skills listed.)",
-    );
+    rows.push("    └── (End of this skill branch or no further sub-skills listed.)");
   }
 
-  const fullOutput =
-    titleHtml + treeHtmlLines.join("\n").replace(/\n/g, "<br/>");
-  appendToTerminal(fullOutput, "output-skilltree-wrapper");
+  appendToTerminal(titleHtml + rows.join("<br/>"), "output-skilltree-wrapper");
 
-  if (!pathArg && skillsData.children && skillsData.children.length > 0) {
+  if (!pathArg) {
     appendToTerminal(
       "<div>Hint: Navigate deeper using names or aliases (e.g., `skilltree se`, `skilltree ai > genai`).</div>",
       "output-text-wrapper",

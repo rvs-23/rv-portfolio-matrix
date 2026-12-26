@@ -97,7 +97,7 @@ export class Torch {
 
   #leaveLight(/** @type {number} */ time, /** @type {number} */ apart) {
     if (!this.#light) return;
-    const last = this.#trail.at(-1);
+    const last = this.#trail[this.#trail.length - 1];
     if (last && Math.hypot(last.x - this.#light.x, last.y - this.#light.y) < apart) return;
     this.#trail.push({ ...this.#light, time });
   }

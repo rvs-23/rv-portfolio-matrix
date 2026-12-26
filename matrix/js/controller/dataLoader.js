@@ -8,8 +8,11 @@ import * as config from "../config/index.js";
 
 /** The page opens without a file that takes longer than this. */
 const TIMEOUT_MS = 5000;
-const get = (/** @type {string} */ url) =>
-  fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+const get = (/** @type {string} */ url) => {
+  const abort = new AbortController(); // AbortSignal.timeout() needs iOS 16
+  setTimeout(() => abort.abort(), TIMEOUT_MS);
+  return fetch(url, { signal: abort.signal });
+};
 
 async function fetchJson(url, fileNameForError) {
   try {

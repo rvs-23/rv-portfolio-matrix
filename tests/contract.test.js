@@ -169,7 +169,7 @@ describe("rain.json shape", () => {
 
 describe("theme registry ↔ themes.css", () => {
   it("every registered theme has a body.theme-<name> selector", () => {
-    const missing = Object.keys(themes).filter(
+    const missing = themes.filter(
       (name) => !themesCss.includes(`body.theme-${name}`),
     );
     expect(missing).toEqual([]);
@@ -207,7 +207,7 @@ describe("tab-completion contracts", () => {
 
   it("an older name completes like the new one", () => {
     expect(getArgumentSuggestions("man", context, "man ")).toEqual(listedManPages(manPages));
-    expect(getArgumentSuggestions("theme", context, "theme ")).toEqual(Object.keys(themes).sort());
+    expect(getArgumentSuggestions("theme", context, "theme ")).toEqual([...themes].sort());
   });
 
   it("mid-word arg input still yields the full candidate list (filtering happens at apply)", () => {

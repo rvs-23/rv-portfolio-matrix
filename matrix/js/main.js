@@ -12,22 +12,14 @@ import {
 import RainEngine from "./rain/engine.js";
 
 import * as terminalController from "./controller/terminalController.js";
-import {
-  initializeShortcuts,
-  isCrtModeActive,
-} from "./controller/shortcuts.js";
+import { initializeShortcuts } from "./controller/shortcuts.js";
 
 import { getAllCommands } from "./commands/0_index.js";
 import { restoreRain, whyStill } from "./commands/rain.js";
 import { chosenOpacity, restoreTerm } from "./commands/term.js";
 import { load, save } from "./settings.js";
-import { renderTree } from "./utils.js";
-import { sentientRainPhrases } from "./config/index.js";
-import { cleanLegacyUrl } from "./legacyLinks.js";
-
-// Retired recruiter-mode links land on a plain terminal visit.
-const legacyTarget = cleanLegacyUrl(window.location.href);
-if (legacyTarget) window.history.replaceState(null, "", legacyTarget);
+import { own, renderTree } from "./utils.js";
+import { loader, sentientRainPhrases } from "./config/index.js";
 
 function initTitleBarDots(tc, config) {
   const dots = document.querySelectorAll(".terminal-dot");
@@ -84,8 +76,8 @@ function hydrateNavLinks(userConfig) {
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
+  initializeLoaderScreen(loader);
   const allData = await loadAllData();
-  initializeLoaderScreen(allData.config.loader);
 
   // The theme first: the rain reads its colours when it starts.
   terminalController.applyTheme(load("theme") ?? "");
@@ -117,7 +109,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     rainEngine: rainEngine,
     renderTree: renderTree,
     mainContentContainer: document.getElementById("contentContainer"),
-    isCrtActive: isCrtModeActive,
     getCurrentTheme: terminalController.getCurrentThemeName,
     paper: allData.paperIndex,
     commandNames: Object.keys(registeredCommands),
@@ -155,7 +146,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       .toLowerCase()
       .replace(/[^a-z]/g, "");
     const notByLink = ["reset", "hide", "toggleterm"];
-    if (Object.hasOwn(registeredCommands, deepLinkCmd) && !notByLink.includes(deepLinkCmd)) {
+    if (own(registeredCommands, deepLinkCmd) && !notByLink.includes(deepLinkCmd)) {
       setTimeout(() => terminalController.runCommand(deepLinkCmd), 500);
     }
   }

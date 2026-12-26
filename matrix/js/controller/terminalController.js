@@ -4,7 +4,7 @@
  * Manages terminal DOM elements, input, output, history, and related functionalities.
  */
 
-import { isTouch, own } from "../utils.js";
+import { escapeHtml, isTouch, own } from "../utils.js";
 import { recordEgg } from "../eggs.js";
 import { decodeReveal } from "../effects/decode.js";
 import { ALIASES, HIDDEN_COMMANDS } from "../commands/0_index.js";
@@ -58,7 +58,7 @@ export function initializeTerminalController(
 
   // Tab offers neither the hidden easter eggs nor the older names.
   state.autocomplete.commands = Object.keys(state.commands)
-    .filter((cmd) => !HIDDEN_COMMANDS.has(cmd) && !Object.hasOwn(ALIASES, cmd))
+    .filter((cmd) => !HIDDEN_COMMANDS.has(cmd) && !own(ALIASES, cmd))
     .sort();
 
   // Setup initial styles and welcome message
@@ -66,20 +66,6 @@ export function initializeTerminalController(
     "--terminal-opacity",
     String(state.terminal.opacity),
   );
-  const initialTheme =
-    Array.from(document.body.classList).find((cls) =>
-      cls.startsWith("theme-"),
-    ) || "theme-green";
-  document.body.classList.add(initialTheme);
-  if (
-    !getComputedStyle(document.documentElement).getPropertyValue(
-      "--terminal-base-r",
-    )
-  ) {
-    document.documentElement.style.setProperty("--terminal-base-r", "17");
-    document.documentElement.style.setProperty("--terminal-base-g", "24");
-    document.documentElement.style.setProperty("--terminal-base-b", "39");
-  }
 
   const plainNameArt = `<span class="ascii-name">${(state.config.user.name || "USER").toUpperCase()}</span>`;
   const welcomeText = `Type 'help' for commands. Toggle terminal: Ctrl + \\ or nav bar icon.`;
@@ -111,10 +97,13 @@ export function initializeTerminalController(
   if (state.elements.container) {
     state.elements.container.addEventListener("click", (e) => {
       if (!state.terminal.visible) return;
-      if (/** @type {HTMLElement} */ (e.target).closest("a, button, input")) return;
+      const target = /** @type {HTMLElement} */ (e.target);
+      if (target.closest("a, button, input")) return;
       // The click that ends a selection: focusing now would clear it.
       if (window.getSelection()?.isCollapsed === false) return;
-      state.elements.input?.focus();
+      // On a phone this opens the keyboard, so only the input line does it.
+      if (target.closest(".prompt-line")) state.elements.input?.focus();
+      else focusInput();
     });
   }
 
@@ -168,12 +157,9 @@ function submitCommand(fullCommandText) {
   state.history.index = state.history.entries.length;
   state.history.draft = "";
 
-  const sanitizedCommandDisplay = fullCommandText
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
   state.lastCommand = null; // the new line is the one to scroll to
   state.lastCommand = appendToTerminal(
-    `<div><span class="prompt-arrow">&gt;</span> <span class="output-command">${sanitizedCommandDisplay}</span></div>`,
+    `<div><span class="prompt-arrow">&gt;</span> <span class="output-command">${escapeHtml(fullCommandText)}</span></div>`,
   );
 
   void processCommand(fullCommandText);
@@ -230,6 +216,8 @@ function renderCommandChips(paperPublished = false) {
 
 function handleCommandInputKeydown(e) {
   if (!state.terminal.visible) return;
+  // A Chinese or Japanese keyboard is still composing (229 in Safari): its Enter picks a character.
+  if (!isTouch() && (e.isComposing || e.keyCode === 229)) return;
 
   if (e.key === "PageUp" || e.key === "PageDown") {
     e.preventDefault();
@@ -241,9 +229,7 @@ function handleCommandInputKeydown(e) {
   if (e.key === "Tab") {
     // Nothing to complete, or going back: Tab moves on, as on any page.
     if (e.shiftKey || !state.elements.input.value) return;
-    e.preventDefault();
-    if (state.elements.input.disabled) return;
-    handleAutocomplete();
+    if (state.elements.input.disabled || handleAutocomplete()) e.preventDefault();
     return;
   }
 
@@ -316,6 +302,7 @@ function handleCommandInputKeydown(e) {
   }
 }
 
+/** @returns {boolean} Whether there was anything to complete. */
 function handleAutocomplete() {
   const currentFullInput = state.elements.input.value;
 
@@ -339,7 +326,7 @@ function handleAutocomplete() {
     state.elements.input.value = suggestion;
     state.autocomplete.lastApplied = suggestion;
     state.autocomplete.index++;
-    return;
+    return true;
   }
 
   const parts = currentFullInput.split(" ");
@@ -362,7 +349,7 @@ function handleAutocomplete() {
     const commandNamePart = currentFullInput.split(" ")[0].toLowerCase();
     if (
       currentFullInput.includes(" ") &&
-      Object.hasOwn(state.commands, commandNamePart)
+      own(state.commands, commandNamePart)
     ) {
       // Argument completion — also mid-word ("rain preset c" + Tab), not only
       // after a trailing space. Pre-filtering by the partly-typed word keeps
@@ -410,11 +397,12 @@ function handleAutocomplete() {
       state.autocomplete.lastApplied = suggestion;
       state.autocomplete.index++;
     }
-  } else {
-    state.autocomplete.index = 0;
-    state.autocomplete.prefix = currentFullInput;
-    state.autocomplete.lastApplied = "";
+    return true;
   }
+  state.autocomplete.index = 0;
+  state.autocomplete.prefix = currentFullInput;
+  state.autocomplete.lastApplied = "";
+  return false;
 }
 
 // Exported for the contract smoke test — pure function of (command, context, input).
@@ -430,7 +418,7 @@ export function getArgumentSuggestions(commandName, context, currentInput) {
   switch (own(ALIASES, commandName) ?? commandName) {
     case "theme":
       // Single-argument commands: nothing to complete after the first arg.
-      return completedParts >= 2 ? [] : Object.keys(themes).sort();
+      return completedParts >= 2 ? [] : [...themes];
     case "rain": {
       if (completedParts <= 1) return [...RAIN_SUBCOMMANDS];
       const { presets = {}, fontSets = {} } = context.rainEngine ?? {};
@@ -673,7 +661,7 @@ export function toggleTerminalVisibility() {
 
 /** @param {string} name @returns {boolean} False if there is no such theme. */
 export function applyTheme(name) {
-  if (!own(themes, name)) return false;
+  if (!themes.includes(name)) return false;
   for (const className of [...document.body.classList]) {
     if (className.startsWith("theme-")) document.body.classList.remove(className);
   }
