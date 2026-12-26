@@ -31,6 +31,8 @@ const KEYS = {
   site: ["name", "motto", "dek", "intro", "description", "links", "draft"],
   link: ["label", "href", "icon"],
   entry: ["id", "kind", "start", "end", "label", "org", "title", "summary", "body", "logo", "icon", "skills", "tag", "thumb", "walkthrough", "repo", "draft"],
+  thumb: ["type", "steps", "loop"],
+  step: ["label", "note"],
   note: ["title", "date", "summary", "draft", "inline", "source"],
   project: ["title", "summary", "draft"],
 };
@@ -123,6 +125,13 @@ function checkEntry(errors, where, e, contentDir) {
         (t?.type === "pipeline" && Array.isArray(t.steps) && t.steps.length > 1),
       `${where}.thumb must be a file in content/figures or a pipeline`,
     );
+    if (Array.isArray(t?.steps)) {
+      checkKeys(errors, `${where}.thumb`, t, KEYS.thumb);
+      t.steps.filter((step) => !isStr(step)).forEach((step) => {
+        checkKeys(errors, `${where}.thumb.steps`, step, KEYS.step);
+        check(errors, isStr(step?.label), `${where}.thumb.steps: each is a string, or has a label`);
+      });
+    }
   }
   check(errors, e?.draft === undefined || typeof e.draft === "boolean", `${where}.draft must be boolean`);
 }

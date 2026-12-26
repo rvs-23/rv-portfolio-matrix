@@ -20,7 +20,7 @@ The pages are static HTML, generated at build time from a handful of files:
 content/
   timeline.json         The header, the links, and every dated entry
   projects/             One Markdown walkthrough per project page
-  notes/                Dated notes (none yet)
+  notes/                Dated notes (none yet: the first one makes the folder)
   figures/              SVG figures
   logos/  icons/        Organisation logos, and icons for the rest
 portfolio/              The code that builds the pages, their styles and fonts

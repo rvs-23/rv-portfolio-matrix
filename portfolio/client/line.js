@@ -31,8 +31,9 @@ export function startLine(timeline, paused) {
   // be taller than a phone allows a canvas to be.
   const canvas = document.createElement("canvas");
   canvas.style.height = `${(TRAIL + 2) * STEP}px`;
-  spine.append(canvas);
   const c = canvas.getContext("2d");
+  if (!c) return () => {};
+  spine.append(canvas);
 
   const marks = [...timeline.querySelectorAll(".year, .ev")].map((el) => ({
     el,

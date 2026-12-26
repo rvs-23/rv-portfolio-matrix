@@ -267,8 +267,8 @@ glitch, and the loading spinner.
 
 The rain is the interesting part. An earlier version simply hid the canvas for
 these users, which left a stark black page. The current design instead paints
-*one* static frame of rain and never animates it (the switch lives in the rain
-engine, covered in part 2). Same respect for the setting, far less jarring
+*one* static frame of rain and leaves it still until the visitor says otherwise
+(the switch lives in the rain engine, covered in part 2). Same respect for the setting, far less jarring
 result: a frozen Matrix still, not a void.
 
 ## Exercises

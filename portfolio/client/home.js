@@ -37,6 +37,7 @@ function spell(text) {
 async function drawField() {
   await Promise.all([glyphsReady(), document.fonts.load('700 40px "Alegreya Sans"').catch(() => {})]);
   const canvas = document.createElement("canvas");
+  if (!canvas.getContext("2d")) return; // the plain name stays
   canvas.setAttribute("aria-hidden", "true");
   field.append(canvas);
   drawn = signal(canvas, phrase, paused);
@@ -53,6 +54,7 @@ function wordsOf(row) {
   const words = document.getElementById(row.hash.slice(1)).querySelector(".words").cloneNode(true);
   words.className = "detail";
   words.querySelectorAll(".thumb, .tools").forEach((el) => el.remove());
+  words.querySelector("h3").setAttribute("aria-level", "2"); // here it comes right under the name
   return words;
 }
 

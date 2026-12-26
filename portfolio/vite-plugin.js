@@ -200,5 +200,3 @@ export default function paperPlugin() {
     },
   };
 }
-
-export { SITE_URL };

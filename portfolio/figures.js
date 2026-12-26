@@ -4,8 +4,7 @@
  * Output uses `currentColor` and CSS classes only; paper.css owns the look.
  */
 
-const esc = (s) =>
-  String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+import { esc } from "./escape.js";
 
 const LINE = `class="d" pathLength="1"`;
 const CHAR_W = 6.5; // M PLUS 1 Code at 13px

@@ -61,6 +61,7 @@ body.fretboard {
 .entry b,
 .string b { font-weight: 500; }
 .entry:focus-visible { outline: 0; }
+.entry:focus-visible .note { outline: 3px solid; outline-offset: 2px; }
 
 .note {
   z-index: 1;
@@ -107,8 +108,8 @@ body.fretboard {
   .inlay { position: absolute; top: 46.5%; left: var(--x); width: calc(1.1 * var(--u)); height: calc(1.1 * var(--u)); margin: calc(-0.55 * var(--u)); border-radius: 50%; background: #ececea; }
   .wire { top: var(--y); right: 0; left: 0; height: var(--gauge); margin-top: calc(var(--gauge) / -2); }
   .string { position: absolute; top: var(--y); right: calc(100% + 1.2 * var(--u)); transform: translateY(-50%); }
-  .short,
-  .board h2 { display: none; }
+  .short { display: none; }
+  .board h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* read out, not shown */
 
   /* A job or a degree, as long as it lasted. */
   .bar {
@@ -157,8 +158,10 @@ body.fretboard {
   .dot b { font-weight: 400; }
   .dot .words span { display: none; }
 
-  .bar:is(.is-lit, [aria-current], :focus-visible),
-  .dot:is(.is-lit, [aria-current], :focus-visible) .note { box-shadow: 0 0 0 5px #11131a2e; transition-duration: 0.05s; }
+  .bar:focus-visible { outline: 3px solid; outline-offset: 2px; }
+  .bar .note { outline: 0 !important; }
+  .bar:is(.is-lit, [aria-current]),
+  .dot:is(.is-lit, [aria-current]) .note { box-shadow: 0 0 0 5px #11131a2e; transition-duration: 0.05s; }
   .bar:hover,
   .dot:hover .note { box-shadow: 0 0 0 4px #11131a24; transition-duration: 0.1s; }
 
@@ -181,8 +184,8 @@ body.fretboard {
   .nut { top: 0; left: 0; width: 6.8rem; height: 6px; }
   .fret,
   .fret-year,
-  .inlay,
-  .long { display: none; }
+  .inlay { display: none; }
+  .long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* read out, not shown */
   .wire { top: 0; bottom: 0; left: var(--at); width: var(--gauge); margin-left: calc(var(--gauge) / -2); }
   .string { position: absolute; bottom: calc(100% + 0.45rem); left: var(--at); transform: translateX(-50%); font-size: 1.05rem; line-height: 1.1; text-align: center; }
   .string span { display: block; font-size: 0.88rem; }
@@ -194,7 +197,7 @@ body.fretboard {
   .note { position: absolute; top: 50%; left: var(--at); width: 2.2rem; height: 2.2rem; margin: -1.1rem; transition: box-shadow 0.9s; }
   .note :is(.logo, .icon) { width: 1.35rem; height: 1.35rem; }
   .entry.bar:not(.has-logo) .note { background: var(--ink); color: var(--paper); }
-  .entry:is(.is-lit, [aria-current], :focus-visible) .note { box-shadow: 0 0 0 5px #11131a2e; transition-duration: 0.05s; }
+  .entry:is(.is-lit, [aria-current]) .note { box-shadow: 0 0 0 5px #11131a2e; transition-duration: 0.05s; }
   .entry:focus-visible b { text-decoration: underline; }
 
   .says { padding-bottom: 2.5rem; }
@@ -226,10 +229,9 @@ body.fretboard {
 
 /* Shadows are dropped here, so the note in use gets an outline. */
 @media (forced-colors: active) {
-  .entry:is([aria-current], :focus-visible) .note { outline: 3px solid; outline-offset: 2px; }
+  .entry[aria-current] .note { outline: 3px solid; outline-offset: 2px; }
 }
 
 @media (forced-colors: active) and (min-width: 62rem) {
-  .bar:is([aria-current], :focus-visible) { outline: 3px solid; outline-offset: 2px; }
-  .bar .note { outline: 0 !important; }
+  .bar[aria-current] { outline: 3px solid; outline-offset: 2px; }
 }
