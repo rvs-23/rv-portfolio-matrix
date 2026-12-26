@@ -586,6 +586,11 @@ html:not(.js) .runhead {
     break-inside: avoid;
   }
 
+  /* Sizes set in rem stay at screen size: keep them under the 10pt text. */
+  .reading :is(.kicker, .tools, .margin-note, .fig figcaption, .prose table, .footnotes, .post-foot, .post-foot .links, .draft-tag) {
+    font-size: 9pt;
+  }
+
   /* The draw-in never runs on paper: print every stroke. */
   .fig .d,
   .thumb .d {
