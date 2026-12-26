@@ -18,6 +18,7 @@ import { homePage } from "../portfolio/home.js";
 import { fretboardPage } from "../portfolio/fretboard.js";
 import { SKILL_ICONS } from "../portfolio/icons.js";
 import { notePage, projectPage, feedXml, sitemapXml } from "../portfolio/templates.js";
+import { markScroller } from "../portfolio/client/scroll.js";
 import { resolveMode, generate, terminalIndex } from "../portfolio/vite-plugin.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -269,6 +270,35 @@ describe("wrong types and typos in content", () => {
   it("names the file of front matter that isn't YAML", () => {
     const json = JSON.stringify({ site: { name: "N" }, entries: [] });
     expect(load(json, "---\ntitle: a: b\n---\nHi.\n")).toThrow(/^t\.md: /);
+  });
+});
+
+describe("sideways scrollers", () => {
+  const box = (scrollWidth, caption) => {
+    const attributes = {};
+    return {
+      attributes,
+      scrollWidth,
+      clientWidth: 280,
+      closest: () => (caption ? { querySelector: () => ({ textContent: caption }) } : null),
+      setAttribute: (name, value) => (attributes[name] = value),
+      removeAttribute: (name) => delete attributes[name],
+    };
+  };
+
+  it("can be focused and are named only while they scroll", () => {
+    const figure = box(600, " Fig. 1 — Rain. ");
+    markScroller(figure);
+    expect(figure.attributes).toEqual({ tabindex: "0", role: "group", "aria-label": "Fig. 1 — Rain." });
+    figure.scrollWidth = 280;
+    markScroller(figure);
+    expect(figure.attributes).toEqual({});
+  });
+
+  it("names a code block, which has no caption", () => {
+    const code = box(600);
+    markScroller(code);
+    expect(code.attributes["aria-label"]).toBe("Code sample");
   });
 });
 
