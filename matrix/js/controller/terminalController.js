@@ -143,10 +143,10 @@ export function appendToTerminal(htmlContent, type = "output-text-wrapper") {
 }
 
 /** Echo + record + dispatch a command line. Shared by Enter and runCommand. */
-function submitCommand(fullCommandText) {
+function submitCommand(fullCommandText, remember = true) {
   if (!fullCommandText) return;
   if (
-    state.history.entries.length === 0 ||
+    remember &&
     state.history.entries[state.history.entries.length - 1] !== fullCommandText
   ) {
     state.history.entries.push(fullCommandText);
@@ -167,8 +167,12 @@ function submitCommand(fullCommandText) {
   state.getContext().rainEngine?.ripple(state.elements.container);
 }
 
-/** Run a command programmatically — used by click-to-run chips and deep links. */
-export function runCommand(text) {
+/**
+ * Run a command programmatically — used by click-to-run chips and deep links.
+ * @param {string} text
+ * @param {{ remember?: boolean }} [opts] - `false` when the visitor typed something else to get here.
+ */
+export function runCommand(text, { remember = true } = {}) {
   const trimmed = (text || "").trim();
   if (!trimmed) return;
   if (state.elements.input) state.elements.input.value = "";
@@ -176,7 +180,7 @@ export function runCommand(text) {
   state.autocomplete.suggestions = [];
   state.autocomplete.index = 0;
   state.autocomplete.lastApplied = "";
-  submitCommand(trimmed);
+  submitCommand(trimmed, remember);
   focusInput();
 }
 

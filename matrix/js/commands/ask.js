@@ -105,11 +105,13 @@ export default function askCommand(args, context) {
     const found = findInTrees(question, context);
     if (found.length) return appendToTerminal(choices(found));
   }
-  if (route) return terminalController.runCommand(route.command);
+  // Up then brings back the question, not where it led.
+  const answer = (command) => terminalController.runCommand(command, { remember: false });
+  if (route) return answer(route.command);
 
   // "What do you do": nothing in it but the one it is asked of.
   const words = wordsOf(question);
-  if (words.includes("you") && words.every((word) => FILLER.has(word))) return terminalController.runCommand("whoami");
+  if (words.includes("you") && words.every((word) => FILLER.has(word))) return answer("whoami");
 
   const corrected = correctTypo(args, commandNames);
   // As in `help`: one tap must not wipe someone's settings.
