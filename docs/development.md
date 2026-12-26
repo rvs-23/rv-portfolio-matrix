@@ -35,6 +35,7 @@ npm run lint         # ESLint over matrix/ and portfolio/
 npm run typecheck    # tsc over the JSDoc types, no output
 npm run build        # dist/, then tests/check-dist.mjs
 npm run preview      # serve dist/ locally
+npm run check-links  # after a build: which outside links no longer work
 ```
 
 The build has three modes (see [Release modes](#release-modes)):
