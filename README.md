@@ -33,6 +33,7 @@ There is no framework and no backend. These pages load nothing from elsewhere ex
 
 - [docs/timeline.md](docs/timeline.md): add an entry, write a walkthrough, draw a figure, and how a page is generated.
 - [docs/development.md](docs/development.md): setup, commands, tests, release modes and deployment.
+- [docs/manual-tests.md](docs/manual-tests.md): what to look at before a release.
 
 Licensed under the [MIT License](LICENSE). Fonts and icons keep their own licences, beside the files.
 
