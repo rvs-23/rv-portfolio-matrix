@@ -131,6 +131,16 @@ describe("rain.json shape", () => {
     }
   });
 
+  it("every value is inside the range its rule allows", () => {
+    const configs = { defaultConfig, ...Object.fromEntries(Object.entries(presets).map(([name, p]) => [name, p.config])) };
+    const outside = Object.entries(configs).flatMap(([name, cfg]) =>
+      Object.entries(validationRules)
+        .filter(([key, { min, max }]) => cfg && typeof cfg[key] === "number" && (cfg[key] < min || cfg[key] > max))
+        .map(([key]) => `${name}.${key}`),
+    );
+    expect(outside).toEqual([]);
+  });
+
   it("presets only use known keys and never engine-owned ones", () => {
     for (const [name, preset] of Object.entries(presets)) {
       const keys = Object.keys(preset.config ?? {});
