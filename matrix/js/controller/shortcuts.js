@@ -6,7 +6,10 @@ import { toggleTerminalVisibility } from "./terminalController.js";
 import { recordEgg } from "../eggs.js";
 
 let konamiCodeSequence = [];
-let konamiCodeIndex = 0;
+// The last keys pressed, so a stray extra ↑ doesn't spoil the code.
+let recentKeys = [];
+// What was on the input line before the ↑ that began it.
+let beforeArrows = "";
 let crtModeActive = false;
 let commandInputElement;
 let onCrtToggleFeedback = (_isActive) => {};
@@ -17,6 +20,8 @@ export function initializeShortcuts(config, onCrtToggleCb) {
   commandInputElement = document.getElementById("command-input");
   onCrtToggleFeedback = onCrtToggleCb;
   document.addEventListener("keydown", globalKeydownHandler);
+  // Capture: before the input's own handler recalls history on ↑.
+  document.addEventListener("keydown", konamiKeydownHandler, true);
 }
 
 /** Set CRT mode silently (no terminal feedback) — used by `reset`. */
@@ -32,32 +37,26 @@ function toggleCrtMode(activate) {
   }
 }
 
-function globalKeydownHandler(e) {
-  const key = e.key; // Use e.key for modern browsers, already done
-  const keyLower = key.toLowerCase(); // For Konami sequence comparison
-
-  if (konamiCodeSequence.length > 0) {
-    if (keyLower === konamiCodeSequence[konamiCodeIndex].toLowerCase()) {
-      konamiCodeIndex++;
-      if (konamiCodeIndex === konamiCodeSequence.length) {
-        toggleCrtMode();
-        recordEgg("konami");
-        konamiCodeIndex = 0; // Reset
-        // Prevent default only if Konami completes AND input is NOT focused,
-        // or if we always want to prevent 'a'/'b' from being typed at the end of sequence.
-        // For an easter egg, preventing default action upon completion is usually desired.
-        e.preventDefault();
-      }
-    } else if (
-      keyLower === konamiCodeSequence[0].toLowerCase() &&
-      konamiCodeIndex > 0
-    ) {
-      // If they press the first key of the sequence again while in the middle of it
-      konamiCodeIndex = 1;
-    } else {
-      konamiCodeIndex = 0; // Reset if wrong key
-    }
+function konamiKeydownHandler(e) {
+  if (!konamiCodeSequence.length) return;
+  const key = e.key.toLowerCase();
+  if (key === "arrowup" && recentKeys[recentKeys.length - 1] !== key) {
+    beforeArrows = commandInputElement?.value ?? "";
   }
+  recentKeys.push(key);
+  if (recentKeys.length > konamiCodeSequence.length) recentKeys.shift();
+  if (!konamiCodeSequence.every((k, i) => k.toLowerCase() === recentKeys[i])) return;
+
+  recentKeys = [];
+  // Keeps the last "a" out of the input; the "b" and any recalled history go too.
+  e.preventDefault();
+  if (commandInputElement) commandInputElement.value = beforeArrows;
+  toggleCrtMode();
+  recordEgg("konami");
+}
+
+function globalKeydownHandler(e) {
+  const key = e.key;
 
   // Terminal Toggle Shortcut (Ctrl + \) - should take precedence or be handled carefully
   if (e.ctrlKey && (key === "\\" || key === "|")) {
@@ -67,8 +66,7 @@ function globalKeydownHandler(e) {
   }
 
   // If input has focus or it's a link, allow normal typing and actions (like Enter on a link)
-  // This check should come AFTER Konami and specific shortcuts like Ctrl+\
-  // so they are not blocked.
+  // This check should come AFTER specific shortcuts like Ctrl+\ so they are not blocked.
   if (
     document.activeElement === commandInputElement ||
     document.activeElement.tagName === "A"
@@ -76,14 +74,10 @@ function globalKeydownHandler(e) {
     if (key === "Escape" && document.activeElement === commandInputElement) {
       commandInputElement.blur(); // Allow Esc to blur input
     }
-    // Do not 'return' here if Konami sequence might be in progress and needs to complete.
-    // The e.preventDefault() inside Konami completion handles preventing typing 'a' or 'b'.
-    // If a non-Konami key is pressed while input is focused, it should just type.
     return;
   }
 
   // If we reach here, focus is not on input or a link,
   // and it wasn't Ctrl+\.
   // If any other global shortcuts were to be added, they'd go here.
-  // The Konami logic above will have already run.
 }
