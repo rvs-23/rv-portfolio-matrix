@@ -113,8 +113,7 @@ export function terminalIndex(notes, projects = []) {
   };
 }
 
-/** Cloudflare's _redirects: retired recruiter paths go home (hash and query
- *  variants are handled in matrix/js/legacyLinks.js). */
+/** Cloudflare's _redirects: retired recruiter paths go home. */
 const REDIRECTS = "/recruiter   /   301\n/recruiter/  /   301\n";
 
 export default function paperPlugin() {

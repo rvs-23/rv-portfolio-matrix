@@ -7,13 +7,14 @@
 
 import { closestName } from "../closest.js";
 import { choices, problem, runLink } from "../print.js";
+import { own } from "../utils.js";
 import { ALIASES, HIDDEN_COMMANDS } from "./0_index.js";
 
 const MAX_FOUND = 8;
 
 /** Words that say nothing about what a question is about. */
 const FILLER = new Set(
-  ("a an and any are at can could did do does for from have how i in is it know like me my of on " +
+  ("a about an and any are at can could did do does for from have how i in is it know like me my of on " +
     "or please show tell that the there this to us use used was what when where which who why " +
     "will with would you your").split(" "),
 );
@@ -83,7 +84,7 @@ export function findInTrees(question, { skillsData, hobbiesData }) {
 function correctTypo([first, ...rest], commandNames) {
   const typed = first.toLowerCase();
   if (rest.length && (typed.length < 4 || FILLER.has(typed))) return null;
-  const names = commandNames.filter((name) => !HIDDEN_COMMANDS.has(name) && !Object.hasOwn(ALIASES, name));
+  const names = commandNames.filter((name) => !HIDDEN_COMMANDS.has(name) && !own(ALIASES, name));
   const close = closestName(typed, names);
   return close && [close, ...rest].join(" ");
 }
@@ -105,6 +106,10 @@ export default function askCommand(args, context) {
     if (found.length) return appendToTerminal(choices(found));
   }
   if (route) return terminalController.runCommand(route.command);
+
+  // "What do you do": nothing in it but the one it is asked of.
+  const words = wordsOf(question);
+  if (words.includes("you") && words.every((word) => FILLER.has(word))) return terminalController.runCommand("whoami");
 
   const corrected = correctTypo(args, commandNames);
   // As in `help`: one tap must not wipe someone's settings.

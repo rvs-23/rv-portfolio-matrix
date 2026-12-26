@@ -18,40 +18,36 @@ export default function skillsCommand(args, context) {
 
   let htmlOutput = `<div class="output-section-title"><i class="fas fa-cogs"></i> ${skillsData.name || "CORE SKILLSET MATRIX"}</div>`;
 
-  if (skillsData.children && skillsData.children.length > 0) {
-    skillsData.children.forEach((category) => {
-      const categoryName = category.name
-        ? escapeHtml(category.name)
-        : "Unnamed Category";
-      htmlOutput += `<div class="output-skills-category">${categoryName}</div>`;
-      htmlOutput += `<ul class="output-skills-list">`;
+  skillsData.children.forEach((category) => {
+    const categoryName = category.name
+      ? escapeHtml(category.name)
+      : "Unnamed Category";
+    htmlOutput += `<div class="output-skills-category">${categoryName}</div>`;
+    htmlOutput += `<ul class="output-skills-list">`;
 
-      if (category.children && category.children.length > 0) {
-        category.children.slice(0, 3).forEach((subCategory) => {
-          const subCategoryName = subCategory.name
-            ? escapeHtml(subCategory.name)
-            : "Unnamed Skill";
-          htmlOutput += `<li>${subCategoryName}</li>`;
-        });
-        if (category.children.length > 3) {
-          // Suggest using the first alias, or derive from name for the skilltree hint
-          const aliasToSuggest =
-            category.aliases && category.aliases.length > 0
-              ? category.aliases[0]
-              : categoryName
-                  .toLowerCase()
-                  .split(" ")[0]
-                  .replace(/&lt;|&gt;/g, "");
-          htmlOutput += `<li>... and more (use 'skilltree ${aliasToSuggest}')</li>`;
-        }
-      } else {
-        htmlOutput += `<li>(Details for ${categoryName} via 'skilltree')</li>`;
+    if (category.children && category.children.length > 0) {
+      category.children.slice(0, 3).forEach((subCategory) => {
+        const subCategoryName = subCategory.name
+          ? escapeHtml(subCategory.name)
+          : "Unnamed Skill";
+        htmlOutput += `<li>${subCategoryName}</li>`;
+      });
+      if (category.children.length > 3) {
+        // Suggest using the first alias, or derive from name for the skilltree hint
+        const aliasToSuggest =
+          category.aliases && category.aliases.length > 0
+            ? category.aliases[0]
+            : categoryName
+                .toLowerCase()
+                .split(" ")[0]
+                .replace(/&lt;|&gt;/g, "");
+        htmlOutput += `<li>... and more (use 'skilltree ${aliasToSuggest}')</li>`;
       }
-      htmlOutput += `</ul>`;
-    });
-  } else {
-    htmlOutput += `<div class="output-line">No skill categories defined in skills.json.</div>`;
-  }
+    } else {
+      htmlOutput += `<li>(Details for ${categoryName} via 'skilltree')</li>`;
+    }
+    htmlOutput += `</ul>`;
+  });
 
   htmlOutput += `<br/><div>Type 'skilltree' for a detailed breakdown or 'skilltree [path]' to explore specific areas (e.g., 'skilltree ai').</div>`;
   appendToTerminal(htmlOutput, "output-skills-wrapper");

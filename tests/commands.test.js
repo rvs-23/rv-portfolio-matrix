@@ -106,10 +106,11 @@ describe("rain", () => {
     expect(rainEngine.sound.on).toBe(true);
     run(rainCommand, "sound", { rainEngine });
     expect(rainEngine.sound.on).toBe(false);
+    const kept = JSON.stringify([...store]);
     run(rainCommand, "sound on", { rainEngine });
+    expect(JSON.stringify([...store]), "sound is never kept for the next visit").toBe(kept);
     run(rainCommand, "reset", { rainEngine });
     expect(rainEngine.sound.on).toBe(false);
-    expect([...store.keys()]).not.toContain("rv_sound");
     expect(run(rainCommand, "sound", { rainEngine: calmRain() })).toMatch(/output-error/);
   });
 
@@ -218,6 +219,11 @@ describe("term", () => {
       run(termCommand, `opacity ${typed}`, { terminalController });
       expect(terminalController.now.opacity, typed).toBe(0.75);
     }
+    for (const [typed, share] of [["1", 0.01], ["1.0", 1], ["0.5", 0.5], ["100", 1]]) {
+      const terminalController = fakeTerminal();
+      run(termCommand, `opacity ${typed}`, { terminalController });
+      expect(terminalController.now.opacity, typed).toBe(share);
+    }
     for (const line of ["opacity 101", "opacity 5x", "opacity -1", "fontsize 0em", "fontsize huge", "size 10px 400px", "size 60vw", "size 60 40", "nonsense"]) {
       const terminalController = fakeTerminal();
       expect(run(termCommand, line, { terminalController }), line).toMatch(/output-error/);
@@ -240,12 +246,12 @@ describe("term", () => {
 });
 
 describe("theme", () => {
-  const context = { getCurrentTheme: () => "green", terminalController: { applyTheme: (n) => n in config.themes } };
+  const context = { getCurrentTheme: () => "green", terminalController: { applyTheme: (n) => config.themes.includes(n) } };
 
   it("lists the themes, and points a typo at the right one", () => {
     const list = run(themeCommand, "", context);
     expect(list).not.toMatch(/output-error/);
-    for (const name of Object.keys(config.themes)) expect(list).toContain(`data-run="theme ${name}"`);
+    for (const name of config.themes) expect(list).toContain(`data-run="theme ${name}"`);
     expect(run(themeCommand, "ambr", context)).toMatch(/data-run="theme amber"/);
     expect(load("theme")).toBeNull();
   });
@@ -253,8 +259,9 @@ describe("theme", () => {
 
 describe("settings", () => {
   it("forgetAll leaves nothing behind", () => {
-    for (const name of ["theme", "preset", "font", "size", "opacity", "fontsize", "window"]) save(name, "x");
-    expect(store.size).toBe(7);
+    const names = ["theme", "preset", "font", "size", "extras", "motion", "opacity", "fontsize", "window"];
+    for (const name of names) save(name, "x");
+    expect(store.size).toBe(9);
     forgetAll();
     expect(store.size).toBe(0);
   });
@@ -284,6 +291,10 @@ describe("ask", () => {
     expect(ask("email")).toBe("contact");
     expect(ask("how do I reach you")).toBe("contact");
     expect(ask("work experience")).toBe("about");
+    expect(ask("tell me about your projects")).toBe("about");
+    expect(ask("tell me about your skills")).toBe("skills");
+    expect(ask("tell me about python")).toMatch(/Python/);
+    for (const line of ["tell me about yourself", "tell me about you", "who are you"]) expect(ask(line), line).toBe("whoami");
   });
 
   it("finds a skill or hobby by every word of its name", () => {
