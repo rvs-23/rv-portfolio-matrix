@@ -18,6 +18,7 @@ import { homePage } from "../portfolio/home.js";
 import { fretboardPage } from "../portfolio/fretboard.js";
 import { SKILL_ICONS } from "../portfolio/icons.js";
 import { notePage, projectPage, feedXml, sitemapXml } from "../portfolio/templates.js";
+import { checkLink, collectLinks } from "./check-links.mjs";
 import { markScroller } from "../portfolio/client/scroll.js";
 import { resolveMode, generate, terminalIndex } from "../portfolio/vite-plugin.js";
 
@@ -299,6 +300,31 @@ describe("sideways scrollers", () => {
     const code = box(600);
     markScroller(code);
     expect(code.attributes["aria-label"]).toBe("Code sample");
+  });
+});
+
+describe("checking outside links", () => {
+  it("collects each link once, with the pages it is on", () => {
+    const a = '<a href="https://a.example/?x=1&amp;y=2">a</a><link href="https://no.example"><a href="/own/">o</a>';
+    const links = collectLinks([["/", a], ["/b/", `${a}<pre>&lt;a href="https://code.example"&gt;</pre>`]]);
+    expect([...links.keys()]).toEqual(["https://a.example/?x=1&y=2"]);
+    expect([...links.get("https://a.example/?x=1&y=2")]).toEqual(["/", "/b/"]);
+  });
+
+  const answers = (head, get) => async (_url, { method }) => {
+    const status = method === "HEAD" ? head : get;
+    if (!status) throw new TypeError("fetch failed");
+    return { ok: status < 400, status };
+  };
+
+  it.each([
+    ["a page that answers", 200, 0, "ok"],
+    ["one that only answers GET", 405, 200, "ok"],
+    ["a missing page", 404, 404, "dead"],
+    ["one that turns robots away", 999, 999, "refused"],
+    ["a host that doesn't answer", 0, 0, "dead"],
+  ])("judges %s", async (_what, head, get, state) => {
+    expect((await checkLink("https://a.example", answers(head, get))).state).toBe(state);
   });
 });
 
