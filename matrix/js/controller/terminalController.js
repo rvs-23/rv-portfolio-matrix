@@ -440,6 +440,7 @@ export function getArgumentSuggestions(commandName, context, currentInput) {
         size: ["reset"],
         gravity: ["off", ...Object.keys(GRAVITY_LEVELS)],
         glyphspeed: ["reset", "1", "3", "6", "10", "15", "20"],
+        motion: ["on", "off"],
         ...Object.fromEntries(RAIN_SWITCHES.map((name) => [name, ["on", "off"]])),
       };
       return own(values, inputParts[1]?.toLowerCase()) ?? [];

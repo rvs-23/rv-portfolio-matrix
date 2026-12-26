@@ -18,7 +18,7 @@ import {
 } from "./controller/shortcuts.js";
 
 import { getAllCommands } from "./commands/0_index.js";
-import { restoreRain } from "./commands/rain.js";
+import { restoreRain, whyStill } from "./commands/rain.js";
 import { chosenOpacity, restoreTerm } from "./commands/term.js";
 import { load, save } from "./settings.js";
 import { renderTree } from "./utils.js";
@@ -179,6 +179,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   // terminal still opens, and says so.
   const rainStarted = rainEngine ? (await rainEngine.start()) !== false : true;
   hideLoadingScreen();
+  const still = rainEngine && rainStarted ? whyStill(rainEngine) : "";
+  if (still) terminalController.appendToTerminal(still);
   revealApp();
   if (!rainStarted) {
     terminalController.appendToTerminal(

@@ -10,6 +10,7 @@ const KEYS = {
   font: "rv_font",
   size: "rv_size",
   extras: "rv_extras",
+  motion: "rv_motion",
   opacity: "rv_opacity",
   fontsize: "rv_fontsize",
   window: "rv_window",
