@@ -9,14 +9,16 @@
     "build": "vite build",
     "postbuild": "node tests/check-dist.mjs",
     "preview": "vite preview",
-    "lint": "eslint \"matrix/js/**/*.js\" \"portfolio/**/*.js\" tests/check-dist.mjs",
-    "lint:fix": "eslint \"matrix/js/**/*.js\" \"portfolio/**/*.js\" tests/check-dist.mjs --fix",
+    "lint": "eslint \"matrix/js/**/*.js\" \"portfolio/**/*.js\" \"tests/browser/*.js\" tests/check-dist.mjs",
+    "lint:fix": "eslint \"matrix/js/**/*.js\" \"portfolio/**/*.js\" \"tests/browser/*.js\" tests/check-dist.mjs --fix",
     "format": "prettier --write .",
     "test": "vitest run",
+    "test:browser": "playwright test -c tests/browser",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "gray-matter": "^4.0.3",
