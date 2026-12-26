@@ -9,8 +9,9 @@
     "build": "vite build",
     "postbuild": "node tests/check-dist.mjs",
     "preview": "vite preview",
-    "lint": "eslint \"matrix/js/**/*.js\" \"portfolio/**/*.js\" tests/check-dist.mjs",
-    "lint:fix": "eslint \"matrix/js/**/*.js\" \"portfolio/**/*.js\" tests/check-dist.mjs --fix",
+    "check-links": "node tests/check-links.mjs",
+    "lint": "eslint \"matrix/js/**/*.js\" \"portfolio/**/*.js\" tests/check-dist.mjs tests/check-links.mjs",
+    "lint:fix": "eslint \"matrix/js/**/*.js\" \"portfolio/**/*.js\" tests/check-dist.mjs tests/check-links.mjs --fix",
     "format": "prettier --write .",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

@@ -405,6 +405,10 @@ html:not(.js) .runhead {
   margin-top: 0.3em;
 }
 
+/* A link in running text is found by its underline alone, so it has to show. */
+.reading .prose a { text-decoration-color: var(--muted); }
+.reading .prose a:hover { text-decoration-color: currentColor; }
+
 .prose h2 {
   margin: 2.4em 0 0.6em;
   font-size: 1.35rem;
@@ -580,6 +584,11 @@ html:not(.js) .runhead {
 
   .fig {
     break-inside: avoid;
+  }
+
+  /* Sizes set in rem stay at screen size: keep them under the 10pt text. */
+  .reading :is(.kicker, .tools, .margin-note, .fig figcaption, .prose table, .footnotes, .post-foot, .post-foot .links, .draft-tag) {
+    font-size: 9pt;
   }
 
   /* The draw-in never runs on paper: print every stroke. */

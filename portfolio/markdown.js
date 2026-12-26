@@ -50,9 +50,23 @@ export function loadFigureSvg(figuresDir, src, file, node) {
   return svg.replace(/<\?xml[^>]*>\s*/, "").replace(/<!--[\s\S]*?-->/g, "").trim();
 }
 
+/** Turns `[x][1]` into the link or image it stands for, so the same rules apply. */
+function inlineReferences(tree) {
+  const definitions = new Map();
+  // The first definition of a name wins, as in CommonMark.
+  visit(tree, "definition", (node) => {
+    if (!definitions.has(node.identifier)) definitions.set(node.identifier, node);
+  });
+  visit(tree, ["linkReference", "imageReference"], (node) => {
+    const { url, title } = definitions.get(node.identifier);
+    Object.assign(node, { type: node.type.replace("Reference", ""), url, title });
+  });
+}
+
 /** Remark plugin: validate and map the dialect onto plain mdast/hast. */
 function paperDialect({ file, figuresDir, figureCounter, resolveLink }) {
   return (tree, source) => {
+    inlineReferences(tree);
     visit(tree, (node, index, parent) => {
       if (node.type === "html") fail(file, node, "raw HTML is not allowed");
 
@@ -103,10 +117,20 @@ function paperDialect({ file, figuresDir, figureCounter, resolveLink }) {
       }
 
       // `:name` / `::name` outside a real block are almost always prose that
-      // happens to contain a colon ("ratio a:b"); put the text back.
+      // happens to contain a colon ("a:b[1]"); put back exactly what was typed,
+      // keeping what is between the brackets as Markdown.
       if (node.type === "textDirective" || node.type === "leafDirective") {
-        const text = `${node.type === "leafDirective" ? "::" : ":"}${node.name}`;
-        parent.children.splice(index, 1, { type: "text", value: text }, ...node.children);
+        const { start, end } = node.position;
+        const typed = (from, to) => ({ type: "text", value: String(source).slice(from, to) });
+        const inner = node.children;
+        const back = inner.length
+          ? [typed(start.offset, inner[0].position.start.offset), ...inner, typed(inner.at(-1).position.end.offset, end.offset)]
+          : [typed(start.offset, end.offset)];
+        if (node.type === "leafDirective") {
+          parent.children[index] = { type: "paragraph", position: node.position, children: back };
+        } else {
+          parent.children.splice(index, 1, ...back);
+        }
         return [SKIP, index];
       }
 

@@ -18,6 +18,8 @@ import { homePage } from "../portfolio/home.js";
 import { fretboardPage } from "../portfolio/fretboard.js";
 import { SKILL_ICONS } from "../portfolio/icons.js";
 import { notePage, projectPage, feedXml, sitemapXml } from "../portfolio/templates.js";
+import { checkLink, collectLinks } from "./check-links.mjs";
+import { markScroller } from "../portfolio/client/scroll.js";
 import { resolveMode, generate, terminalIndex } from "../portfolio/vite-plugin.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -41,6 +43,29 @@ describe("markdown dialect", () => {
 
   it("leaves prose colons alone", () => {
     expect(md("a ratio of a:b and 10:30")).toContain("a ratio of a:b and 10:30");
+  });
+
+  it.each([
+    ["a script link", "[x][1]\n\n[1]: javascript:alert(1)"],
+    ["a protocol-relative link", "[x]\n\n[x]: //evil.example"],
+    ["a remote image", "![x][1]\n\n[1]: https://example.com/a.svg"],
+    ["an inline image", "text ![x][1] text\n\n[1]: figures/boundary.svg"],
+  ])("holds %s written by reference to the same rules", (_what, src) => {
+    expect(() => md(src)).toThrow(/^t\.md:1 — /);
+  });
+
+  it("follows a good reference, to a link or a figure", () => {
+    expect(md('[x][A]\n\n[a]: /thing/ "T"')).toContain('<a href="/thing/" title="T">x</a>');
+    expect(md("![C.][f]\n\n[f]: figures/boundary.svg")).toContain('<span class="fig-no">Fig. 1</span> — C.');
+  });
+
+  it.each(["a:b[note]", "a:b{.x} end", "a:b[]", "a:b{}", "a:b[c]{#i k=v}", "a:b[x:y[z]]", "::b[n]{a=1}"])("keeps %s as typed", (src) => {
+    expect(md(src)).toBe(`<p>${src}</p>`);
+  });
+
+  it("keeps Markdown working inside brackets after a colon", () => {
+    expect(md("a:b[see *this* and [l](/x/)]{.y} z")).toBe('<p>a:b[see <em>this</em> and <a href="/x/">l</a>]{.y} z</p>');
+    expect(() => md("a:b[[l](javascript:x)]")).toThrow(MarkdownError);
   });
 
   it("gives headings ids to link to, on a page of their own only", () => {
@@ -187,6 +212,122 @@ describe("content rules added after review", () => {
   });
 });
 
+describe("wrong types and typos in content", () => {
+  const entry = { id: "a", kind: "work", start: "2024", label: "L", title: "T", summary: "S" };
+  const message = (data) => {
+    try {
+      validateTimeline(data, contentDir);
+    } catch (err) {
+      expect(err.constructor.name).toBe("ContentError");
+      return err.message;
+    }
+    return "";
+  };
+
+  it("names the file and every field, all at once", () => {
+    const got = message({
+      site: { name: 1, dek: 2, links: [null, { label: 3, href: ["/x/"] }] },
+      entries: [
+        null,
+        { ...entry, id: 5, start: 2024, end: 2025, repo: ["https://a.example"] },
+        { ...entry, id: "b", thumb: { type: "pipeline", steps: [null, { label: "x", note: 4 }] } },
+      ],
+    });
+    expect(got).toMatch(/^timeline\.json:/);
+    const fields = ["site.name", "site.dek", "site.links[0]", "site.links[1].label", "site.links[1].href", "entries[0]", "entries[1].id", "entries[1].start", "entries[1].end", "entries[1].repo", "entries[2].thumb.steps[0]", "entries[2].thumb.steps[1].note"];
+    for (const field of fields) expect(got).toContain(`- ${field} must`);
+    expect(got.match(/\n {2}- /g)).toHaveLength(fields.length);
+    expect(got).toContain("entries[1].start must be text in quotes, not a number");
+  });
+
+  it("copes with lists that aren't lists", () => {
+    expect(message({ site: { name: "N", links: "x" }, entries: {} })).toMatch(/site\.links must be an array[\s\S]*entries must be an array/);
+  });
+
+  it("says which front matter field isn't text", () => {
+    expect(() => parseProject("t.md", "---\ntitle: 2024\nsummary: S\n---\nHi.\n")).toThrow("t.md: title must be text in quotes, not a number");
+    expect(() => parseNote("2026-01-02-t.md", "---\ntitle: T\nsummary: [a]\ndate: 2026-01-02\n---\nHi.\n", root)).toThrow("summary must be text in quotes, not a list");
+  });
+
+  const load = (json, project) => {
+    const dir = mkdtempSync(join(tmpdir(), "content-"));
+    writeFileSync(join(dir, "timeline.json"), json);
+    if (project) {
+      mkdirSync(join(dir, "projects"));
+      writeFileSync(join(dir, "projects", "t.md"), project);
+    }
+    return () => loadContent(dir);
+  };
+
+  it.each([
+    ["a trailing comma", '{\n  "a": 1,\n}', 3],
+    ["a comma ending a list", '{\n  "a": [\n    1,\n  ]\n}', 4],
+    ["a bare word", '{\n  "a": tru\n}', 2],
+    ["a missing comma", '{\n  "a": 1\n  "b": 2\n}', 3],
+  ])("gives the file and line for %s", (_what, json, line) => {
+    expect(load(json)).toThrow(new RegExp(`^timeline\\.json:${line}: not valid JSON`));
+  });
+
+  it("names the file of front matter that isn't YAML", () => {
+    const json = JSON.stringify({ site: { name: "N" }, entries: [] });
+    expect(load(json, "---\ntitle: a: b\n---\nHi.\n")).toThrow(/^t\.md: /);
+  });
+});
+
+describe("sideways scrollers", () => {
+  const box = (scrollWidth, caption) => {
+    const attributes = {};
+    return {
+      attributes,
+      scrollWidth,
+      clientWidth: 280,
+      closest: () => (caption ? { querySelector: () => ({ textContent: caption }) } : null),
+      setAttribute: (name, value) => (attributes[name] = value),
+      removeAttribute: (name) => delete attributes[name],
+    };
+  };
+
+  it("can be focused and are named only while they scroll", () => {
+    const figure = box(600, " Fig. 1 — Rain. ");
+    markScroller(figure);
+    expect(figure.attributes).toEqual({ tabindex: "0", role: "group", "aria-label": "Fig. 1 — Rain." });
+    figure.scrollWidth = 280;
+    markScroller(figure);
+    expect(figure.attributes).toEqual({});
+  });
+
+  it("names a code block, which has no caption", () => {
+    const code = box(600);
+    markScroller(code);
+    expect(code.attributes["aria-label"]).toBe("Code sample");
+  });
+});
+
+describe("checking outside links", () => {
+  it("collects each link once, with the pages it is on", () => {
+    const a = '<a href="https://a.example/?x=1&amp;y=2">a</a><link href="https://no.example"><a href="/own/">o</a>';
+    const links = collectLinks([["/", a], ["/b/", `${a}<pre>&lt;a href="https://code.example"&gt;</pre>`]]);
+    expect([...links.keys()]).toEqual(["https://a.example/?x=1&y=2"]);
+    expect([...links.get("https://a.example/?x=1&y=2")]).toEqual(["/", "/b/"]);
+  });
+
+  const answers = (head, get) => async (_url, { method }) => {
+    const status = method === "HEAD" ? head : get;
+    if (!status) throw new TypeError("fetch failed");
+    return { ok: status < 400, status };
+  };
+
+  it.each([
+    ["a page that answers", 200, 0, "ok"],
+    ["one that only answers GET", 405, 200, "ok"],
+    ["a missing page", 404, 404, "dead"],
+    ["one that turns robots away", 999, 999, "refused"],
+    ["a host that doesn't answer", 0, 0, "dead"],
+  ])("judges %s", async (_what, head, get, state) => {
+    expect((await checkLink("https://a.example", answers(head, get))).state).toBe(state);
+  });
+});
+
 describe("release mode", () => {
   it("is review unless told preview or production", () => {
     expect(resolveMode(undefined)).toBe("review");
@@ -283,6 +424,13 @@ describe("a finished site (no drafts)", () => {
     const html = readFileSync(join(build("production").dir, "404.html"), "utf8");
     expect(html).toContain('content="noindex"');
     expect(html).not.toMatch(/canonical|og:url/);
+  });
+
+  it("marks a draft note in the feed, as its page does", () => {
+    const { result } = build("review");
+    const feed = feedXml(result.notes, { site: result.site });
+    expect(feed).toContain("<title>Wip (in review)</title>");
+    expect(feed.match(/in review/g)).toHaveLength(1);
   });
 
   it("feed, sitemap and the terminal's index list the same pages", () => {
