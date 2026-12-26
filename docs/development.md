@@ -116,5 +116,5 @@ Changes go through a pull request; nothing is pushed straight to `main`.
 
 - **Plain JavaScript with JSDoc types.** `npm run typecheck` checks the files that begin with `// @ts-check`; there is no compile step.
 - **No runtime dependencies.** Everything in `package.json` is a dev dependency; the site ships only its own code.
-- **Content errors are collected.** A loader reports every problem in one run, with the file and field named.
+- **Content errors are collected.** The loader lists every wrong field in one run. Markdown stops at the first mistake, with the file and line.
 - **Comments say why.** They explain a decision or a constraint, not what the next line does.

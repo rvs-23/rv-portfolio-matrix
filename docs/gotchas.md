@@ -59,7 +59,7 @@ What went wrong while building this site, why, and what the code does about it. 
 
 **Taps on the rain did nothing.** The canvas has `pointer-events: none`, so clicks reach the terminal. Listen on `document` instead.
 
-**An effect disappeared without an error.** Code called `rainEngine?.pulse?.()` after `pulse` had been removed, and an optional call to nothing is silent. Search for a name on its own, not for `.name(`. A test now compares every such call with what exists.
+**An effect disappeared without an error.** Code called `rainEngine?.pulse?.()` after `pulse` had been removed, and an optional call to nothing is silent. Search for a name on its own, not for `.name(`.
 
 **Tab completion got stuck on one word.** Setting `input.value` from code doesn't fire `input`, so the completed word was read as newly typed. The controller remembers what it filled in.
 

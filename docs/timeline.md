@@ -68,7 +68,7 @@ Every dated thing is one object in the `entries` array of [`content/timeline.jso
 }
 ```
 
-Save the file and the dev server reloads the page. A mistake (a missing field, a misspelt key, a logo that does not exist) stops the build and lists every problem at once.
+Save the file and the dev server reloads the page. A mistake (a missing field, a misspelt key, a logo that does not exist) stops the build, with a list of every wrong field. A mistake in a walkthrough's Markdown stops it at the first one, with the file and line.
 
 The header comes from the `site` object in the same file: `name`, `motto`, `intro`, `links`, `description` (for search engines) and `dek` (a line of titles, used by the RSS feed).
 
@@ -118,7 +118,7 @@ The build fails if an entry names a page that does not exist, or a page exists t
 
 ## The Markdown it accepts
 
-Standard Markdown with tables and footnotes, plus a small set of extras. Anything outside this list fails the build with the file and line, so a typo cannot ship as broken layout.
+Standard Markdown with tables and footnotes, plus a small set of extras. What is not allowed is below the table: it fails the build with the file and line. Other marks from elsewhere, such as `==highlight==`, appear as you typed them.
 
 | You write | You get |
 |---|---|
