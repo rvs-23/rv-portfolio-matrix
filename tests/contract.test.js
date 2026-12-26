@@ -6,7 +6,7 @@
  * DOM, no rendering; the visual side is covered by preview verification.
  */
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { ALIASES, getAllCommands, HIDDEN_COMMANDS } from "../matrix/js/commands/0_index.js";
@@ -22,7 +22,7 @@ import wallpaperCommand from "../matrix/js/commands/wallpaper.js";
 import * as config from "../matrix/js/config/index.js";
 import { help, themes } from "../matrix/js/config/index.js";
 import { resolveTerminalFontSize } from "../matrix/js/commands/term.js";
-import { getArgumentSuggestions } from "../matrix/js/controller/terminalController.js";
+import * as terminalController from "../matrix/js/controller/terminalController.js";
 import RainEngine from "../matrix/js/rain/engine.js";
 import { own } from "../matrix/js/utils.js";
 
@@ -30,6 +30,8 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const rainJson = JSON.parse(read("../public/config/rain.json"));
 const manPages = JSON.parse(read("../public/config/content/manPages.json"));
 const themesCss = read("../matrix/css/themes.css");
+
+const { getArgumentSuggestions } = terminalController;
 
 const commands = getAllCommands();
 const commandNames = Object.keys(commands);
@@ -53,6 +55,32 @@ describe("command registry ↔ man pages", () => {
   it("every man page documents a registered command", () => {
     const orphans = Object.keys(manPages).filter((page) => !(page in commands));
     expect(orphans).toEqual([]);
+  });
+});
+
+describe("commands ↔ what they call", () => {
+  // An optional call to something that is gone stays silent, so read the calls instead of making them.
+  const files = [
+    "main.js",
+    "controller/terminalController.js",
+    "effects/scene.js",
+    ...readdirSync(new URL("../matrix/js/commands/", import.meta.url)).map((file) => `commands/${file}`),
+  ];
+  const engineSource = read("../matrix/js/rain/engine.js");
+  const calls = (names) =>
+    files.flatMap((file) =>
+      [...read(`../matrix/js/${file}`).matchAll(new RegExp(`\\b(?:${names})\\??\\.(?!js(?:on)?\\b)(\\w+)`, "g"))].map(([, name]) => [name, file]),
+    );
+
+  it("the engine has everything that is used of it", () => {
+    const has = (name) => name in RainEngine.prototype || new RegExp(`this\\.${name} =`).test(engineSource);
+    expect(calls("rainEngine|rain").length).toBeGreaterThan(50);
+    expect(calls("rainEngine|rain").filter(([name]) => !has(name))).toEqual([]);
+  });
+
+  it("so does the terminal controller", () => {
+    expect(calls("terminalController").length).toBeGreaterThan(10);
+    expect(calls("terminalController").filter(([name]) => !(name in terminalController))).toEqual([]);
   });
 });
 
@@ -102,6 +130,16 @@ describe("rain.json shape", () => {
         expect(cfg.layerOp.length, `preset ${name}`).toBe(cfg.layers);
       }
     }
+  });
+
+  it("every value is inside the range its rule allows", () => {
+    const configs = { defaultConfig, ...Object.fromEntries(Object.entries(presets).map(([name, p]) => [name, p.config])) };
+    const outside = Object.entries(configs).flatMap(([name, cfg]) =>
+      Object.entries(validationRules)
+        .filter(([key, { min, max }]) => cfg && typeof cfg[key] === "number" && (cfg[key] < min || cfg[key] > max))
+        .map(([key]) => `${name}.${key}`),
+    );
+    expect(outside).toEqual([]);
   });
 
   it("presets only use known keys and never engine-owned ones", () => {

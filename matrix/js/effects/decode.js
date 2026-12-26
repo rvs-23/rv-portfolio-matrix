@@ -20,22 +20,35 @@ export function prefersReducedMotion() {
  * @param {object} [opts]
  * @param {number} [opts.duration=1000] — total animation time in ms
  * @param {number} [opts.stagger=0.65] — 0-1, how much left-to-right wave spread
+ * @param {AbortSignal} [opts.signal] — aborting shows the final text at once
  * @returns {Promise<void>} resolves when animation completes
  */
 export function decodeReveal(element, text, opts = {}) {
+  const { duration = 1000, stagger = 0.65, signal } = opts;
   // Reduced motion: no scramble, just the final text.
-  if (prefersReducedMotion()) {
+  if (prefersReducedMotion() || signal?.aborted) {
     element.textContent = text;
     return Promise.resolve();
   }
-  const { duration = 1000, stagger = 0.65 } = opts;
   const chars = [...text];
   const len = chars.length;
   const totalFrames = 22;
   const frameMs = duration / totalFrames;
   let frame = 0;
 
+  // Hidden from screen readers, so a live region only reads out the final text.
+  const scramble = document.createElement("span");
+  scramble.setAttribute("aria-hidden", "true");
+  element.replaceChildren(scramble);
+
   return new Promise((resolve) => {
+    const finish = () => {
+      clearInterval(interval);
+      signal?.removeEventListener("abort", finish);
+      element.textContent = text;
+      resolve();
+    };
+    signal?.addEventListener("abort", finish);
     const interval = setInterval(() => {
       let output = "";
       const progress = frame / totalFrames;
@@ -59,18 +72,24 @@ export function decodeReveal(element, text, opts = {}) {
         }
       }
 
-      element.textContent = output;
+      scramble.textContent = output;
       frame++;
 
-      if (frame >= totalFrames) {
-        clearInterval(interval);
-        element.textContent = text;
-        resolve();
-      }
+      if (frame >= totalFrames) finish();
     }, frameMs);
   });
 }
 
-export function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+/** @param {number} ms @param {AbortSignal} [signal] — aborting ends the wait */
+export function sleep(ms, signal) {
+  return new Promise((resolve) => {
+    if (signal?.aborted) return resolve();
+    const done = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal?.addEventListener("abort", done);
+  });
 }

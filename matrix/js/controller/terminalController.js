@@ -15,6 +15,8 @@ import { RAIN_SUBCOMMANDS, RAIN_SWITCHES, GRAVITY_LEVELS } from "../commands/rai
 import { TERM_SUBCOMMANDS } from "../commands/term.js";
 
 const MAX_HISTORY = 100;
+/** Blocks of output kept; the oldest go first. */
+const MAX_BLOCKS = 300;
 
 const state = {
   elements: { output: null, input: null, container: null },
@@ -133,8 +135,10 @@ export function appendToTerminal(htmlContent, type = "output-text-wrapper") {
   const lineDiv = document.createElement("div");
   lineDiv.classList.add(type);
   lineDiv.innerHTML = htmlContent;
-  state.elements.output.appendChild(lineDiv);
   const { output } = state.elements;
+  output.appendChild(lineDiv);
+  // Before the scroll below, which is measured from what is left.
+  while (output.childElementCount > MAX_BLOCKS) output.firstElementChild.remove();
   const end = output.scrollHeight - output.clientHeight;
   output.scrollTop = state.lastCommand?.isConnected
     ? Math.min(end, state.lastCommand.offsetTop)
@@ -143,10 +147,10 @@ export function appendToTerminal(htmlContent, type = "output-text-wrapper") {
 }
 
 /** Echo + record + dispatch a command line. Shared by Enter and runCommand. */
-function submitCommand(fullCommandText) {
+function submitCommand(fullCommandText, remember = true) {
   if (!fullCommandText) return;
   if (
-    state.history.entries.length === 0 ||
+    remember &&
     state.history.entries[state.history.entries.length - 1] !== fullCommandText
   ) {
     state.history.entries.push(fullCommandText);
@@ -167,8 +171,12 @@ function submitCommand(fullCommandText) {
   state.getContext().rainEngine?.ripple(state.elements.container);
 }
 
-/** Run a command programmatically — used by click-to-run chips and deep links. */
-export function runCommand(text) {
+/**
+ * Run a command programmatically — used by click-to-run chips and deep links.
+ * @param {string} text
+ * @param {{ remember?: boolean }} [opts] - `false` when the visitor typed something else to get here.
+ */
+export function runCommand(text, { remember = true } = {}) {
   const trimmed = (text || "").trim();
   if (!trimmed) return;
   if (state.elements.input) state.elements.input.value = "";
@@ -176,7 +184,7 @@ export function runCommand(text) {
   state.autocomplete.suggestions = [];
   state.autocomplete.index = 0;
   state.autocomplete.lastApplied = "";
-  submitCommand(trimmed);
+  submitCommand(trimmed, remember);
   focusInput();
 }
 

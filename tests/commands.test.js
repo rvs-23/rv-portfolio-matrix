@@ -6,7 +6,7 @@ import { closestName } from "../matrix/js/closest.js";
 import askCommand, { findInTrees } from "../matrix/js/commands/ask.js";
 import { getAllCommands } from "../matrix/js/commands/0_index.js";
 import rainCommand, { restoreRain, whyStill } from "../matrix/js/commands/rain.js";
-import termCommand, { restoreTerm } from "../matrix/js/commands/term.js";
+import termCommand, { chosenOpacity, restoreTerm } from "../matrix/js/commands/term.js";
 import themeCommand from "../matrix/js/commands/theme.js";
 import * as config from "../matrix/js/config/index.js";
 import { forgetAll, load, save } from "../matrix/js/settings.js";
@@ -229,6 +229,11 @@ describe("term", () => {
       expect(run(termCommand, line, { terminalController }), line).toMatch(/output-error/);
       expect(terminalController.now, line).toEqual(fakeTerminal().now);
     }
+  });
+
+  it("remembers the chosen opacity, for the yellow dot to go back to", () => {
+    run(termCommand, "opacity 80", { terminalController: fakeTerminal() });
+    expect(chosenOpacity({ config })).toBe(0.8);
   });
 
   it("comes back as it was left, unless it no longer fits", () => {

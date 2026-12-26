@@ -31,13 +31,13 @@ const QUIET = { reach: 260, most: 0.6 };
  * @param {number} look.scale Device pixels per CSS pixel.
  * @param {number} [look.glowScale] How much wider the glow is than on screen.
  * @param {boolean} [look.live] Shimmer from frame to frame.
- * @param {number} [look.swell] 0 to 1: a passing brightness, over everything.
+ * @param {{ height: number, tint: string } | null} [look.swell] A passing brightness, 0 to 1, that may lean toward a colour.
  * @param {import("./sprites.js").GlyphSprites | null} [look.before] The last theme's glyphs, while they fade.
  * @param {import("./reaction.js").Answer | null} [look.answer] What the rain does about the terminal.
  * @returns {boolean} Whether any of the last theme's glyphs are still lit.
  */
 export function drawField(ctx, field, look) {
-  const { sprites, bloom, lut, colors, cell: size, scale, glowScale = 1, live = false, swell = 0, before = null, answer = null } = look;
+  const { sprites, bloom, lut, colors, cell: size, scale, glowScale = 1, live = false, swell = null, before = null, answer = null } = look;
   const CFG = field.config;
 
   // Whole device pixels throughout, so copied glyphs stay sharp.
@@ -86,8 +86,15 @@ export function drawField(ctx, field, look) {
     }
   }
 
-  bloom.add(ctx, (CFG.bloomRadius ?? 8) * glowScale, (CFG.bloomIntensity ?? 0.15) + swell * SWELL);
+  bloom.add(ctx, (CFG.bloomRadius ?? 8) * glowScale, (CFG.bloomIntensity ?? 0.15) + (swell?.height ?? 0) * SWELL);
   if (CFG.landingGlow > 0) drawLandings(ctx, field, look);
+  if (swell?.tint) {
+    ctx.globalCompositeOperation = "color"; // takes the colour, and leaves the dark dark
+    ctx.globalAlpha = swell.height;
+    ctx.fillStyle = swell.tint;
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.globalCompositeOperation = "source-over";
+  }
   ctx.globalAlpha = 1;
   if (answer) for (const drop of answer.drops) drawSheen(ctx, drop, colors.glow, scale);
   return fading;
