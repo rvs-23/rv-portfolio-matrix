@@ -792,7 +792,6 @@ body.terminal-hidden .minimal-nav #nav-toggle-term {
   bottom: 135%;
 }
 
-/* Easter egg: red pill flash overlay */
 /* Catches the tap that skips a scripted scene (effects/scene.js). */
 .scene-cover {
   position: fixed;
@@ -804,6 +803,7 @@ body.terminal-hidden .minimal-nav #nav-toggle-term {
   cursor: pointer;
 }
 
+/* Easter egg: red pill flash overlay */
 body.redpill-flash::after {
   content: "";
   position: fixed;

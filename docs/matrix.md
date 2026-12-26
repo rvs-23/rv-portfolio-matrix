@@ -84,6 +84,8 @@ A few commands are hidden: they work when typed in full but are left out of `hel
 
 Escape anything that came from data or from the visitor with `escapeHtml` from `matrix/js/utils.js` before printing it.
 
+A command that takes several seconds to play out runs inside `playScene` from [`scene.js`](../matrix/js/effects/scene.js), so Esc, Enter or a tap finishes it at once.
+
 ## Change what a command says
 
 Most text is data, not code:
@@ -134,7 +136,7 @@ The rain reads its defaults from [`public/config/rain.json`](../public/config/ra
 | `speed`             | int 10–500 (ms/row)   | Time between drops falling one row; lower = faster.    |
 | `font`              | int 8–40 (px)         | Glyph size, which also sets column width.              |
 | `lineH`             | float 0.5–2           | Row-height multiplier.                                 |
-| `density`           | float 0.1–2           | Fraction of columns that carry rain.                   |
+| `density`           | float 0.1–1           | Fraction of columns that carry rain.                   |
 | `minTrail`          | int 1–150             | Shortest trail length for a stream.                    |
 | `maxTrail`          | int 1–150             | Longest trail length.                                  |
 | `headGlowMin`       | int 0–20              | Fewest glowing cells behind a head.                    |
