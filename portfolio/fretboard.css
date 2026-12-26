@@ -61,7 +61,7 @@ body.fretboard {
 .entry b,
 .string b { font-weight: 500; }
 .entry:focus-visible { outline: 0; }
-.entry:focus-visible .note { outline: 3px solid; outline-offset: 2px; }
+.entry:focus-visible .note { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 .note {
   z-index: 1;
@@ -158,7 +158,7 @@ body.fretboard {
   .dot b { font-weight: 400; }
   .dot .words span { display: none; }
 
-  .bar:focus-visible { outline: 3px solid; outline-offset: 2px; }
+  .bar:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   .bar .note { outline: 0 !important; }
   .bar:is(.is-lit, [aria-current]),
   .dot:is(.is-lit, [aria-current]) .note { box-shadow: 0 0 0 5px #11131a2e; transition-duration: 0.05s; }
