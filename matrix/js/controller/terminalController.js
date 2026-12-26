@@ -15,6 +15,8 @@ import { RAIN_SUBCOMMANDS, RAIN_SWITCHES, GRAVITY_LEVELS } from "../commands/rai
 import { TERM_SUBCOMMANDS } from "../commands/term.js";
 
 const MAX_HISTORY = 100;
+/** Blocks of output kept; the oldest go first. */
+const MAX_BLOCKS = 300;
 
 const state = {
   elements: { output: null, input: null, container: null },
@@ -133,8 +135,10 @@ export function appendToTerminal(htmlContent, type = "output-text-wrapper") {
   const lineDiv = document.createElement("div");
   lineDiv.classList.add(type);
   lineDiv.innerHTML = htmlContent;
-  state.elements.output.appendChild(lineDiv);
   const { output } = state.elements;
+  output.appendChild(lineDiv);
+  // Before the scroll below, which is measured from what is left.
+  while (output.childElementCount > MAX_BLOCKS) output.firstElementChild.remove();
   const end = output.scrollHeight - output.clientHeight;
   output.scrollTop = state.lastCommand?.isConnected
     ? Math.min(end, state.lastCommand.offsetTop)
