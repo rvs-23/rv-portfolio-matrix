@@ -84,7 +84,7 @@ is one layer of the page.
    by many elements and is mainly used by CSS to style groups.
 
 4. **The nav.** Find `<nav class="minimal-nav">`. This is the row of icons at the
-   bottom (terminal toggle, LinkedIn, GitHub, email, CV). Each is an `<a>`
+   bottom (terminal toggle, LinkedIn, GitHub, email, Medium, CV). Each is an `<a>`
    (a link) with an empty `href="#"`; JavaScript fills in the real URLs at
    startup, so the profile links live in one config file rather than in the HTML.
 
@@ -143,7 +143,7 @@ system turns on, as the next file shows.
 
 ### The glass terminal
 
-Find the `.content-container` rule (around line 177). Two declarations give the
+Find the `.content-container` rule (around line 187). Two declarations give the
 terminal its frosted-glass look:
 
 ```css
@@ -158,7 +158,7 @@ through it.
 
 ### Positioning: the full-screen canvas
 
-Find `#matrix-canvas` (around line 140):
+Find `#matrix-canvas` (around line 150):
 
 ```css
 #matrix-canvas {
@@ -207,12 +207,12 @@ At the top, one rule targets *any* body whose class contains `theme-`:
 ```css
 body[class*="theme-"] {
   --text-shadow-color: rgba(var(--primary-color-rgb), 0.7);
-  --border-color: rgba(var(--primary-color-rgb), 0.6);
+  --hover-shadow-color: rgba(var(--primary-color-rgb), 0.9);
   /* ...more derived colors... */
 }
 ```
 
-It derives shadows, borders, and scrollbars from one base color, so a theme only
+It derives shadows and backgrounds from one base color, so a theme only
 has to declare a handful of core colors. Each theme is then one small block:
 
 ```css
@@ -237,25 +237,26 @@ That is the whole theming engine: switching themes just swaps which
 
 Real code carries the scars of bugs that got fixed. Two live in the CSS above.
 
-### 100vh vs 100dvh and the mobile keyboard
+### 100vh vs 100dvh on a phone
 
 In the `body` rule you will see height set twice:
 
 ```css
 height: 100vh;
-/* dvh tracks the *visible* viewport, so the on-screen keyboard shrinks the
-   layout instead of shoving the centred terminal (and its input) off-screen. */
+/* 100vh also counts what a phone's address bar covers. */
 height: 100dvh;
 ```
 
-`vh` is 1% of the viewport height. The problem: on phones, `100vh` counts the
-*full* screen and ignores the browser's address bar and the on-screen keyboard.
-When the keyboard slid up to type a command, it covered the input, because the
-layout still thought it had the whole screen. `dvh` (dynamic viewport height)
-tracks the *currently visible* area instead, so the terminal shrinks to fit the
-space above the keyboard. Setting `100vh` first and `100dvh` second is graceful
-fallback: browsers that do not understand `dvh` keep the first line; the rest use
-the second. The canvas rule does the same thing for the same reason.
+`vh` is 1% of the viewport height. The problem: on phones, `100vh` also counts the
+strip that the browser's address bar covers. A page of exactly `100vh` is taller
+than what you can see, so its last row is cut off. `dvh` (dynamic viewport height)
+tracks the *currently visible* area instead, as the address bar comes and goes.
+Setting `100vh` first and `100dvh` second is graceful fallback: browsers that do
+not understand `dvh` keep the first line; the rest use the second. The canvas rule
+does the same thing for the same reason.
+
+What `dvh` does *not* follow is the on-screen keyboard. That slides over the page,
+and the browser scrolls the input into view by itself.
 
 ### Reduced motion: from black page to a still frame
 
@@ -268,8 +269,8 @@ glitch, and the loading spinner.
 The rain is the interesting part. An earlier version simply hid the canvas for
 these users, which left a stark black page. The current design instead paints
 *one* static frame of rain and leaves it still until the visitor says otherwise
-(the switch lives in the rain engine, covered in part 2). Same respect for the setting, far less jarring
-result: a frozen Matrix still, not a void.
+(the switch lives in the rain engine, covered in part 2). Same respect for the
+setting, far less jarring result: a frozen Matrix still, not a void.
 
 ## Exercises
 

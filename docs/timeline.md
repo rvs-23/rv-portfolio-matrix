@@ -1,6 +1,6 @@
 # The portfolio
 
-The pages at `/`, `/<slug>/` and `/fretboard/`: what they show, how to change what they say, and how they are generated. For setup and deployment see [development.md](development.md).
+The pages at `/`, `/<slug>/` and `/fretboard/`: what they show, how to change what they say, and how they are generated. For setup and deployment see [development.md](development.md), and for what went wrong along the way, [gotchas.md](gotchas.md).
 
 ## Contents
 
@@ -14,7 +14,6 @@ The pages at `/`, `/<slug>/` and `/fretboard/`: what they show, how to change wh
 - [Drafts](#drafts)
 - [How a page is generated](#how-a-page-is-generated)
 - [Where to change what](#where-to-change-what)
-- [Gotchas](#gotchas)
 
 ## At a glance
 
@@ -181,18 +180,8 @@ In dev, a middleware maps `/` and `/<slug>/` onto the files in `.generated/dev/`
 | How chapters and years are worked out | `portfolio/timeview.js` |
 | The HTML of the home page, or of the fretboard | `portfolio/home.js`, `portfolio/fretboard.js` |
 | Links, dates, tags, tools | `portfolio/parts.js` |
-| Colours, fonts, walkthrough pages | `portfolio/paper.css` |
+| Colours, fonts, walkthrough pages | `portfolio/paper.css`, and the font files in `portfolio/fonts/` |
 | How the home page or the fretboard looks | `portfolio/home.css`, `portfolio/fretboard.css` |
 | The field of characters, the falling light | `portfolio/client/signal.js`, `line.js`, `light.js` |
 | The picture shown for shared links | `public/og.png`, 1200×630 |
 | A rule about what content is valid | `portfolio/content.js`, with a test in `tests/paper.test.js` |
-
-## Gotchas
-
-- **`.generated/build/` and `.generated/dev/` are generated.** Edit `content/` or `portfolio/`, never the files in them.
-- **A walkthrough is three grid columns wide** (date, text, rail). Text goes in the middle, margin notes in the rail.
-- **The newest year is 2027 until 2028 begins,** then the year of the build. It is set in `portfolio/timeview.js`.
-- **A bare year sorts as January.** An entry with `"start": "2023"` sits below one with `"start": "2023-03"` in the same year.
-- **Skills show for jobs and degrees only.** A project's skills appear on its walkthrough page.
-- **Fonts are cut down to the characters the site uses.** A new symbol may need a new file; until then the browser borrows one from the system.
-- **Fonts are self-hosted** in `portfolio/fonts/`, never loaded from Google.

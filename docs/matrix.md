@@ -4,7 +4,7 @@ The other face of [rvs23.dev](https://rvs23.dev/matrix/). The timeline's navigat
 
 ![The Matrix terminal's digital rain](images/rain.png)
 
-The page at `/matrix/`: a command line over the digital rain. This covers how to use it, how it is built, and how to change it. For a slower, teaching walk through the same code, read the [primer](primer/01-the-page-and-its-skin.md).
+The page at `/matrix/`: a command line over the digital rain. This covers how to use it, how it is built, and how to change it. For a slower, teaching walk through the same code, read the [primer](primer/01-the-page-and-its-skin.md). For what went wrong along the way, read the [gotchas](gotchas.md).
 
 ## Contents
 
@@ -17,12 +17,11 @@ The page at `/matrix/`: a command line over the digital rain. This covers how to
 - [The rain](#the-rain)
 - [Rain parameters](#rain-parameters)
 - [Where to change what](#where-to-change-what)
-- [Gotchas](#gotchas)
 - [Credits](#credits)
 
 ## At a glance
 
-[`matrix/index.html`](../matrix/index.html) is the whole page: a loading screen, a full-screen canvas, a terminal window and a row of links. [`matrix/js/main.js`](../matrix/js/main.js) loads the data, starts the rain on the canvas and hands the terminal a table of commands. Typing a name runs the matching function, which prints HTML into the terminal.
+[`matrix/index.html`](../matrix/index.html) is the whole page: a loading screen, a full-screen canvas, a terminal window and a row of links. [`matrix/js/main.js`](../matrix/js/main.js) loads the data, starts the rain on the canvas and hands the terminal a table of commands. Typing a name runs the matching function, which prints HTML into the terminal. The two halves only meet in that table and in the theme's colours, so either can fail while the other goes on.
 
 ```mermaid
 flowchart LR
@@ -51,7 +50,7 @@ Type `help` for the list and `help <command>` for a command's manual. Those two 
 | `wallpaper [size]` | Make a wallpaper of the rain, 4K unless you name a size, with a button to save it. |
 | `reset` | Put every preference back to default. |
 
-`/matrix/?cmd=<name>` runs one command on load. Only a registered command with no arguments is accepted, so a shared link cannot inject anything, and `reset` and `hide` are refused.
+`/matrix/?cmd=<name>` runs one command on load. Only a registered command with no arguments is accepted, so a shared link cannot inject anything, and `reset` and `hide` are refused. The terminal used to live at `/`, so `/?cmd=…` there leads here.
 
 Theme, rain preset, rain font, rain size, rain motion, three of the rain's [extras](#extras), opacity, text size and window size are remembered in `localStorage`, all through [`settings.js`](../matrix/js/settings.js). `reset` forgets them.
 
@@ -107,6 +106,10 @@ Time runs in ticks, 60 a second on any screen ([`clock.js`](../matrix/js/rain/cl
 
 When a visitor's device asks for less motion, the rain is one still picture and makes no sound. The terminal says so, with a button that starts it. `rain motion` lets the rain fall or holds it still, for anyone, and the choice is remembered. Without one, the rain follows the device, even if the setting changes while the page is open.
 
+Starting takes a moment, because a font may still be loading. `start()` stops the old loop, takes a number, and gives up if a newer `start()` came along meanwhile, so there is never more than one. In a hidden tab the loop rests.
+
+How white the heads are depends on the layers: only a `layerOp` of 0.85 or more reaches white. After that come `headGlowMin`, `headGlowMax`, `blur` and `bloomIntensity`.
+
 ### Extras
 
 Small touches, all off until someone turns them on. `rain` lists them.
@@ -127,7 +130,7 @@ The last three are remembered for the next visit. The torch and the sound are no
 
 ## Rain parameters
 
-The rain reads its defaults from [`public/config/rain.json`](../public/config/rain.json) (`defaultConfig`). Each preset carries its own full set of these keys, with no inheritance from the defaults; the same ranges apply.
+The rain reads its defaults from [`public/config/rain.json`](../public/config/rain.json) (`defaultConfig`). Each preset carries its own full set of these keys, with no inheritance from the defaults; the same ranges apply. A new preset also needs a voice in [`voices.js`](../matrix/js/rain/sound/voices.js). A test fails if a key or the voice is missing.
 
 | Key                 | Type / range          | Effect                                                 |
 | ------------------- | --------------------- | ------------------------------------------------------ |
@@ -172,15 +175,6 @@ The rain reads its defaults from [`public/config/rain.json`](../public/config/ra
 | How the rain moves and draws | `matrix/js/rain/` |
 | What a preset sounds like | `matrix/js/rain/sound/voices.js` |
 | An icon | `matrix/css/icons.css`, and its character in `matrix/css/fonts/` |
-
-## Gotchas
-
-- **Every path in the page is absolute** (`/matrix/js/main.js`, `/matrix/css/style.css`), so they stay right whatever the address bar says.
-- **A new preset needs a voice** in `voices.js`. A test fails without one.
-- **Notes are made the first time they play.** Making them all at once froze the rain for a tenth of a second, and longer on a phone.
-- **A preset must carry every tunable key.** The engine rejects a preset with one missing, and a test catches it first.
-- **Look up typed keys with `own()`** from `matrix/js/utils.js`, never plain `obj[key]`, so input like `constructor` cannot reach the prototype chain.
-- **Old links still work.** `/?cmd=…` on the home page forwards to `/matrix/?cmd=…`, and retired `/recruiter` links go home.
 
 ## Credits
 
