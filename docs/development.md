@@ -1,6 +1,6 @@
 # Development
 
-How to set up the repo, run the checks, and ship. The two halves of the site have their own guides: [timeline.md](timeline.md) and [matrix.md](matrix.md).
+How to set up the repo, run the checks, and ship. The two halves of the site have their own guides: [timeline.md](timeline.md) and [matrix.md](matrix.md). What went wrong along the way is in [gotchas.md](gotchas.md).
 
 ## Contents
 
@@ -32,7 +32,7 @@ The dev server serves the home page at http://localhost:5173/ and the terminal a
 npm run dev          # dev server with live reload
 npm test             # every test
 npm run lint         # ESLint over matrix/ and portfolio/
-npm run typecheck    # tsc over the JSDoc types, no output
+npm run typecheck    # tsc over the files marked // @ts-check, no output
 npm run build        # dist/, then tests/check-dist.mjs
 npm run preview      # serve dist/ locally
 ```
@@ -70,6 +70,8 @@ PAPER_PUBLISH=production npm run build  # strict: fails if a draft remains
 | `/config/content/paper.json` | Index for the terminal's `about` and `notes` | Generated |
 | `/recruiter` | Redirects to `/` | `_redirects`, generated |
 
+[`public/_headers`](../public/_headers) sets what Cloudflare sends with every file: the security policy, and how long a browser may keep a copy. The policy allows only this site's own scripts, so an inline script, or one from elsewhere, won't run.
+
 ## Release modes
 
 The whole site is always built. `PAPER_PUBLISH` only decides how unfinished copy is treated.
@@ -94,6 +96,7 @@ npm test
 | [`tests/contract.test.js`](../tests/contract.test.js) | The terminal's contracts: commands against help and man pages, `rain.json`'s shape, themes against their CSS, tab completion |
 | [`tests/rain.test.js`](../tests/rain.test.js) | The rain: its clock, the extras that change how it is drawn, and wallpapers |
 | [`tests/sound.test.js`](../tests/sound.test.js) | The sound of the rain: which streams sing, when, and that every preset has a voice |
+| [`tests/docs.test.js`](../tests/docs.test.js) | That every link in these docs leads somewhere |
 | [`tests/commands.test.js`](../tests/commands.test.js) | What the commands answer to good and bad input, and what they keep for the next visit |
 
 The tests render the real `content/` folder, so an invalid entry fails `npm test` as well as the build. A dead internal link fails the build.
@@ -111,7 +114,7 @@ Changes go through a pull request; nothing is pushed straight to `main`.
 
 ## Conventions
 
-- **Plain JavaScript with JSDoc types.** `npm run typecheck` checks them; there is no compile step.
+- **Plain JavaScript with JSDoc types.** `npm run typecheck` checks the files that begin with `// @ts-check`; there is no compile step.
 - **No runtime dependencies.** Everything in `package.json` is a dev dependency; the site ships only its own code.
-- **Content errors are collected.** A loader reports every problem in one run, with the file and field named.
+- **Content errors are collected.** The loader lists every wrong field in one run. Markdown stops at the first mistake, with the file and line.
 - **Comments say why.** They explain a decision or a constraint, not what the next line does.

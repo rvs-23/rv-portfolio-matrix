@@ -24,6 +24,9 @@ matrix/js/
   main.js                     Entry point: boots everything (below)
   config/index.js             Static config: user details, themes, terminal sizes
   utils.js                    Small shared helpers (tree render, fuzzy match)
+  print.js                    The shapes a command prints in: titles, lists, errors
+  settings.js                 What is remembered for the next visit
+  closest.js                  The name a typo was meant to be
   controller/
     dataLoader.js             Fetches the JSON files at startup
     terminalController.js     Input, output, history, autocomplete, theming
@@ -78,17 +81,16 @@ the name up, and calls it (trimmed here for clarity):
 
 ```js
 const commandName = parts[0].toLowerCase();
-const args = parts.slice(1);
-const commandFunc = Object.hasOwn(state.commands, commandName)
-  ? state.commands[commandName]
-  : undefined;
-if (typeof commandFunc === "function") {
-  commandFunc(args, commandContext);
+const command = own(state.commands, commandName);
+if (command) {
+  await command(parts.slice(1), context);
+} else {
+  await state.commands.ask(parts, context);   // anything else is a question
 }
 ```
 
-The `Object.hasOwn` guard rejects names like `constructor` that exist on every
-JavaScript object but were never registered as commands.
+`own()` rejects names like `constructor` that exist on every JavaScript object but
+were never registered as commands.
 
 Every command finally prints by calling `appendToTerminal`, which is the one
 function that touches the output DOM:
@@ -99,7 +101,7 @@ export function appendToTerminal(htmlContent, type = "output-text-wrapper") {
   lineDiv.classList.add(type);
   lineDiv.innerHTML = htmlContent;                       // put HTML into the page
   state.elements.output.appendChild(lineDiv);            // attach it to the DOM
-  state.elements.output.scrollTop = state.elements.output.scrollHeight;
+  // ...then scroll so the command that was typed stays in view
 }
 ```
 
@@ -174,16 +176,17 @@ source on this, and the summary below just unpacks it.
 
 Most naive "Matrix rain" draws bright characters falling on black. This engine
 instead keeps a **persistent grid**: every screen cell always holds a glyph. The
-grid is built once, when the rain starts:
+grid is filled when the rain starts, with cells like this:
 
 ```js
-this.grid = Array.from({ length: this.cols }, () =>
-  Array.from({ length: this.rows }, () => ({
-    char: this.randChar(),
+#newCell() {
+  return {
+    char: this.glyphs.charAt(this.#randInt(this.glyphs.length)),
     prevChar: null,
     brightness: 0,
-  })),
-);
+    // ...
+  };
+}
 ```
 
 Each cell carries a character and a `brightness` from 0 (invisible) to 1 (white).
@@ -211,16 +214,19 @@ on a CRT.
 
 Browsers animate with `requestAnimationFrame`: you hand it a function, it calls
 that function once before the next repaint (about 60 times a second), and you ask
-for the next frame from inside it. The engine's loop ends by scheduling itself:
+for the next frame from inside it. The engine's loop starts by scheduling itself:
 
 ```js
 loop = (now) => {
+  this.animationId = requestAnimationFrame(this.loop);
   const ticks = this.clock.due(now);
   for (let i = 0; i < ticks; i++) this.field.tick(...); // decay, mutate, step
   if (ticks) this.renderFrame(...);                     // cells, bloom
-  this.animationId = requestAnimationFrame(this.loop);
 };
 ```
+
+Why first? If drawing one frame throws an error, everything after that line is
+skipped. With the request at the end, one bad frame would stop the rain for good.
 
 "About 60" is the catch: a 120 Hz screen calls twice as often, a slow computer
 less. So the rain counts time in ticks of 1/60 s. Each frame asks the clock how

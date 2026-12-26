@@ -57,8 +57,7 @@ body {
   padding: 0 0 var(--footer-height) 0;
   box-sizing: border-box;
   height: 100vh;
-  /* dvh tracks the *visible* viewport, so the on-screen keyboard shrinks the
-     layout instead of shoving the centred terminal (and its input) off-screen. */
+  /* 100vh also counts what a phone's address bar covers. */
   height: 100dvh;
   width: 100vw;
   position: relative;
