@@ -165,7 +165,7 @@ export function feedXml(notes, ctx) {
     .map((n) => {
       const link = n.inline ? `${SITE_URL}/#note-${n.slug}` : `${SITE_URL}/${n.slug}/`;
       return `  <item>
-    <title>${x(n.title)}</title>
+    <title>${x(n.title)}${n.draft ? " (in review)" : ""}</title>
     <link>${link}</link>
     <guid>${link}</guid>
     <pubDate>${new Date(`${n.date}T00:00:00Z`).toUTCString()}</pubDate>

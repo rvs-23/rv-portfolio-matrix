@@ -400,6 +400,13 @@ describe("a finished site (no drafts)", () => {
     expect(html).not.toMatch(/canonical|og:url/);
   });
 
+  it("marks a draft note in the feed, as its page does", () => {
+    const { result } = build("review");
+    const feed = feedXml(result.notes, { site: result.site });
+    expect(feed).toContain("<title>Wip (in review)</title>");
+    expect(feed.match(/in review/g)).toHaveLength(1);
+  });
+
   it("feed, sitemap and the terminal's index list the same pages", () => {
     const { result } = build("production");
     const feed = feedXml(result.notes, { site: result.site });
