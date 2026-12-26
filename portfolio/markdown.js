@@ -52,7 +52,7 @@ export function loadFigureSvg(figuresDir, src, file, node) {
 
 /** Remark plugin: validate and map the dialect onto plain mdast/hast. */
 function paperDialect({ file, figuresDir, figureCounter, resolveLink }) {
-  return (tree) => {
+  return (tree, source) => {
     visit(tree, (node, index, parent) => {
       if (node.type === "html") fail(file, node, "raw HTML is not allowed");
 
@@ -79,6 +79,13 @@ function paperDialect({ file, figuresDir, figureCounter, resolveLink }) {
       if (node.type === "containerDirective") {
         const block = BLOCKS[node.name];
         if (!block) fail(file, node, `unknown block ':::${node.name}'`);
+        // Without its closing line, a block swallows the rest of the page.
+        const { start, end } = node.position;
+        if (!/\n[\t >]*:{3,}[\t ]*$/.test(String(source).slice(start.offset, end.offset))) {
+          fail(file, node, `':::${node.name}' has no closing ':::'`);
+        }
+        const unknown = Object.keys(node.attributes ?? {}).find((key) => key !== "label");
+        if (unknown) fail(file, node, `':::${node.name}' has an unknown '${unknown}'`);
         const label = node.attributes?.label;
         node.data = {
           hName: block.tag,

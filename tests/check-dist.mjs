@@ -2,7 +2,8 @@
  * @file tests/check-dist.mjs
  * Post-build check (npm postbuild): dist/ is a whole site. The home page and
  * every listed page exist, no page is orphaned, every internal link lands
- * somewhere, the feed is valid, and the terminal is intact at /matrix/.
+ * somewhere, no page breaks the security policy, the feed is valid, and the
+ * terminal is intact at /matrix/.
  */
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -48,6 +49,14 @@ for (const page of ["/", "/404.html", ...built]) {
     expect(lands, `dead link on ${page}: ${href}`);
   }
 }
+
+// `_headers` lets no inline script and no other site's files through.
+for (const page of ["/", "/404.html", "/matrix/", ...built]) {
+  const html = read(fileOf(page));
+  expect(!/<script(?![^>]*\ssrc=)|\son[a-z]+="/.test(html), `inline script on ${page}`);
+  expect(!/<(script|img|iframe|link rel="stylesheet")[^>]*\s(src|href)="(https?:)?\/\//.test(html), `a file from another site on ${page}`);
+}
+expect(/frame-ancestors 'none'/.test(read("_headers")), "_headers lost the security policy");
 
 expect(/^<\?xml[\s\S]*<rss version="2\.0">[\s\S]*<\/rss>\s*$/.test(read("feed.xml")), "feed.xml is not RSS");
 expect(has("sitemap.xml") === (mode !== "preview"), "sitemap.xml must ship, except in preview");

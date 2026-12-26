@@ -12,6 +12,10 @@
 @font-face { font-family: "Alegreya Sans"; font-weight: 700; font-display: swap; src: url("./fonts/AlegreyaSans-Bold.woff2") format("woff2"); }
 @font-face { font-family: "M PLUS 1 Code"; font-weight: 400; font-display: swap; src: url("./fonts/MPLUS1Code-Regular.woff2") format("woff2"); }
 
+/* Shown while Alegreya Sans loads: about as wide, so hardly a line moves when it arrives. */
+@font-face { font-family: "Alegreya Sans Stand-in"; font-weight: 400; src: local("Arial"), local("Roboto"); size-adjust: 85.8%; }
+@font-face { font-family: "Alegreya Sans Stand-in"; font-weight: 700; src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"); size-adjust: 83.2%; }
+
 /* Tokens */
 
 :root {
@@ -23,7 +27,7 @@
   --hairline: #d9d9d7;
   --surface: #f5f5f4;
 
-  --sans: "Alegreya Sans", "Gill Sans", Optima, ui-sans-serif, system-ui, sans-serif;
+  --sans: "Alegreya Sans", "Alegreya Sans Stand-in", "Gill Sans", Optima, ui-sans-serif, system-ui, sans-serif;
   --mono: "M PLUS 1 Code", ui-monospace, "SF Mono", Menlo, Consolas, monospace; /* code and figure labels only */
 
   --date: 9.5rem;
@@ -570,7 +574,10 @@ html:not(.js) .runhead {
 
   .runhead,
   .preview-banner,
-  .skip,
+  .skip {
+    display: none;
+  }
+
   .fig {
     break-inside: avoid;
   }

@@ -31,7 +31,7 @@ export function whileVisible(el, frame, paused = false) {
     if (seen && !paused) id = requestAnimationFrame(loop);
   };
   new IntersectionObserver((entries) => {
-    seen = entries.at(-1).isIntersecting;
+    seen = entries[entries.length - 1].isIntersecting;
     update();
   }).observe(el);
   return (on) => {
@@ -98,6 +98,6 @@ export function fitCanvas(canvas) {
   const [w, h] = [Math.round(canvas.clientWidth * d), Math.round(canvas.clientHeight * d)];
   if (canvas.width === w && canvas.height === h) return false;
   [canvas.width, canvas.height] = [w, h];
-  canvas.getContext("2d").setTransform(d, 0, 0, d, 0, 0);
+  canvas.getContext("2d")?.setTransform(d, 0, 0, d, 0, 0);
   return true;
 }

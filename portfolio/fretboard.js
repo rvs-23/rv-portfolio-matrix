@@ -7,7 +7,8 @@
  */
 
 import { isMain, monthIndex, newestYear, orgOf, shownYear, timelineItems } from "./timeview.js";
-import { bodyHtml, esc, goHtml, linksHtml, markHtml, md, thumbHtml, whereHtml } from "./parts.js";
+import { esc } from "./escape.js";
+import { bodyHtml, goHtml, linksHtml, markHtml, md, thumbHtml, whereHtml } from "./parts.js";
 import { shell } from "./templates.js";
 
 /** A guitar's four low strings, thickest first. `open` is the MIDI note. */

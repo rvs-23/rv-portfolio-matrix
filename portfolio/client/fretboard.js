@@ -23,8 +23,8 @@ const notes = [...document.querySelectorAll(".entry")].map((el) => ({ el, string
 const canvas = document.createElement("canvas");
 canvas.setAttribute("aria-hidden", "true");
 board.prepend(canvas);
-board.classList.add("is-live");
 const c = canvas.getContext("2d");
+board.classList.toggle("is-live", Boolean(c)); // else the page's own strings stay
 
 /** Where the page has put each string and note. */
 function place() {
@@ -37,6 +37,7 @@ function place() {
 }
 
 function draw(now) {
+  if (!c) return;
   const [W, H] = [canvas.clientWidth, canvas.clientHeight];
   const long = flat.matches ? W : H;
   const point = (at, across) => (flat.matches ? [at, across] : [across, at]);

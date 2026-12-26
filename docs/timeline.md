@@ -150,7 +150,7 @@ A note is a dated piece of writing in `content/notes/YYYY-MM-DD-<slug>.md`, with
 - `inline: true` keeps a short note on the home page, in the timeline, with no page of its own.
 - `source: docs/primer/01-….md` borrows the body from another Markdown file in the repo, so a document is written once.
 
-There are no notes yet; the folder is empty.
+There are no notes yet; the first one makes the folder.
 
 ## Drafts
 

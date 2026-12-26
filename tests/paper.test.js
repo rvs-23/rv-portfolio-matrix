@@ -53,6 +53,8 @@ describe("markdown dialect", () => {
   it.each([
     ["raw HTML", "<b>x</b>"],
     ["an unknown block", ":::nope\nx\n:::"],
+    ["a block left open", ":::note\nbody\n\n## Next section\n\nrest"],
+    ["a misspelt label", ':::margin{lable="RAG"}\nx\n:::'],
     ["a remote image", "![x](https://example.com/a.svg)"],
     ["an image escaping figures/", "![x](../secret.svg)"],
     ["a missing figure", "![x](figures/nope.svg)"],
@@ -195,11 +197,12 @@ describe("release mode", () => {
   // A throwaway output dir, so tests never touch a dev server's pages.
   const outDir = () => mkdtempSync(join(tmpdir(), "paper-"));
 
-  it("writes the home page and each note page in preview", () => {
+  it("writes the home page and each walkthrough in preview", () => {
     const dir = outDir();
-    const { files } = generate({ root, mode: "preview", outDir: dir });
+    const { files, projects } = generate({ root, mode: "preview", outDir: dir });
     expect(files[0]).toBe(join(dir, "index.html"));
-    expect(readdirSync(dir)).toContain("index.html");
+    expect(projects.length).toBeGreaterThan(0);
+    expect(readdirSync(dir)).toEqual(expect.arrayContaining(["index.html", ...projects.map((p) => p.slug)]));
   });
 });
 

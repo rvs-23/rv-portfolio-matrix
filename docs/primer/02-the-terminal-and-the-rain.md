@@ -252,7 +252,8 @@ this.start();                              // rebuild the grid with it
 ```
 
 Because a preset is a complete set of numbers, tuning the default can never leak
-into a preset, and a new preset needs no code at all.
+into a preset, and a new preset needs no rain code at all. It does need a voice
+in `matrix/js/rain/sound/voices.js`, so that `rain sound` has something to play.
 
 ## The boot pipeline
 
@@ -276,7 +277,8 @@ the page: a font gets 1.5 seconds, a data file 5.
 One honest note on robustness: the rain is treated as non-essential. If
 `rain.json` fails to load, `main.js` catches it, disables the engine, and the
 terminal still works. With the OS "reduce motion" setting on, `start()` paints a
-single static frame and never begins the loop (the still frame from part 1).
+single static frame and never begins the loop (the still frame from part 1),
+until the visitor asks for more with `rain motion on`.
 
 ## Exercises
 
@@ -294,7 +296,7 @@ Hints only.
 2. **Add a rain preset in pure JSON.** In `public/config/rain.json`, copy one
    entry under `presets`, rename it, and change some numbers in its `config`. No
    JavaScript required. Reload and run `rain preset <yourname>`. Why does this
-   work with zero code changes?
+   work with zero code changes? (Then run `npm test`, and read what it misses.)
 
 3. **Flip one engine constant.** Near the top of `field.js`, `DECAY_INTERVAL_MS`
    sets how often trails dim. Predict what happens if you double it, then try it.

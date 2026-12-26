@@ -6,7 +6,8 @@
  */
 
 import { chapters, isMain, newestYear, orgOf, timelineItems, twoColumns, yearRows } from "./timeview.js";
-import { bodyHtml, draftTag, esc, formatDay, goHtml, linksHtml, markHtml, md, thumbHtml, toolsHtml, whereHtml, years } from "./parts.js";
+import { esc } from "./escape.js";
+import { bodyHtml, draftTag, formatDay, goHtml, linksHtml, markHtml, md, thumbHtml, toolsHtml, whereHtml, years } from "./parts.js";
 import { shell } from "./templates.js";
 
 /** What the field spells for an entry: its organisation, or the thing itself. */
