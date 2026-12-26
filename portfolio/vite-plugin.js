@@ -137,7 +137,7 @@ export default function paperPlugin() {
         // Keyed by path, so no slug can collide with the home page's entry.
         input[`page:${relative(join(root, outName(false)), file)}`] = file;
       }
-      return { build: { rollupOptions: { input } } };
+      return { build: { rolldownOptions: { input } } };
     },
 
     configureServer(server) {
@@ -192,9 +192,9 @@ export default function paperPlugin() {
       for (const [key, asset] of Object.entries(bundle)) {
         const OUT = outName(false);
         if (!key.startsWith(`${OUT}/`) || !key.endsWith(".html")) continue;
+        // Rolldown ignores writes to `bundle`, so the page is emitted again under its new name.
         delete bundle[key];
-        asset.fileName = key.slice(OUT.length + 1);
-        bundle[asset.fileName] = asset;
+        emit(key.slice(OUT.length + 1), asset.source);
       }
     },
   };

@@ -15,7 +15,7 @@ How to set up the repo, run the checks, and ship. The two halves of the site hav
 
 ## Setup
 
-You need Node.js 20 or newer.
+You need Node.js 22.13 or newer. `.nvmrc` names the version that CI and the deploy use.
 
 ```bash
 git clone https://github.com/rvs-23/rv-portfolio-matrix.git
