@@ -98,7 +98,7 @@ npm test
 
 The tests render the real `content/` folder, so an invalid entry fails `npm test` as well as the build. A dead internal link fails the build.
 
-GitHub runs lint, type check, tests and build on every PR ([checks.yml](../.github/workflows/checks.yml)).
+GitHub runs lint, type check, tests and build on every PR ([checks.yml](../.github/workflows/checks.yml)). What only a person can judge is in [manual-tests.md](manual-tests.md).
 
 ## Deployment
 
