@@ -8,15 +8,18 @@
 import { getCurrentThemeColors } from "../themeColors.js";
 import { own } from "../utils.js";
 import { Bloom } from "./bloom.js";
-import { RainClock, TICK_MS } from "./clock.js";
+import { RainClock } from "./clock.js";
 import { drawField } from "./draw.js";
 import { RainField } from "./field.js";
-import { parseColorRGB, rainPalette, rgbToHex } from "./palette.js";
+import { rainPalette } from "./palette.js";
 import { Reaction, somewhere } from "./reaction.js";
 import { RainSound } from "./sound/player.js";
 import { GlyphSprites } from "./sprites.js";
 import { Torch } from "./torch.js";
 import { composeWallpaper } from "./wallpaper.js";
+
+/** How long the rain stays brighter after a new theme. */
+const SWELL_MS = 850;
 
 /** A slow or missing font delays the rain by this much at most. */
 const FONT_WAIT_MS = 1500;
@@ -42,7 +45,7 @@ export default class RainEngine {
     this.ctx = this.canvas?.getContext("2d");
     // Defensive copy — never mutate the shared parsed-JSON object in place.
     this.defaultConfig = { ...rainConfig.defaultConfig };
-    this.glyphs = rainConfig.glyphs || "01";
+    this.glyphs = "01";
     this.presets = rainConfig.presets || {};
     this.validationRules = rainConfig.validationRules || {};
     this.defaultConfig.fontFamily = fontConfig.matrix;
@@ -87,8 +90,7 @@ export default class RainEngine {
     this.themeColors = null;
     this.colorLUT = null;
 
-    /** Active transient colour pulse (redpill/bluepill/wake/theme swell) or null. */
-    this.pulseState = null;
+    this._swellStart = -Infinity;
 
     /**
      * What the visitor turned on. Everything is off to begin with.
@@ -190,7 +192,7 @@ export default class RainEngine {
 
     // Colours and font family are engine/theme-owned at runtime; a preset
     // carrying them would desync theme or font state (the v1.1.0 bug class).
-    const engineOwned = ["baseCol", "headCol", "fontFamily"];
+    const engineOwned = ["headCol", "fontFamily"];
     const knownKeys = new Set([...Object.keys(this.defaultConfig), "gravityAccel"]);
     // Presets are self-contained (no inheritance from defaultConfig), so a
     // missing tunable key would leave it undefined → NaN in the render path.
@@ -247,7 +249,10 @@ export default class RainEngine {
     const font = `${this.activeConfig.font}px ${this.activeConfig.fontFamily}`;
     // If it arrives late, draw the glyphs again in the right font.
     const loaded = document.fonts?.load(font, this.glyphs).then(
-      () => this.sprites.clear(),
+      () => {
+        this.sprites.clear();
+        if (!this.animationId) this._repaint();
+      },
       () => {},
     );
     await Promise.race([
@@ -261,8 +266,8 @@ export default class RainEngine {
     const { innerWidth, innerHeight } = window;
     const CFG = this.activeConfig;
     this.dpr = window.devicePixelRatio || 1;
-    this.canvas.width = innerWidth * this.dpr;
-    this.canvas.height = innerHeight * this.dpr;
+    this.canvas.width = Math.max(1, innerWidth * this.dpr);
+    this.canvas.height = Math.max(1, innerHeight * this.dpr);
     this.canvas.style.width = `${innerWidth}px`;
     this.canvas.style.height = `${innerHeight}px`;
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -283,9 +288,11 @@ export default class RainEngine {
       this.torchRadiusUser ?? Math.max(90, Math.min(innerWidth, innerHeight) * 0.15);
   }
 
-  async setup() {
+  /** @param {number} gen - Of the start() that asked. A newer one makes this one pointless. */
+  async setup(gen) {
     if (!this.canvas || !this.ctx) return;
     await this._loadFont();
+    if (gen !== this._startGen) return;
     this.field = new RainField({
       config: this.activeConfig,
       glyphs: this.glyphs,
@@ -310,7 +317,8 @@ export default class RainEngine {
       colors: themeColors,
       cell: { width: colW * dpr, height: font * lineH * dpr },
       scale: dpr,
-      live: true,
+      live: !still,
+      swell: still ? 0 : this._swellNow(),
       before: this.before,
       answer: still ? null : this.reaction.now(this.clock.time),
     });
@@ -396,24 +404,14 @@ export default class RainEngine {
   }
 
   loop = (now) => {
+    // First, so that no failed frame can be the last one.
+    this.animationId = requestAnimationFrame(this.loop);
     const ticks = this.clock.due(now);
     for (let i = 0; i < ticks; i++) {
       this.field.tick(this.clock.tick());
       this.reaction.tick(this.clock.time);
     }
-
-    if (ticks) {
-      // Theme colours are cached (refreshColors on every theme change) so the
-      // render path never calls getComputedStyle.
-      let themeColors = this.themeColors || getCurrentThemeColors();
-      // Transient colour pulse: blend toward the pulse colour on a quick-attack /
-      // fade envelope. Colour-only (no grid rebuild) and auto-expiring, so it
-      // can't disturb the active preset.
-      if (this.pulseState) themeColors = this._applyPulse(now, themeColors);
-      this.renderFrame(themeColors);
-    }
-
-    this.animationId = requestAnimationFrame(this.loop);
+    if (ticks) this.renderFrame(this.themeColors || getCurrentThemeColors());
   };
 
   async start() {
@@ -426,7 +424,7 @@ export default class RainEngine {
       // No repaint: the grid is about to be rebuilt by setup(), so a frame
       // of the old grid here would be thrown away.
       this.refreshColors({ repaint: false });
-      await this.setup();
+      await this.setup(gen);
       // A newer start() ran while we awaited setup() — let it own the loop.
       if (gen !== this._startGen) return true;
 
@@ -474,7 +472,6 @@ export default class RainEngine {
     this.torchRadiusUser = null; // and its custom radius
     this.extras.clear();
     this.motion = null;
-    this.pulseState = null; // an in-flight colour pulse must not survive reset
     // Factory reset also restores the default (classic) font set so glyphs and
     // fontFamily can't be left desynced by an earlier `rain font` switch.
     const classic = this.fontSets.classic;
@@ -498,16 +495,13 @@ export default class RainEngine {
     if (!preset)
       return { success: false, message: `Unknown preset: '${presetName}'.` };
 
-    if (preset.isReset) {
-      return this.resetToDefaults();
-    }
-
-    if (preset.config) {
+    const config = preset.isReset ? this.defaultConfig : preset.config;
+    if (config) {
       // Presets are self-contained — every preset carries its full config, so
       // use it directly with NO inheritance from defaultConfig (tuning the
       // default can never leak into a preset). Colours come from refreshColors()
       // (theme) and the font set (glyphs + fontFamily) is owned by setFontSet.
-      this.activeConfig = { ...preset.config };
+      this.activeConfig = { ...config };
       const activeSet = this.fontSets[this.activeFontSet];
       if (activeSet) this.activeConfig.fontFamily = activeSet.fontFamily;
       this.activePresetName = presetName;
@@ -551,6 +545,7 @@ export default class RainEngine {
       this._pausedByVisibility = false;
       this.stop();
       this.sound.stop();
+      this.field.settle();
       this._repaint();
     } else if (document.hidden) {
       this._pausedByVisibility = true;
@@ -586,61 +581,16 @@ export default class RainEngine {
     return true;
   }
 
-  /**
-   * Trigger a transient colour pulse: the rain blends toward `colors` on a
-   * quick attack, then fades back to the theme over `durationMs`. Colour-only
-   * (no grid rebuild), so it never disturbs the active preset. With the loop
-   * stopped (reduced motion) it has no visible effect and simply expires on the
-   * next start(). Used by the easter eggs and theme switch.
-   * @param {{background?:string, primary?:string, glow?:string}} colors
-   * @param {number} [durationMs=2600]
-   */
-  pulse(colors, durationMs = 2600) {
-    if (!colors) return;
-    this.pulseState = {
-      colors,
-      start: performance.now(),
-      duration: durationMs,
-    };
+  /** The rain brightens for a moment, as it does for a new theme. */
+  swell() {
+    this._swellStart = this.clock.time;
   }
 
-  /** Per-frame: fold the active pulse into the theme colours + LUT. Returns the
-   *  effective colours to render this frame; clears the pulse when it expires. */
-  _applyPulse(timestamp, base) {
-    const ps = this.pulseState;
-    const elapsed = timestamp - ps.start;
-    if (elapsed >= ps.duration) {
-      this.pulseState = null;
-      this.colorLUT = rainPalette(base); // restore the base palette
-      return base;
-    }
-    // In steps of 1/15 s: each new palette means drawing every glyph again.
-    const step = Math.floor(elapsed / (4 * TICK_MS));
-    if (step === ps.step) return ps.colorsNow;
-    ps.step = step;
-    const p = elapsed / ps.duration;
-    const k = p < 0.12 ? p / 0.12 : 1 - (p - 0.12) / 0.88; // attack, then fade
-    const eff = this._blendColors(base, ps.colors, k);
-    this.colorLUT = rainPalette(eff);
-    ps.colorsNow = eff;
-    return eff;
-  }
-
-  /** Lerp {background,primary,glow} from `base` toward `target` by `k` (0..1).
-   *  Keys absent from `target` pass through unchanged. */
-  _blendColors(base, target, k) {
-    const out = { ...base };
-    for (const key of ["background", "primary", "glow"]) {
-      if (!target[key]) continue;
-      const a = parseColorRGB(base[key], { r: 0, g: 0, b: 0 });
-      const b = parseColorRGB(target[key], a);
-      out[key] = rgbToHex(
-        a.r + (b.r - a.r) * k,
-        a.g + (b.g - a.g) * k,
-        a.b + (b.b - a.b) * k,
-      );
-    }
-    return out;
+  /** How high the swell is now, 0 to 1: up quickly, then slowly down. */
+  _swellNow() {
+    const age = (this.clock.time - this._swellStart) / SWELL_MS;
+    if (age >= 1) return 0;
+    return age < 0.12 ? age / 0.12 : (1 - age) / 0.88;
   }
 
   /**
@@ -654,7 +604,6 @@ export default class RainEngine {
     // Cache the resolved colours so the render path (loop/renderGrid) never
     // re-reads getComputedStyle; this is the only place they're refreshed.
     this.themeColors = themeColors;
-    this.activeConfig.baseCol = themeColors.primary;
     this.activeConfig.headCol = themeColors.glow;
     this.colorLUT = rainPalette(themeColors);
     // No loop running (reduced motion / paused): repaint the static frame so a

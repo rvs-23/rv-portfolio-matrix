@@ -1,11 +1,13 @@
 // The rain: its clock, its icons, and the wallpapers made of it.
 import { readdirSync, readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readWallpaperArgs } from "../matrix/js/commands/wallpaper.js";
 import { wallpaper } from "../matrix/js/config/index.js";
 import { RainClock, TICK_MS } from "../matrix/js/rain/clock.js";
+import RainEngine from "../matrix/js/rain/engine.js";
 import { RainField } from "../matrix/js/rain/field.js";
 import { Reaction, somewhere } from "../matrix/js/rain/reaction.js";
+import { shrinkToFit } from "../matrix/js/rain/sprites.js";
 import { composeField, seededRandom } from "../matrix/js/rain/wallpaper.js";
 
 const rainJson = JSON.parse(readFileSync("public/config/rain.json", "utf8"));
@@ -111,6 +113,46 @@ describe("the rain near the terminal", () => {
     }
     const full = /** @type {any} */ ({ left: 0, right: 1440, top: 0, bottom: 900 });
     expect(somewhere(full, desktop.screen, random).x).toBeGreaterThan(0);
+  });
+});
+
+describe("the engine", () => {
+  it("changes only the preset for `rain preset default`", () => {
+    const engine = Object.assign(Object.create(RainEngine.prototype), {
+      presets: rainJson.presets,
+      fontSets: rainJson.fontSets,
+      defaultConfig: { ...rainJson.defaultConfig, fontFamily: rainJson.fontSets.classic.fontFamily },
+      activeFontSet: "combined",
+      activePresetName: "storm",
+      extras: new Set(["ripple"]),
+      motion: true,
+      torch: true,
+      sound: { follow: vi.fn() },
+      start: vi.fn(),
+    });
+    engine.applyPreset("default");
+    expect(engine).toMatchObject({ activePresetName: "default", activeFontSet: "combined", motion: true, torch: true });
+    expect(engine.activeConfig.fontFamily).toBe(rainJson.fontSets.combined.fontFamily);
+    expect(engine.activeConfig.speed).toBe(rainJson.defaultConfig.speed);
+    expect([...engine.extras]).toEqual(["ripple"]);
+    expect(engine.sound.follow).toHaveBeenCalledWith("default");
+  });
+});
+
+describe("the pictures of the glyphs", () => {
+  const megabytes = (size, glyphs) => ((glyphs + 60) * 20 * (size * shrinkToFit(size, glyphs)) ** 2 * 4) / 1e6;
+
+  it("are full size for every set at the usual sizes, on a phone and on a 4K screen", () => {
+    for (const { glyphs } of Object.values(rainJson.fontSets)) {
+      expect(shrinkToFit(78, glyphs.length), "16px at 3x").toBeGreaterThan(0.95);
+      expect(shrinkToFit(52, glyphs.length), "16px at 2x").toBe(1);
+    }
+  });
+
+  it("never take more memory than a phone has", () => {
+    for (const size of [60, 100, 170, 300]) {
+      for (const { glyphs } of Object.values(rainJson.fontSets)) expect(megabytes(size, glyphs.length)).toBeLessThanOrEqual(151);
+    }
   });
 });
 

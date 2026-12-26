@@ -35,7 +35,7 @@ export default function themeCommand(args, context) {
 
   rainEngine?.refreshColors();
   // A brief brightness swell so the theme change reads as a mood shift.
-  rainEngine?.pulse({ glow: "#ffffff" }, 850);
+  rainEngine?.swell();
   save("theme", wanted);
   appendToTerminal(done(`Theme: ${wanted}.`));
 }

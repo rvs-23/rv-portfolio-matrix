@@ -12,7 +12,6 @@
     "bloomRadius": 8,
     "bloomIntensity": 0.18,
     "decayBase": 0.96,
-    "baseCol": "#0aff0a",
     "headCol": "#c8ffc8",
     "fontFamily": "MatrixA, MatrixB, 'Fira Code', monospace",
     "layers": 3,
@@ -34,7 +33,6 @@
     "sentientChance": 0.069,
     "minStreamGap": 12
   },
-  "glyphs": "\"*+012345789:<>z|¦©╌▪アウエオカキケコサシスセソタツテナニヌネハヒホマミムメモヤヨラリワー꞊",
   "fontSets": {
     "classic": {
       "description": "Original Matrix trilogy (1999): mirrored katakana, digits, symbols. 57 glyphs from Matrix-Code.ttf.",

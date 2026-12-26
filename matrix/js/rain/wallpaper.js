@@ -40,8 +40,7 @@ export function composeField({ cols, rows, seed, config, glyphs, phrases }) {
   field.resize(cols, rows);
   for (let i = 1; i <= TICKS; i++) field.tick(i * TICK_MS);
 
-  // A glyph caught changing into another would be a smudge.
-  for (const col of field.grid) for (const cell of col) cell.prevChar = null;
+  field.settle();
 
   const fitting = phrases.filter((phrase) => phrase.length <= rows - 4);
   if (fitting.length && random() < 1 / PHRASE_ODDS) {
@@ -74,9 +73,10 @@ export function composeWallpaper({ width, height, scale, seed, config, glyphs, p
   if (!ctx) throw new Error("This browser can't draw a picture that large.");
 
   const sprites = new GlyphSprites();
+  const bloom = new Bloom();
   drawField(ctx, composeField({ cols, rows, seed, config, glyphs, phrases }), {
     sprites,
-    bloom: new Bloom(),
+    bloom,
     lut: rainPalette(colors),
     colors,
     cell: { width: width / cols, height: height / rows },
@@ -84,5 +84,6 @@ export function composeWallpaper({ width, height, scale, seed, config, glyphs, p
     glowScale: scale / TUNED_SCALE,
   });
   sprites.clear();
+  bloom.clear();
   return canvas;
 }

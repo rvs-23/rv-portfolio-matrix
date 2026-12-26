@@ -14,8 +14,8 @@
  *
  * Film-inspired behaviors (Carl Newton's digital rain analysis):
  *  - Globally synchronized glyph mutations (all changes on the same tick)
- *  - Head stammer (a `highlightChance` share of heads pause in unison;
- *    head brightness itself comes from `layerOp`, not highlightChance)
+ *  - Head stammer: every `stammerInterval` ticks, the `highlightChance` share of
+ *    heads that would step just then wait for one more
  *  - Depth conveyed via opacity layers only (uniform font size)
  *  - Head character flickers (throttled); grid characters are near-static
  *  - Brightness-based color mapping (white → glow → green → dim)
@@ -60,7 +60,7 @@ class Stream {
     // Deletion flag: stream erases cells instead of illuminating them
     this.del = this.random() < CFG.delChance;
 
-    // Selective highlighting: configurable chance for extra head glow
+    // The heads that stammer
     this.hasHighlight =
       !this.del && this.random() < (CFG.highlightChance ?? 0.2);
 
@@ -314,6 +314,11 @@ export class RainField {
         }
       }
     }
+  }
+
+  /** Finish every change of character, for a picture: halfway is a smudge. */
+  settle() {
+    for (const col of this.grid) for (const cell of col) cell.prevChar = null;
   }
 
   /** Move the rain on by one tick, to `time`. */

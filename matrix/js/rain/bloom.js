@@ -18,16 +18,23 @@ export class Bloom {
   #prepare(width, height, radius) {
     const key = `${width}x${height}/${radius}`;
     if (key === this.#made) return;
+    this.clear();
     this.#made = key;
-    this.#steps = [];
     for (let shrink = Math.max(2, radius * SHRINK); shrink > 1.2; shrink /= 2) {
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.round(width / shrink));
       canvas.height = Math.max(1, Math.round(height / shrink));
-      const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return this.clear(); // no memory left: no glow, but rain
       ctx.globalCompositeOperation = "copy";
       this.#steps.unshift(ctx);
     }
+  }
+
+  /** Give the memory back now, not when the browser gets around to it. */
+  clear() {
+    for (const { canvas } of this.#steps) canvas.width = 0;
+    this.#steps = [];
   }
 
   /** Expects `ctx` to be in device pixels. */
@@ -35,6 +42,7 @@ export class Bloom {
     if (radius <= 0 || intensity <= 0) return;
     const { width, height } = ctx.canvas;
     this.#prepare(width, height, radius);
+    if (!this.#steps.length) return;
 
     let from = ctx.canvas;
     const paint = (/** @type {CanvasRenderingContext2D} */ to) => {
