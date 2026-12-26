@@ -44,7 +44,7 @@ Type `help` for the list and `help <command>` for a command's manual. Those two 
 | `skills`, `skilltree [path]` | List skills, or walk the tree. |
 | `about`, `notes` | Link to the timeline and list its notes. |
 | `theme [name]` | List the colour themes, or switch to one. |
-| `rain [part] [value]` | Show how the rain is set, or change its preset, font, size, gravity, torch, sound. `rain reset` puts it back. |
+| `rain [part] [value]` | Show how the rain is set, or change its preset, font, size, gravity, or turn on an extra. `rain reset` puts it back. |
 | `term [part] [value]` | The same for the terminal: opacity, text size, window size. |
 | `ask <question>` | Find the command, skill or hobby a question is about. Anything that is not a command is read as a question, so `ask` can be left out. |
 | `hide` | Leave only the rain. |
@@ -53,7 +53,7 @@ Type `help` for the list and `help <command>` for a command's manual. Those two 
 
 `/matrix/?cmd=<name>` runs one command on load. Only a registered command with no arguments is accepted, so a shared link cannot inject anything, and `reset` and `hide` are refused.
 
-Theme, rain preset, rain font, rain size, opacity, text size and window size are remembered in `localStorage`, all through [`settings.js`](../matrix/js/settings.js). `reset` forgets them.
+Theme, rain preset, rain font, rain size, three of the rain's [extras](#extras), opacity, text size and window size are remembered in `localStorage`, all through [`settings.js`](../matrix/js/settings.js). `reset` forgets them.
 
 Older names still work but are not offered: `man`, `search`, `screenshot`, `toggleterm`. They are listed as `ALIASES` in `0_index.js`.
 
@@ -106,6 +106,20 @@ The code in [`matrix/js/rain/`](../matrix/js/rain/) knows nothing about the term
 Time runs in ticks, 60 a second on any screen ([`clock.js`](../matrix/js/rain/clock.js)). Each glyph and its glow are drawn once and then copied ([`sprites.js`](../matrix/js/rain/sprites.js)), which keeps a full 4K screen at 60 frames a second.
 
 With the browser's "reduce motion" setting on, the rain paints one still frame instead of animating, and makes no sound.
+
+### Extras
+
+Small touches, all off until someone turns them on. `rain` lists them.
+
+| Command | What it does |
+|---|---|
+| `rain torch` | Everything goes dark except a warm light that follows the pointer and lingers where it was ([`torch.js`](../matrix/js/rain/torch.js)) |
+| `rain sound` | See [below](#its-sound) |
+| `rain themefall` | A new theme comes down with the streams. What is already lit keeps its colours until it fades: `field.js` numbers the eras, and `draw.js` draws the last one from the old set of glyphs |
+| `rain focus` | The rain dims around the terminal while you type ([`reaction.js`](../matrix/js/rain/reaction.js)) |
+| `rain ripple` | Enter lets a drop fall somewhere in the rain: a few faint rings spread, a little darker in between ([`reaction.js`](../matrix/js/rain/reaction.js)) |
+
+The last three are remembered for the next visit. The torch and the sound are not.
 
 ### Its sound
 

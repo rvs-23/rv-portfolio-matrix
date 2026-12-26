@@ -40,6 +40,7 @@ class Stream {
     this.glyphs = glyphs;
     this.sentientPhrases = sentientPhrases;
     this.isExtra = false;
+    this.era = 0;
     this.reset(config);
   }
 
@@ -173,6 +174,7 @@ class Stream {
   updateHead(grid, tick) {
     if (this.head < 0 || this.head >= this.rows || this.del) return;
 
+    grid[this.col][this.head].era = this.era;
     const peak = this.isSentient ? this.opacity * 0.6 : this.opacity;
 
     // Illuminate halo: headGlow cells behind the head with diminishing brightness.
@@ -214,7 +216,9 @@ export class RainField {
     this.cols = 0;
     this.rows = 0;
     this.time = 0;
-    /** @type {{ char: string, prevChar: string | null, brightness: number, sentient: boolean }[][]} */
+    /** Goes up when a new theme falls in. A cell keeps the era it was lit in, and its colours. */
+    this.era = 0;
+    /** @type {{ char: string, prevChar: string | null, brightness: number, sentient: boolean, era: number }[][]} */
     this.grid = [];
     /** @type {Stream[]} */
     this.streams = [];
@@ -240,6 +244,7 @@ export class RainField {
       // Set while a sentient stream owns this cell (spelling a phrase); the
       // glyph mutation pass skips these so the words stay readable.
       sentient: false,
+      era: this.era,
     };
   }
 
@@ -333,6 +338,7 @@ export class RainField {
     // Step streams (advance cursors, set brightness in grid)
     // Then update heads (counteract decay, apply flicker)
     for (const s of this.streams) {
+      s.era = this.era;
       const before = s.head;
       s.step(CFG, this.grid, time, stammer);
       s.updateHead(this.grid, this.ticks);

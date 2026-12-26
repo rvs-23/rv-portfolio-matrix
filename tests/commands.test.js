@@ -37,6 +37,8 @@ function fakeRain() {
     activeConfig: { ...rainJson.defaultConfig },
     torch: false,
     falling: true,
+    extras: new Set(),
+    setExtra(name, on) { this.extras[on ? "add" : "delete"](name); },
     sound: {
       on: false,
       play() { this.on = true; },
@@ -53,6 +55,7 @@ function fakeRain() {
       this.applyPreset("default");
       this.activeFontSet = "classic";
       this.torch = false;
+      this.extras.clear();
     },
     setFontSet(name) { this.activeFontSet = name; },
     setTorch(on) { this.torch = on; },
@@ -80,10 +83,11 @@ describe("rain", () => {
   it("refuses loose input and changes nothing", () => {
     const rainEngine = fakeRain();
     const before = JSON.stringify(rainEngine);
-    for (const line of ["torch banana", "torch 20", "size 20abc", "size 7", "size 41", "glyphspeed 0", "glyphspeed 3x", "gravity mars", "sound loud", "sound constructor", "nonsense"]) {
+    for (const line of ["torch banana", "torch 20", "size 20abc", "size 7", "size 41", "glyphspeed 0", "glyphspeed 3x", "gravity mars", "sound loud", "sound constructor", "ripple loud", "focus constructor", "nonsense"]) {
       expect(run(rainCommand, line, { rainEngine }), line).toMatch(/output-error/);
     }
     expect(JSON.stringify(rainEngine)).toBe(before);
+    expect(rainEngine.extras.size).toBe(0);
     expect(store.size).toBe(0);
   });
 
@@ -100,6 +104,30 @@ describe("rain", () => {
     expect(rainEngine.sound.on).toBe(false);
     expect([...store.keys()]).not.toContain("rv_sound");
     expect(run(rainCommand, "sound", { rainEngine: { ...fakeRain(), falling: false } })).toMatch(/output-error/);
+  });
+
+  it("has every extra off until asked, and keeps the ones turned on", () => {
+    const rainEngine = fakeRain();
+    run(rainCommand, "preset storm", { rainEngine });
+    expect(run(rainCommand, "", { rainEngine })).not.toMatch(/>on\. /);
+    expect(load("extras")).toBeNull();
+
+    for (const line of ["ripple", "themefall on", "focus", "focus"]) run(rainCommand, line, { rainEngine });
+    const back = fakeRain();
+    restoreRain(back);
+    expect([...back.extras].sort()).toEqual(["ripple", "themefall"]);
+
+    run(rainCommand, "reset", { rainEngine });
+    expect(rainEngine.extras.size).toBe(0);
+    expect(load("extras")).toBeNull();
+  });
+
+  it("says why an extra can't be seen when the rain stands still", () => {
+    const rainEngine = { ...fakeRain(), falling: false };
+    for (const name of ["themefall", "focus", "ripple"]) {
+      expect(run(rainCommand, name, { rainEngine }), name).toMatch(/standing still/);
+      expect(run(rainCommand, `${name} off`, { rainEngine }), name).not.toMatch(/output-error/);
+    }
   });
 
   it("size reset goes back to the preset's own size", () => {

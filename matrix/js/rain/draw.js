@@ -5,6 +5,17 @@
  * wallpaper.
  */
 
+import { parseColorRGB } from "./palette.js";
+
+/** The rings of a drop: how far apart, in CSS pixels, and their light on lit cells, on dark ones and in between. */
+const WAVE = { length: 80, lit: 0.28, dark: 0.14, sheen: 0.16 };
+
+/** A drop has this many rings behind the first. */
+const RINGS = 3;
+
+/** How far from the terminal the rain is quieter, in CSS pixels, and by how much. */
+const QUIET = { reach: 260, most: 0.6 };
+
 /**
  * @param {CanvasRenderingContext2D} ctx
  * @param {import("./field.js").RainField} field
@@ -17,9 +28,12 @@
  * @param {number} look.scale Device pixels per CSS pixel.
  * @param {number} [look.glowScale] How much wider the glow is than on screen.
  * @param {boolean} [look.live] Shimmer from frame to frame.
+ * @param {import("./sprites.js").GlyphSprites | null} [look.before] The last theme's glyphs, while they fade.
+ * @param {import("./reaction.js").Answer | null} [look.answer] What the rain does about the terminal.
+ * @returns {boolean} Whether any of the last theme's glyphs are still lit.
  */
 export function drawField(ctx, field, look) {
-  const { sprites, bloom, lut, colors, cell: size, scale, glowScale = 1, live = false } = look;
+  const { sprites, bloom, lut, colors, cell: size, scale, glowScale = 1, live = false, before = null, answer = null } = look;
   const CFG = field.config;
 
   // Whole device pixels throughout, so copied glyphs stay sharp.
@@ -30,16 +44,23 @@ export function drawField(ctx, field, look) {
 
   sprites.prepare(CFG, lut, scale, glowScale);
 
+  let fading = false;
   for (let c = 0; c < field.cols; c++) {
     const x = Math.round(c * size.width);
+    const middle = ((c + 0.5) * size.width) / scale;
     const col = field.grid[c];
 
     for (let r = 0; r < field.rows; r++) {
       const cell = col[r];
       let b = cell.brightness;
+      let strength = 1;
+      if (answer) {
+        const height = ((r + 0.5) * size.height) / scale;
+        for (const drop of answer.drops) b = Math.max(0, Math.min(1, b + wave(drop, middle, height, b)));
+        if (answer.quiet) strength -= hushed(answer.quiet, middle, height);
+      }
       if (b <= 0.01) continue;
 
-      let strength = 1;
       if (live) {
         // Ghost flicker: dim cells occasionally spike brighter for one frame
         if (b > 0.05 && b < 0.25 && Math.random() < 0.006) {
@@ -50,17 +71,62 @@ export function drawField(ctx, field, look) {
       }
 
       const y = Math.round(r * size.height);
+      const old = before !== null && cell.era !== field.era && cell.brightness > 0.01;
+      const glyphs = old ? before : sprites;
+      fading ||= old;
       if (cell.prevChar) {
         strength *= 0.5; // cross-fade to the new glyph
-        sprites.draw(ctx, cell.prevChar, b, x, y, strength);
+        glyphs.draw(ctx, cell.prevChar, b, x, y, strength);
       }
-      sprites.draw(ctx, cell.char, b, x, y, strength);
+      glyphs.draw(ctx, cell.char, b, x, y, strength);
     }
   }
 
   bloom.add(ctx, (CFG.bloomRadius ?? 8) * glowScale, CFG.bloomIntensity ?? 0.15);
   if (CFG.landingGlow > 0) drawLandings(ctx, field, look);
   ctx.globalAlpha = 1;
+  if (answer) for (const drop of answer.drops) drawSheen(ctx, drop, colors.glow, scale);
+  return fading;
+}
+
+/** How much dimmer the rain at `x`, `y` is while someone types. */
+function hushed(/** @type {{ box: DOMRect, amount: number }} */ { box, amount }, /** @type {number} */ x, /** @type {number} */ y) {
+  const distance = Math.hypot(Math.max(box.left - x, 0, x - box.right), Math.max(box.top - y, 0, y - box.bottom));
+  return QUIET.most * amount * Math.max(0, 1 - distance / QUIET.reach);
+}
+
+/**
+ * The height of the water, `behind` ring lengths inside the first ring. As on
+ * a pond, the rings that follow are fainter, with a trough before each.
+ */
+function water(/** @type {number} */ behind) {
+  if (behind < -0.5 || behind > RINGS + 0.25) return 0;
+  return Math.cos(behind * 2 * Math.PI) * (behind < 0 ? 1 + 2 * behind : Math.exp(-0.7 * behind));
+}
+
+/** What a drop adds to a cell at `x`, `y` that is this bright. */
+function wave(/** @type {import("./reaction.js").Drop} */ drop, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ brightness) {
+  const height = drop.strength * water((drop.radius - Math.hypot(x - drop.x, y - drop.y)) / WAVE.length);
+  return brightness > 0.05 ? height * WAVE.lit : Math.max(0, height) * WAVE.dark;
+}
+
+/** The light on the water itself, between the characters. */
+function drawSheen(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {import("./reaction.js").Drop} */ { x, y, radius, strength }, /** @type {string} */ colour, /** @type {number} */ scale) {
+  const { r, g, b } = parseColorRGB(colour, { r: 255, g: 255, b: 255 });
+  const outer = radius + WAVE.length / 2;
+  const inner = Math.max(0, radius - RINGS * WAVE.length);
+  const light = ctx.createRadialGradient(x, y, inner, x, y, outer);
+  const stops = RINGS * 10;
+  for (let i = 0; i <= stops; i++) {
+    const height = water((radius - inner - (i / stops) * (outer - inner)) / WAVE.length);
+    light.addColorStop(i / stops, `rgba(${r},${g},${b},${Math.max(0, height) * strength * WAVE.sheen})`);
+  }
+  ctx.save();
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.globalCompositeOperation = "lighter";
+  ctx.fillStyle = light;
+  ctx.fillRect(x - outer, y - outer, outer * 2, outer * 2);
+  ctx.restore();
 }
 
 /** The burst's layers: tight core (fast decay), mid bloom, wide halo. */

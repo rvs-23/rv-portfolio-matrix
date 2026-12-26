@@ -93,8 +93,8 @@
   "rain": {
     "name": "rain - Configure the Matrix rain animation.",
     "synopsis": "rain [subcommand] [value]",
-    "description": "Changes how the rain looks and moves. On its own it shows how it is set now.\n\nSubcommands:\n  preset      Apply a named visual preset\n  font        Switch the glyph set\n  size        Set glyph pixel size\n  gravity     Control fall acceleration\n  glyphspeed  Control glyph mutation rate\n  torch       Hide the rain except a spotlight around the cursor\n  sound       Let the rain be heard\n  reset       Put everything back",
-    "arguments": "preset <name>              Apply a preset. Options: default, comet, storm, whisper, ancient, emberfall, rainfall, frozen.\nfont <name>                Switch font set: classic, resurrections, combined.\nsize <px> | reset          Set glyph size (8 to 40px), or go back to the preset's own.\ngravity <level> | off      Acceleration levels: moon, earth, jupiter.\nglyphspeed <1-30> | reset  Mutation rate. Lower = faster churn.\ntorch [on|off|<px>]        Toggle the spotlight, or set its radius (40 to 600px, turns it on).\nsound [on|off]             The falling streams play it. Each preset has its own. Off until you ask.\nreset                      Default preset and font, torch off.",
+    "description": "Changes how the rain looks and moves. On its own it shows how it is set now.\n\nSubcommands:\n  preset      Apply a named visual preset\n  font        Switch the glyph set\n  size        Set glyph pixel size\n  gravity     Control fall acceleration\n  glyphspeed  Control glyph mutation rate\n  torch       Go dark, except for a warm light around the cursor\n  sound       Let the rain be heard\n  themefall   Let a new theme come down with the rain\n  focus       Dim the rain around the terminal while you type\n  ripple      Let a drop fall in the rain on Enter\n  reset       Put everything back",
+    "arguments": "preset <name>              Apply a preset. Options: default, comet, storm, whisper, ancient, emberfall, rainfall, frozen.\nfont <name>                Switch font set: classic, resurrections, combined.\nsize <px> | reset          Set glyph size (8 to 40px), or go back to the preset's own.\ngravity <level> | off      Acceleration levels: moon, earth, jupiter.\nglyphspeed <1-30> | reset  Mutation rate. Lower = faster churn.\ntorch [on|off|<px>]        Toggle the light, or set its radius (40 to 600px, turns it on).\nsound [on|off]             The falling streams play it, each preset in its own way. Off until you ask.\nthemefall [on|off]         Shows when you change the theme. Off until you ask.\nfocus [on|off]             Shows while you type. Off until you ask.\nripple [on|off]            Shows when you press Enter. Off until you ask.\nreset                      Default preset and font, every extra off.",
     "examples": [
       "rain                   - Shows how the rain is set.",
       "rain preset storm      - Applies the storm preset.",
@@ -106,9 +106,10 @@
       "rain torch             - Turns the torch on or off.",
       "rain torch 250         - A torch 250px wide.",
       "rain sound             - Turns the sound on or off.",
+      "rain ripple            - Turns the ripple on or off.",
       "rain reset             - Puts everything back."
     ],
-    "notes": "Preset, font and size are remembered for your next visit. Gravity, glyph speed, torch and sound are not."
+    "notes": "Preset, font, size, themefall, focus and ripple are remembered for your next visit. Gravity, glyph speed, torch and sound are not."
   },
   "term": {
     "name": "term - Configure the terminal appearance.",

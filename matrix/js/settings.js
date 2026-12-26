@@ -9,6 +9,7 @@ const KEYS = {
   preset: "rv_preset",
   font: "rv_font",
   size: "rv_size",
+  extras: "rv_extras",
   opacity: "rv_opacity",
   fontsize: "rv_fontsize",
   window: "rv_window",

@@ -33,7 +33,7 @@ matrix/js/
     0_index.js                Registry: every command name -> its module
     whoami.js, theme.js, ...  One file per command
   rain/
-    engine.js                 The rain on screen: loop, presets, torch
+    engine.js                 The rain on screen: loop, presets, colors
     field.js                  The rain itself: the grid and the falling streams
     draw.js                   One picture of it, at any size
     palette.js                A theme's colors at every brightness
@@ -41,6 +41,9 @@ matrix/js/
     clock.js                  Its time: 60 ticks a second on any screen
     sprites.js                Each glyph with its glow, drawn once and copied
     bloom.js                  The soft light around bright glyphs
+    reaction.js               Two extras: what the rain does as you type
+    torch.js                  The light of `rain torch`
+    sound/                    The falling streams, heard
 ```
 
 The `0_` prefix on `0_index.js` is just a convention to sort the registry to the
