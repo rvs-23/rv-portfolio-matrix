@@ -57,6 +57,15 @@ describe("markdown dialect", () => {
     expect(md("![C.][f]\n\n[f]: figures/boundary.svg")).toContain('<span class="fig-no">Fig. 1</span> — C.');
   });
 
+  it.each(["a:b[note]", "a:b{.x} end", "a:b[]", "a:b{}", "a:b[c]{#i k=v}", "a:b[x:y[z]]", "::b[n]{a=1}"])("keeps %s as typed", (src) => {
+    expect(md(src)).toBe(`<p>${src}</p>`);
+  });
+
+  it("keeps Markdown working inside brackets after a colon", () => {
+    expect(md("a:b[see *this* and [l](/x/)]{.y} z")).toBe('<p>a:b[see <em>this</em> and <a href="/x/">l</a>]{.y} z</p>');
+    expect(() => md("a:b[[l](javascript:x)]")).toThrow(MarkdownError);
+  });
+
   it("gives headings ids to link to, on a page of their own only", () => {
     const src = "## How it's `made`\n\n## Übersicht\n\n## How its made\n\n## Main";
     const page = renderMarkdown(src, { file: "t.md", figuresDir, ownPage: true }).html;
